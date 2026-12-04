@@ -1,0 +1,136 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "tracing",
+  "version": "1.1.1",
+  "name": "Tracing",
+  "description": "Allows to override global tracing parameters.",
+  "type": "policy",
+  "category": "Troubleshooting",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Tracing"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "tracing-flex",
+      "version": "1.1.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.1.0"
+    }
+  ],
+  "configuration": {
+    "title": "Tracing",
+    "type": "object",
+    "description": "Override global tracing configuration.",
+    "properties": {
+      "sampling": {
+        "title": "Sampling",
+        "type": "object",
+        "description": "Provide sampling percentages to override global configurations.",
+        "properties": {
+          "client": {
+            "title": "Client Sampling",
+            "description": "Target percentage of requests that will be force traced if the x-client-trace-id header is set.",
+            "type": "number",
+            "default": 100
+          },
+          "random": {
+            "title": "Random Sampling",
+            "description": "Target percentage of requests that will be randomly selected for trace generation, if not requested by the client or not forced.",
+            "type": "number",
+            "default": 100
+          },
+          "overall": {
+            "title": "Overall Sampling",
+            "description": "Target percentage of requests that will be traced after all other sampling checks have been applied (client-directed, force tracing, random sampling).",
+            "type": "number",
+            "default": 100
+          }
+        },
+        "required": [
+          "client",
+          "random",
+          "overall"
+        ]
+      },
+      "spanName": {
+        "title": "Span name",
+        "description": "The name of the span. If no span name is configured, the API name is used.",
+        "type": "string"
+      },
+      "labels": {
+        "title": "Labels",
+        "type": "array",
+        "description": "Labels are used as span attributes in traces.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "title": "Label name",
+              "description": "Label name is used as span attribute name.",
+              "type": "string"
+            },
+            "type": {
+              "title": "Type",
+              "description": "Specify where the value for the label is taken from.",
+              "type": "string",
+              "default": "literal",
+              "oneOf": [
+                {
+                  "title": "Environment",
+                  "const": "environment"
+                },
+                {
+                  "title": "RequestHeader",
+                  "const": "requestHeader"
+                },
+                {
+                  "title": "Literal",
+                  "const": "literal"
+                }
+              ]
+            },
+            "keyName": {
+              "title": "Key name",
+              "description": "The key used to get the value from, it could be the environment variable or request header name.",
+              "type": "string"
+            },
+            "defaultValue": {
+              "title": "Default value",
+              "description": "Default value used if the key is not found or empty.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "type",
+            "defaultValue"
+          ]
+        }
+      }
+    },
+    "required": [
+      "sampling"
+    ],
+    "unevaluatedProperties": true,
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "tracing",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

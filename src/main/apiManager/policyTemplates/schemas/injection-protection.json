@@ -1,0 +1,152 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "injection-protection",
+  "version": "1.0.1",
+  "name": "Injection Protection",
+  "description": "Protects against SQL injection and cross-site scripting (XSS) attacks.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Injection Protection"
+  ],
+  "violationCategory": "security",
+  "encryptionSupported": true,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "injection-protection-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "injection-protection",
+    "title": "Injection Protection",
+    "type": "object",
+    "description": "Protects against SQL injection and cross-site scripting (XSS) attacks by analyzing request paths, query parameters, headers, and body content.",
+    "unevaluatedProperties": false,
+    "properties": {
+      "builtInProtections": {
+        "title": "Built-in Protections",
+        "description": "Select which built-in protections to enable. Can be left empty if custom protections are configured.",
+        "type": "array",
+        "items": {
+          "type": "string",
+          "oneOf": [
+            {
+              "title": "Cross-Site Scripting (XSS)",
+              "const": "xss"
+            },
+            {
+              "title": "SQL Injection",
+              "const": "sql"
+            }
+          ]
+        },
+        "uniqueItems": true,
+        "default": []
+      },
+      "customProtections": {
+        "title": "Custom Protections",
+        "description": "Add custom regular expression patterns for injection detection.",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "title": "Rule Name",
+              "description": "Descriptive name for this custom rule.",
+              "type": "string"
+            },
+            "regex": {
+              "title": "Regular Expression",
+              "description": "Regular expression pattern for injection detection.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "regex"
+          ],
+          "additionalProperties": false
+        },
+        "default": []
+      },
+      "protectPathAndQuery": {
+        "title": "Protect Path and Query Parameters",
+        "description": "Scan URL path and query string parameters for injection patterns.",
+        "type": "boolean",
+        "default": true
+      },
+      "protectHeaders": {
+        "title": "Protect HTTP Headers",
+        "description": "Scan HTTP headers for injection patterns.",
+        "type": "boolean",
+        "default": true
+      },
+      "headersToProtect": {
+        "title": "Headers to Protect",
+        "description": "Comma-separated list of headers to scan for injection patterns. Leave empty to scan all headers.",
+        "type": "string"
+      },
+      "protectBody": {
+        "title": "Protect Request Body",
+        "description": "Scan request body content for injection patterns.",
+        "type": "boolean",
+        "default": false
+      },
+      "rejectRequests": {
+        "title": "Reject Malicious Requests",
+        "description": "Block requests matching injection patterns with 403 Forbidden. If disabled, requests are logged but allowed.",
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "required": [
+      "protectPathAndQuery",
+      "protectHeaders",
+      "protectBody",
+      "rejectRequests"
+    ],
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "protectHeaders": {
+              "const": false
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "headersToProtect": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

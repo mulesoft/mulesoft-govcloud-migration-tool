@@ -1,0 +1,166 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "model-based-routing",
+  "version": "1.0.5",
+  "name": "Model Based Routing Policy",
+  "description": "This policy validates and routes requests to LLM providers based on configured vendor and requested model.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "model-based-routing-flex",
+      "version": "1.0.9",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.5"
+    }
+  ],
+  "configuration": {
+    "title": "Model Based Routing Policy",
+    "type": "object",
+    "$id": "model-based-routing",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "This policy validates and routes requests to LLM providers based on configured vendor and requested model.",
+    "properties": {
+      "supportedVendors": {
+        "type": "array",
+        "title": "Supported Vendors",
+        "description": "List of supported vendors",
+        "minItems": 1,
+        "items": {
+          "properties": {
+            "vendor": {
+              "type": "string",
+              "title": "Vendor Name",
+              "description": "The LLM vendor in groupId:vendor form (for example, mulesoft:openai). The vendor suffix is used for routing and the complete value is emitted in proxy telemetry."
+            },
+            "targetModel": {
+              "type": "string",
+              "title": "Target Model",
+              "description": "The model name from the vendor (e.g., gpt-4, gemini-pro)"
+            },
+            "headers": {
+              "type": "array",
+              "title": "Match Headers",
+              "description": "Optional. Header matchers used to select this entry when multiple entries share the same vendor. Each item is a header key/value pair; the entry is selected only when every listed pair is present in the incoming request (keys compared case-insensitively, values compared verbatim). When absent or empty, the entry matches any request for the configured vendor.",
+              "items": {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "title": "Header Key",
+                    "description": "The request header name to match (compared case-insensitively)."
+                  },
+                  "value": {
+                    "type": "string",
+                    "title": "Header Value",
+                    "description": "The exact header value to match (compared verbatim)."
+                  }
+                },
+                "required": [
+                  "key",
+                  "value"
+                ],
+                "type": "object"
+              }
+            },
+            "isFallback": {
+              "type": "boolean",
+              "default": false,
+              "title": "Is Fallback Entry",
+              "description": "Optional. Marks this entry as the fallback for the configuration."
+            },
+            "inputTokensCostPer1M": {
+              "type": "number",
+              "title": "Input Tokens Cost per 1M",
+              "description": "Cost per 1,000,000 input tokens for this vendor/model."
+            },
+            "outputTokensCostPer1M": {
+              "type": "number",
+              "title": "Output Tokens Cost per 1M",
+              "description": "Cost per 1,000,000 output tokens for this vendor/model."
+            },
+            "modelPrices": {
+              "type": "array",
+              "title": "Model Prices",
+              "description": "Per-model costs when the model is chosen at request time. Each entry supplies input and output cost per 1,000,000 tokens for a named model.",
+              "items": {
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "title": "Model Name",
+                    "description": "Model name used as the lookup key."
+                  },
+                  "inputTokensCostPer1M": {
+                    "type": "number",
+                    "title": "Input Tokens Cost per 1M",
+                    "description": "Cost per 1,000,000 input tokens for this model."
+                  },
+                  "outputTokensCostPer1M": {
+                    "type": "number",
+                    "title": "Output Tokens Cost per 1M",
+                    "description": "Cost per 1,000,000 output tokens for this model."
+                  }
+                },
+                "required": [
+                  "model"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": [
+            "vendor"
+          ],
+          "type": "object"
+        }
+      },
+      "fallback": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Fallback Provider",
+            "description": "The provider to use as fallback"
+          },
+          "model": {
+            "type": "string",
+            "title": "Fallback Model",
+            "description": "The model to use for fallback routing"
+          },
+          "inputTokensCostPer1M": {
+            "type": "number",
+            "title": "Input Tokens Cost per 1M",
+            "description": "Cost per 1,000,000 input tokens for the fallback model."
+          },
+          "outputTokensCostPer1M": {
+            "type": "number",
+            "title": "Output Tokens Cost per 1M",
+            "description": "Cost per 1,000,000 output tokens for the fallback model."
+          }
+        },
+        "required": [],
+        "type": "object",
+        "title": "Fallback Configuration",
+        "description": "Configuration for fallback routing when the requested provider is not supported"
+      }
+    },
+    "required": [
+      "supportedVendors"
+    ]
+  }
+}

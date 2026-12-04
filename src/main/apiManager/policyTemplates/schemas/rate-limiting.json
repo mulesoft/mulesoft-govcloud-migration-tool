@@ -1,0 +1,114 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "rate-limiting",
+  "version": "1.5.1",
+  "name": "Rate Limiting",
+  "description": "Specifies the maximum value for the number of messages processed per time period, and rejects any messages beyond the maximum. Applies rate limiting to all API calls, regardless of the source.",
+  "type": "policy",
+  "category": "Quality of service",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Baseline Rate Limiting"
+  ],
+  "violationCategory": "qos",
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "rate-limiting-flex",
+      "version": "1.2.2",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.5.0"
+    },
+    {
+      "assetId": "rate-limiting-mule",
+      "version": "1.4.1",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.4.1"
+    }
+  ],
+  "configuration": {
+    "title": "Rate Limiting",
+    "type": "object",
+    "description": "Specifies the maximum value for the number of messages processed per time period, and rejects any messages beyond the maximum. Applies rate limiting to all API calls, regardless of the source.",
+    "properties": {
+      "keySelector": {
+        "title": "Identifier",
+        "type": "string",
+        "format": "dataweaveExpression",
+        "description": "For each identifier value, the set of Limits defined in the policy will be enforced independently. I.e.: #[attributes.queryParams['identifier']]."
+      },
+      "rateLimits": {
+        "title": "Limits",
+        "type": "array",
+        "minItems": 1,
+        "description": "Pairs of maximum quota allowed and time window.",
+        "default": [
+          {}
+        ],
+        "items": {
+          "properties": {
+            "maximumRequests": {
+              "title": "Number of Requests",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "timePeriodInMilliseconds": {
+              "@context": {
+                "@characteristics": [
+                  "config:timePeriod"
+                ]
+              },
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "type": "object",
+          "unevaluatedProperties": true,
+          "required": [
+            "maximumRequests",
+            "timePeriodInMilliseconds"
+          ]
+        }
+      },
+      "exposeHeaders": {
+        "title": "Expose Headers",
+        "type": "boolean",
+        "description": "Defines if headers should be exposed in the response to the client. These headers are: x-ratelimit-remaining,\nx-ratelimit-limit and x-ratelimit-reset.\n",
+        "default": false
+      },
+      "clusterizable": {
+        "title": "Distributed",
+        "type": "boolean",
+        "description": "When using interconnected runtimes with this flag enabled, quota will be shared among all nodes.\n",
+        "default": true
+      },
+      "blockOnUnknownQuota": {
+        "title": "Block on unknown quota",
+        "type": "boolean",
+        "description": "Defines if the requests should be blocked in the case that the policy is distributed and a connectivity error occurs when trying to fetch the quota from the shared storage.\n",
+        "default": true
+      }
+    },
+    "required": [],
+    "unevaluatedProperties": true,
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "rate-limiting",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "spike-control",
+  "version": "1.2.3",
+  "name": "Spike Control",
+  "description": "Control spikes in traffic by limiting the number of messages processed by an API. If the number is exceeded, the request will be queued for retry according to configuration.\nUses a sliding window algorithm, ensuring that no more than the configured maximum requests are processed in the last X milliseconds (X being the configured time period).\nApplies spike control to all API calls, regardless of the source.",
+  "type": "policy",
+  "category": "Quality of service",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null,
+    "8",
+    "11",
+    "17"
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [],
+  "violationCategory": "qos",
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "spike-control-flex",
+      "version": "1.2.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.2.1"
+    },
+    {
+      "assetId": "spike-control-mule",
+      "version": "1.3.1",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.2.1"
+    }
+  ],
+  "configuration": {
+    "title": "Spike Control",
+    "type": "object",
+    "description": "Control spikes in traffic by limiting the number of messages processed by an API. If the number is exceeded, the request will be queued for retry according to configuration.\nUses a sliding window algorithm, ensuring that no more than the configured maximum requests are processed in the last X milliseconds (X being the configured time period).\nApplies spike control to all API calls, regardless of the source.",
+    "properties": {
+      "maximumRequests": {
+        "title": "Number of Reqs",
+        "type": "integer",
+        "description": "Maximum quota allowed per time window.",
+        "default": 1,
+        "maximum": 10000,
+        "minimum": 1
+      },
+      "timePeriodInMilliseconds": {
+        "title": "Time Period",
+        "type": "integer",
+        "description": "Window's size in milliseconds.",
+        "default": 1000,
+        "maximum": 5000,
+        "minimum": 1
+      },
+      "delayTimeInMillis": {
+        "title": "Delay Time in Milliseconds",
+        "type": "integer",
+        "description": "Amount of time request will be delayed before retrying (delaying is a CPU intensive process).",
+        "default": 1000,
+        "maximum": 10000,
+        "minimum": 1
+      },
+      "delayAttempts": {
+        "title": "Delay Attempts",
+        "type": "integer",
+        "description": "The maximum number of times the policy will try to process the request if there is no quota available (delaying is a CPU intensive process).",
+        "default": 1,
+        "maximum": 2000,
+        "minimum": 1
+      },
+      "queuingLimit": {
+        "title": "Queuing Limit",
+        "type": "integer",
+        "description": "The maximum number of concurrent requests that can be waiting to be retried.",
+        "default": 5,
+        "maximum": 1000,
+        "minimum": 1
+      },
+      "exposeHeaders": {
+        "title": "Expose Headers",
+        "type": "boolean",
+        "description": "Defines if headers should be exposed in the response to the client. These headers are: x-ratelimit-remaining,\nx-ratelimit-limit and x-ratelimit-reset.\n",
+        "default": false
+      }
+    },
+    "required": [
+      "maximumRequests",
+      "timePeriodInMilliseconds",
+      "delayTimeInMillis",
+      "delayAttempts"
+    ],
+    "unevaluatedProperties": true,
+    "$id": "spike-control",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

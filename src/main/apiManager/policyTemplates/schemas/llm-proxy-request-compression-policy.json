@@ -1,0 +1,324 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "llm-proxy-request-compression-policy",
+  "version": "1.1.2",
+  "name": "Model Proxy Request Compression Policy",
+  "description": "Compresses scope-selected message content and replayed tool results before they reach the upstream provider, reducing billed input tokens while preserving stable prompt-cache prefixes.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "llm-proxy-request-compression-policy-flex",
+      "version": "1.1.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.1.2"
+    }
+  ],
+  "configuration": {
+    "title": "Model Proxy Request Compression Policy",
+    "type": "object",
+    "$id": "llm-proxy-request-compression-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Compresses scope-selected message content and replayed tool results before they reach the upstream provider, reducing billed input tokens while preserving stable prompt-cache prefixes.",
+    "properties": {
+      "compressMessages": {
+        "type": "boolean",
+        "default": false,
+        "title": "Compress Messages",
+        "description": "When true, applies the enabled compression transforms to Responses instructions and textual content in every system, user, and assistant message supplied in the request, including history. Roles, tool calls, metadata, and non-text content are preserved. Off by default because message content can contain formatting-sensitive instructions or data."
+      },
+      "compressToolResults": {
+        "type": "boolean",
+        "default": true,
+        "title": "Compress Tool Results",
+        "description": "When true, applies the enabled compression transforms to every tool result supplied in the request, including replayed history. Covers Chat Completions tool-message content and Responses function/custom-tool call outputs. On by default to preserve existing policy behavior."
+      },
+      "enableCleanPayload": {
+        "type": "boolean",
+        "default": true,
+        "title": "Enable Clean Payloads",
+        "description": "Clean and trim payloads before they reach the model."
+      },
+      "enableToon": {
+        "type": "boolean",
+        "default": false,
+        "title": "Enable Compress Repeated Structures",
+        "description": "Compresses repeated tabular structures into Token-Oriented Object Notation (TOON)."
+      }
+    },
+    "required": [],
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "enableCleanPayload": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "minify": {
+              "type": "boolean",
+              "default": true,
+              "title": "Minify",
+              "description": "Minify re-serializes eligible JSON in your messages and tool results into its most compact form — removing indentation, line breaks, and spacing that carry no meaning. Nothing about the data changes: every key, value, and structure survives exactly as sent; only the formatting is stripped."
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "minify": {
+              "type": "boolean",
+              "default": true,
+              "title": "Minify",
+              "description": "Minify re-serializes eligible JSON in your messages and tool results into its most compact form — removing indentation, line breaks, and spacing that carry no meaning. Nothing about the data changes: every key, value, and structure survives exactly as sent; only the formatting is stripped.",
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "enableCleanPayload": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "removeNulls": {
+              "type": "boolean",
+              "default": false,
+              "title": "Remove Nulls",
+              "description": "Remove null-valued fields from JSON."
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "removeNulls": {
+              "type": "boolean",
+              "default": false,
+              "title": "Remove Nulls",
+              "description": "Remove null-valued fields from JSON.",
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "enableCleanPayload": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "removeEmptyValues": {
+              "type": "boolean",
+              "default": false,
+              "title": "Remove Empty Values",
+              "description": "Remove Empty Values scans your JSON payloads and drops any object key whose value is empty — an empty string, array, or object."
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "removeEmptyValues": {
+              "type": "boolean",
+              "default": false,
+              "title": "Remove Empty Values",
+              "description": "Remove Empty Values scans your JSON payloads and drops any object key whose value is empty — an empty string, array, or object.",
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "enableCleanPayload": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "htmlToMarkdown": {
+              "type": "boolean",
+              "default": false,
+              "title": "HTML to Markdown",
+              "description": "Convert HTML content to Markdown."
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "htmlToMarkdown": {
+              "type": "boolean",
+              "default": false,
+              "title": "HTML to Markdown",
+              "description": "Convert HTML content to Markdown.",
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "enableCleanPayload": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "cleanPayloadAgentIds": {
+              "type": "array",
+              "default": [],
+              "title": "Clean Payload — Agent IDs",
+              "description": "This list controls which agents Clean Payloads applies to. Requests sent directly to the Model Proxy without an identified agent are always cleaned — there's no way to exempt them. Requests tied to a specific agent are only cleaned if that agent's ID is listed here; agents not listed are left untouched.",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "cleanPayloadAgentIds": {
+              "type": "array",
+              "default": [],
+              "title": "Clean Payload — Agent IDs",
+              "description": "This list controls which agents Clean Payloads applies to. Requests sent directly to the Model Proxy without an identified agent are always cleaned — there's no way to exempt them. Requests tied to a specific agent are only cleaned if that agent's ID is listed here; agents not listed are left untouched.",
+              "items": {
+                "type": "string"
+              },
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "enableToon": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "toonMinResponseBytes": {
+              "type": "integer",
+              "default": 500,
+              "title": "TOON Min Response Size (bytes)",
+              "description": "Skip Compress Repeated Structures for responses below this size. `0` disables the threshold.",
+              "minimum": 0
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "toonMinResponseBytes": {
+              "type": "integer",
+              "default": 500,
+              "title": "TOON Min Response Size (bytes)",
+              "description": "Skip Compress Repeated Structures for responses below this size. `0` disables the threshold.",
+              "minimum": 0,
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "enableToon": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "toonAgentIds": {
+              "type": "array",
+              "default": [],
+              "title": "TOON — Agent IDs",
+              "description": "Compress Repeated Structures targets a specific kind of waste: JSON payloads that repeat the same set of keys across many objects — arrays of tool results, list responses, log-style entries. Instead of sending each object's structure in full, it re-encodes the data using TOON (Token-Oriented Object Notation).",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "toonAgentIds": {
+              "type": "array",
+              "default": [],
+              "title": "TOON — Agent IDs",
+              "description": "Compress Repeated Structures targets a specific kind of waste: JSON payloads that repeat the same set of keys across many objects — arrays of tool results, list responses, log-style entries. Instead of sending each object's structure in full, it re-encodes the data using TOON (Token-Oriented Object Notation).",
+              "items": {
+                "type": "string"
+              },
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    }
+  }
+}

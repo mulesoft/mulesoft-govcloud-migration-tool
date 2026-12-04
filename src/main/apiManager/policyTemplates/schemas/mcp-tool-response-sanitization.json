@@ -1,0 +1,446 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "mcp-tool-response-sanitization",
+  "version": "1.2.1",
+  "name": "MCP Payload Optimization",
+  "description": "Reduces token use from tool responses in three stages: Clean Payloads strips structural noise, Smart Response Trimming trims oversized responses to match agent intent, and Compress Repeated Structures encodes repeated structures into TOON.",
+  "type": "policy",
+  "category": "MCP",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "mcp-tool-response-sanitization-policy-flex",
+      "version": "1.2.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.2.1"
+    }
+  ],
+  "configuration": {
+    "title": "MCP Payload Optimization",
+    "type": "object",
+    "$id": "mcp-tool-response-sanitization",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Reduces token use from tool responses in three stages: Clean Payloads strips structural noise, Smart Response Trimming trims oversized responses to match agent intent, and Compress Repeated Structures encodes repeated structures into TOON.",
+    "properties": {
+      "html_to_markdown": {
+        "type": "boolean",
+        "default": true,
+        "title": "HTML to Markdown",
+        "description": "Convert HTML content to Markdown."
+      },
+      "strip_base64": {
+        "type": "boolean",
+        "default": true,
+        "title": "Strip Base64",
+        "description": "Detect and remove base64-encoded data"
+      },
+      "remove_nulls": {
+        "type": "boolean",
+        "default": false,
+        "title": "Remove Nulls",
+        "description": "Remove null-valued fields from JSON."
+      },
+      "collapse_whitespace": {
+        "type": "boolean",
+        "default": true,
+        "title": "Collapse Whitespace",
+        "description": "Normalize excessive whitespace"
+      },
+      "enable_toon_encoding": {
+        "type": "boolean",
+        "default": false,
+        "title": "Enable Compress Repeated Structures",
+        "description": "Compresses repeated tabular structures into Token-Oriented Object Notation (TOON)."
+      },
+      "min_response_bytes": {
+        "type": "integer",
+        "default": 500,
+        "title": "Min Response Size (bytes)",
+        "description": "Skip Clean Payloads for responses below this size. Does not gate Compress Repeated Structures, which has its own toon_min_response_bytes threshold.",
+        "minimum": 0
+      },
+      "extractEnabled": {
+        "type": "boolean",
+        "default": false,
+        "title": "Enable Smart Response Trimming",
+        "description": "Read intent and trim oversized tool responses to only what the agent requires: an LLM proxy distills large responses down to the caller's declared intent (the `expected_info` of the request), reducing tokens returned to the model. Opt-in; off by default. When off, behavior is identical to prior versions."
+      },
+      "tool_overrides": {
+        "type": "array",
+        "default": [],
+        "title": "Per-Tool Overrides",
+        "description": "Override default transforms for specific tools",
+        "items": {
+          "properties": {
+            "tool_name": {
+              "type": "string",
+              "title": "Tool Name",
+              "description": "The MCP tool name"
+            },
+            "html_to_markdown": {
+              "type": "boolean",
+              "default": true,
+              "title": "HTML to Markdown"
+            },
+            "strip_base64": {
+              "type": "boolean",
+              "default": true,
+              "title": "Strip Base64"
+            },
+            "remove_nulls": {
+              "type": "boolean",
+              "default": false,
+              "title": "Remove Nulls"
+            },
+            "collapse_whitespace": {
+              "type": "boolean",
+              "default": true,
+              "title": "Collapse Whitespace"
+            }
+          },
+          "required": [
+            "tool_name"
+          ],
+          "type": "object",
+          "title": "Tool Override"
+        }
+      }
+    },
+    "required": [],
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "enable_toon_encoding": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "toon_min_response_bytes": {
+              "type": "integer",
+              "default": 500,
+              "title": "TOON Min Response Size (bytes)",
+              "description": "Skip Compress Repeated Structures for responses below this size. `0` disables the threshold.",
+              "minimum": 0
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "toon_min_response_bytes": {
+              "type": "integer",
+              "default": 500,
+              "title": "TOON Min Response Size (bytes)",
+              "description": "Skip Compress Repeated Structures for responses below this size. `0` disables the threshold.",
+              "minimum": 0,
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "extractEnabled": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "llmProxyUrl": {
+              "type": "string",
+              "title": "LLM Proxy URL",
+              "description": "Endpoint of the LLM proxy used for Smart Response Trimming."
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "llmProxyUrl": {
+              "type": "string",
+              "title": "LLM Proxy URL",
+              "description": "Endpoint of the LLM proxy used for Smart Response Trimming.",
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "extractEnabled": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "llmProxyId": {
+              "type": "string",
+              "title": "LLM Proxy ID",
+              "description": "Identifier of the selected LLM Proxy asset, stored for reference. Records which LLM Proxy was chosen; it is parsed and retained but not consumed at runtime by this policy."
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "llmProxyId": {
+              "type": "string",
+              "title": "LLM Proxy ID",
+              "description": "Identifier of the selected LLM Proxy asset, stored for reference. Records which LLM Proxy was chosen; it is parsed and retained but not consumed at runtime by this policy.",
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "extractEnabled": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "modelBasedRouting": {
+              "type": "boolean",
+              "default": false,
+              "title": "Model-Based Routing",
+              "description": "How the LLM proxy selects the target model. When off (default), Semantic Routing: the proxy owns model selection and the request omits `model`. When on, Model-Based Routing: the caller selects the model, so `llmModel` is sent on `/chat/completions` and is required."
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "modelBasedRouting": {
+              "type": "boolean",
+              "default": false,
+              "title": "Model-Based Routing",
+              "description": "How the LLM proxy selects the target model. When off (default), Semantic Routing: the proxy owns model selection and the request omits `model`. When on, Model-Based Routing: the caller selects the model, so `llmModel` is sent on `/chat/completions` and is required.",
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "modelBasedRouting": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "llmModel": {
+              "type": "string",
+              "title": "LLM Model",
+              "description": "Model name sent on the `/chat/completions` body (e.g. `gpt-4o-mini`). Only used when Model-Based Routing is enabled; ignored for Semantic Routing."
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "llmModel": {
+              "type": "string",
+              "title": "LLM Model",
+              "description": "Model name sent on the `/chat/completions` body (e.g. `gpt-4o-mini`). Only used when Model-Based Routing is enabled; ignored for Semantic Routing.",
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "extractEnabled": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "clientId": {
+              "type": "string",
+              "title": "Client ID",
+              "description": "OAuth2 client ID for the LLM proxy.",
+              "@context": {
+                "@characteristics": [
+                  "security:sensitive"
+                ]
+              }
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "clientId": {
+              "type": "string",
+              "title": "Client ID",
+              "description": "OAuth2 client ID for the LLM proxy.",
+              "@context": {
+                "@characteristics": [
+                  "security:sensitive",
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "extractEnabled": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "clientSecret": {
+              "type": "string",
+              "title": "Client Secret",
+              "description": "OAuth2 client secret for the LLM proxy.",
+              "@context": {
+                "@characteristics": [
+                  "security:sensitive"
+                ]
+              }
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "clientSecret": {
+              "type": "string",
+              "title": "Client Secret",
+              "description": "OAuth2 client secret for the LLM proxy.",
+              "@context": {
+                "@characteristics": [
+                  "security:sensitive",
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "extractEnabled": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "thresholdBytes": {
+              "type": "integer",
+              "default": 8000,
+              "title": "Threshold Bytes",
+              "description": "Only optimize payloads larger than this size.",
+              "minimum": 0
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "thresholdBytes": {
+              "type": "integer",
+              "default": 8000,
+              "title": "Threshold Bytes",
+              "description": "Only optimize payloads larger than this size.",
+              "minimum": 0,
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "extractEnabled": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "llmTimeoutMs": {
+              "type": "integer",
+              "default": 10000,
+              "title": "LLM Timeout (ms)",
+              "description": "Max time to wait for the proxy.",
+              "minimum": 0
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "llmTimeoutMs": {
+              "type": "integer",
+              "default": 10000,
+              "title": "LLM Timeout (ms)",
+              "description": "Max time to wait for the proxy.",
+              "minimum": 0,
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#",
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    }
+  }
+}

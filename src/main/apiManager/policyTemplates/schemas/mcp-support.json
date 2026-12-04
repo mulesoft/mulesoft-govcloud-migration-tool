@@ -1,0 +1,49 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "mcp-support",
+  "version": "1.1.2",
+  "name": "MCP Support",
+  "description": "Adds MCP support to a Flex Gateway MCP server instance. This policy is required for your MCP server instance to function properly.",
+  "type": "policy",
+  "category": "MCP",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "mcp-support-policy-flex",
+      "version": "1.1.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.1.1"
+    }
+  ],
+  "configuration": {
+    "title": "MCP Support",
+    "type": "object",
+    "$id": "mcp-support",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Adds MCP support to a Flex Gateway MCP server instance. This policy is required for your MCP server instance to function properly.",
+    "properties": {
+      "injectMcpNameHeaders": {
+        "type": "boolean",
+        "default": false,
+        "title": "Inject MCP Element Headers",
+        "description": "Injects the MCP primitive as request headers for downstream policy use. On a request the policy sets x-ms-mcp-element-id to the identifier (tools/call name, prompts/get name, or resources/read uri) and x-ms-mcp-element-type to the primitive kind (tool, prompt, or resource)."
+      }
+    },
+    "required": []
+  }
+}

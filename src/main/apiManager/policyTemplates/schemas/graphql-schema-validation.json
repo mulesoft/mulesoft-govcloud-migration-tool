@@ -1,0 +1,58 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "graphql-schema-validation",
+  "version": "1.0.0",
+  "name": "GraphQL Schema Validation",
+  "description": "Validates incoming GraphQL queries against the API GraphQL schema before forwarding them to the upstream service.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "GraphQL schema validated"
+  ],
+  "violationCategory": "security",
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "graphql-schema-validation-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "title": "GraphQL Schema Validation",
+    "type": "object",
+    "description": "Validates incoming GraphQL queries against the API GraphQL schema before forwarding them to the upstream service. Checks field existence, argument correctness, proper fragment usage, valid operation types, and correct selection sets.",
+    "unevaluatedProperties": false,
+    "properties": {
+      "blockOperation": {
+        "title": "Block request",
+        "type": "boolean",
+        "description": "Whether it blocks or logs a warning when the incoming request does not conform to the GraphQL schema.",
+        "default": true
+      }
+    },
+    "required": [
+      "blockOperation"
+    ],
+    "$id": "graphql-schema-validation",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

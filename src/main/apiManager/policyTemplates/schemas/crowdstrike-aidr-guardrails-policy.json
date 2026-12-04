@@ -1,0 +1,155 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "crowdstrike-aidr-guardrails-policy",
+  "version": "1.0.0",
+  "name": "CrowdStrike AIDR Guardrails Policy",
+  "description": "Content safety policy for CrowdStrike Falcon AI Detection and Response (AIDR). Only OpenAI Chat Completions-format traffic is supported, as the CrowdStrike AIDR API accepts only that format. Detectors and enforcement are authored provider-side.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "crowdstrike-aidr-guardrails-policy-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "CrowdStrike AIDR Guardrails Policy",
+    "type": "object",
+    "$id": "crowdstrike-aidr-guardrails-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Content safety policy for CrowdStrike Falcon AI Detection and Response (AIDR). Only OpenAI Chat Completions-format traffic is supported, as the CrowdStrike AIDR API accepts only that format. Detectors and enforcement are authored provider-side.",
+    "properties": {
+      "aidrEndpoint": {
+        "type": "string",
+        "title": "AIDR Endpoint",
+        "description": "Base URL of the AIDR API. Required — set it to the regional host that matches your data-residency requirement (US-1 https://api.crowdstrike.com, US-2 https://api.us-2.crowdstrike.com, or EU-1 https://api.eu-1.crowdstrike.com). See the policy documentation for the call paths appended at runtime."
+      },
+      "collectorToken": {
+        "type": "string",
+        "title": "Collector Token",
+        "description": "The AIDR Application collector API token. This single token both authenticates the call (bearer token) and selects the provider-side policy bound to the collector. Supply via a secret/property reference. The collector must belong to an AIDR for Agents subscription (not AIDR for Workforce).",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "moderateRequest": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Request",
+        "description": "When true, the prompt message set is evaluated via guard_chat_completions as an AIDR input event before the prompt is forwarded to the upstream model. Only OpenAI Chat Completions-format traffic is moderated; requests in any other format pass through unmoderated."
+      },
+      "moderateResponse": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Response",
+        "description": "When true, the completion is evaluated via guard_chat_completions as an AIDR output event before the response reaches the client. Streaming (text/event-stream) responses are also moderated: the full response body is buffered and the completion is reassembled from its chunk frames before evaluation, so the response is not streamed incrementally to the client while this is enabled. A block verdict on a streamed response is returned as a JSON 403; transformation is not applied in-place to a stream (such a verdict is treated as indeterminate)."
+      },
+      "advancedConfiguration": {
+        "properties": {
+          "requestCollectorToken": {
+            "type": "string",
+            "title": "Request Collector Token",
+            "description": "Per-phase collector override for the request phase. When unset, the top-level collectorToken is used.",
+            "@context": {
+              "@characteristics": [
+                "security:sensitive"
+              ]
+            }
+          },
+          "responseCollectorToken": {
+            "type": "string",
+            "title": "Response Collector Token",
+            "description": "Per-phase collector override for the response phase. When unset, the top-level collectorToken is used.",
+            "@context": {
+              "@characteristics": [
+                "security:sensitive"
+              ]
+            }
+          },
+          "applicationId": {
+            "type": "string",
+            "title": "Application ID",
+            "description": "Author-configured AIDR application identifier sent on every call for attribution on the Findings page."
+          },
+          "collectorInstanceId": {
+            "type": "string",
+            "title": "Collector Instance ID",
+            "description": "Identifier distinguishing gateway instances/environments that share one collector."
+          },
+          "enableTransformation": {
+            "type": "boolean",
+            "default": false,
+            "title": "Enable Transformation",
+            "description": "Opt-in to applying AIDR-transformed (redacted) content in place of the original when the verdict indicates transformation. Off by default. AIDR returns the rewritten content in result.guard_output, which mirrors the guard_input message structure in place (a 1:1 mapping for plain-text message sets); the policy still verifies message count, plain-text, and non-null content before splicing and treats any non-clean mapping as indeterminate (fail-mode) rather than guessing."
+          },
+          "enableUnredact": {
+            "type": "boolean",
+            "default": false,
+            "title": "Enable Unredact",
+            "description": "Opt-in to the redact-on-request / unredact-on-response round trip via /v1/unredact, so the model never sees the original sensitive values but the caller does. Off by default. Only reversible FPE redaction produces an fpe_context, so the round trip is gated on fpe_context presence; /v1/unredact takes {redacted_data, fpe_context} and returns the restored content in result.data. The fpe_context is held for the request lifetime only, never persisted."
+          },
+          "samplingRate": {
+            "type": "integer",
+            "default": 100,
+            "title": "Sampling Rate",
+            "description": "Percentage of matching interactions actually sent to AIDR, to bound separately-metered AIDR call volume independent of LLM volume. At 100 every interaction is inspected.",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "historyDepth": {
+            "type": "integer",
+            "default": 0,
+            "title": "History Depth",
+            "description": "Cap on the number of prior conversation turns included in each call. 0 forwards the message set as the LLM Proxy presents it (no cap) — a spec-chosen default; neither the PRD nor the AIDR API reference names a numeric default. The AIDR-side hard constraint is a 1 MiB maximum request payload (and null characters are rejected), so operators sending long conversations should cap this.",
+            "minimum": 0
+          },
+          "apiTimeoutMs": {
+            "type": "integer",
+            "default": 5000,
+            "title": "API Timeout (ms)",
+            "description": "Per-call timeout for each AIDR round trip. Bounds each call, not each phase — the response phase makes two sequential calls when enableUnredact is on, so worst-case response-phase latency is ~2x this value. The 5000ms default matches the Bedrock/Azure envelope; the PRD flags it as likely too aggressive for AIDR, so validate against observed latency before GA (the AIDR API reference publishes no latency profile or SLO).",
+            "minimum": 1000,
+            "maximum": 30000
+          },
+          "failOpen": {
+            "type": "boolean",
+            "default": false,
+            "title": "Fail Open",
+            "description": "When false (default), an AIDR error, timeout, or indeterminate verdict rejects with HTTP 503. When true, traffic continues unmoderated but the service_unavailable reason is still emitted."
+          }
+        },
+        "required": [],
+        "type": "object",
+        "title": "Advanced Configuration",
+        "description": "Optional tuning. All sub-properties are optional with sensible defaults."
+      }
+    },
+    "required": [
+      "aidrEndpoint",
+      "collectorToken"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

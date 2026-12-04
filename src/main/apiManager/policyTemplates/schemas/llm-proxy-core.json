@@ -1,0 +1,76 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "llm-proxy-core",
+  "version": "1.0.5",
+  "name": "LLM Proxy Core Policy",
+  "description": "This is LLM Proxy Core Policy that is responsible for specifying request input format and metrics collection.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "llm-proxy-core-flex",
+      "version": "1.0.11",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.5"
+    }
+  ],
+  "configuration": {
+    "title": "LLM Proxy Core Policy",
+    "type": "object",
+    "$id": "llm-proxy-core",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Core policy for the LLM Proxy",
+    "properties": {
+      "clientIdentifier": {
+        "type": "string",
+        "default": "#[authentication.clientName]",
+        "title": "Client Identifier",
+        "description": "DataWeave expression to resolve the client name used in usage metrics.\n",
+        "format": "dataweaveExpression"
+      },
+      "clientId": {
+        "type": "string",
+        "default": "#[authentication.properties.claims.client_id]",
+        "title": "Client ID",
+        "description": "DataWeave expression to resolve the client id used in usage metrics.\n",
+        "format": "dataweaveExpression"
+      },
+      "agentId": {
+        "type": "string",
+        "default": "#[authentication.properties.claims.act.sub]",
+        "title": "Agent ID",
+        "description": "DataWeave expression to resolve the agent id used in usage metrics.\n",
+        "format": "dataweaveExpression"
+      },
+      "inputFormat": {
+        "type": "string",
+        "default": "openai",
+        "title": "Input Format",
+        "description": "The inbound LLM request format this proxy accepts. Downstream\npolicies read the resulting `x-input-format` header to decide\nhow to parse the request body. Managed by the LLM Proxy control\nplane at create/re-apply time; defaults to `openai` if omitted.\n",
+        "enum": [
+          "openai",
+          "gemini",
+          "anthropic"
+        ]
+      }
+    },
+    "required": []
+  }
+}

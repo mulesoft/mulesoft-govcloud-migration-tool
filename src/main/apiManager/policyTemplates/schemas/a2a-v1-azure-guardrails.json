@@ -1,0 +1,237 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "a2a-v1-azure-guardrails",
+  "version": "0.1.0",
+  "name": "A2A v1 Azure Guardrails",
+  "description": "Applies Azure AI Content Safety (harm severity, blocklists, prompt shield, groundedness, protected material) to A2A v1.0 JSON-RPC and HTTP+JSON traffic. On a rule trigger returns the transport-correct A2A error envelope; gRPC passes through untouched.",
+  "type": "policy",
+  "category": "A2A",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "a2a-v1-azure-guardrails-policy-flex",
+      "version": "0.1.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "0.1.0"
+    }
+  ],
+  "configuration": {
+    "title": "A2A v1 Azure Guardrails",
+    "type": "object",
+    "$id": "a2a-v1-azure-guardrails",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Applies Azure AI Content Safety (harm-category severity, blocklists, prompt shield, groundedness, protected material) to A2A v1.0 traffic on the JSON-RPC and HTTP+JSON transports; gRPC passes through untouched in v1",
+    "properties": {
+      "azureEndpoint": {
+        "type": "string",
+        "title": "Azure Content Safety Endpoint",
+        "description": "Azure Content Safety endpoint base URL. The policy appends each endpoint path (/contentsafety/text:analyze, text:shieldPrompt, ...) at call time. Example: https://<resource>.cognitiveservices.azure.com"
+      },
+      "azureApiKey": {
+        "type": "string",
+        "title": "Azure API Key",
+        "description": "Azure Content Safety subscription key. Sent verbatim as the Ocp-Apim-Subscription-Key header on every Azure call. Never logged.",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "moderateRequest": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Request",
+        "description": "When true, scan SendMessage / SendStreamingMessage request message.parts[] text against Azure Content Safety before forwarding to the upstream agent."
+      },
+      "moderateResponse": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Unary Response",
+        "description": "When true, scan unary agent responses (application/json for JSON-RPC and HTTP+JSON) against Azure Content Safety before returning to the caller. gRPC responses always pass through untouched."
+      },
+      "moderateStreamingResponse": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Streaming Response",
+        "description": "When true, scan streaming agent responses (text/event-stream SSE on JSON-RPC and HTTP+JSON) best-effort: buffer emitted frames and drain to Azure on a threshold. On a rule trigger the frame becomes a FAILED status and the stream closes. gRPC untouched."
+      },
+      "defaultSeverityThreshold": {
+        "type": "integer",
+        "default": 2,
+        "title": "Default Severity Threshold",
+        "description": "Severity threshold applied to every harm category (Hate, SelfHarm, Sexual, Violence). Content with severity at or above this value is rejected. Per-category overrides are available under Advanced.",
+        "enum": [
+          0,
+          2,
+          4,
+          6
+        ]
+      },
+      "advancedConfiguration": {
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "default": "2024-09-01",
+            "title": "API Version",
+            "description": "Azure Content Safety API version used for all endpoint calls. The default works for text:analyze, text:shieldPrompt, and text:detectProtectedMaterial. To enable groundedness detection, override this to a supported preview version (e.g. 2024-09-15-preview)."
+          },
+          "enablePromptShield": {
+            "type": "boolean",
+            "default": true,
+            "title": "Enable Prompt Shield",
+            "description": "When true, call text:shieldPrompt alongside text:analyze on the request to detect jailbreak attempts and prompt-injection attacks."
+          },
+          "hateSeverityThreshold": {
+            "type": "string",
+            "default": "default",
+            "title": "Hate Severity Threshold",
+            "description": "Per-category override for the Hate harm category. Leave as \"default\" to inherit the default severity threshold.",
+            "enum": [
+              "default",
+              "0",
+              "2",
+              "4",
+              "6"
+            ]
+          },
+          "selfHarmSeverityThreshold": {
+            "type": "string",
+            "default": "default",
+            "title": "SelfHarm Severity Threshold",
+            "description": "Per-category override for the SelfHarm harm category. Leave as \"default\" to inherit the default severity threshold.",
+            "enum": [
+              "default",
+              "0",
+              "2",
+              "4",
+              "6"
+            ]
+          },
+          "sexualSeverityThreshold": {
+            "type": "string",
+            "default": "default",
+            "title": "Sexual Severity Threshold",
+            "description": "Per-category override for the Sexual harm category. Leave as \"default\" to inherit the default severity threshold.",
+            "enum": [
+              "default",
+              "0",
+              "2",
+              "4",
+              "6"
+            ]
+          },
+          "violenceSeverityThreshold": {
+            "type": "string",
+            "default": "default",
+            "title": "Violence Severity Threshold",
+            "description": "Per-category override for the Violence harm category. Leave as \"default\" to inherit the default severity threshold.",
+            "enum": [
+              "default",
+              "0",
+              "2",
+              "4",
+              "6"
+            ]
+          },
+          "blocklistNames": {
+            "type": "array",
+            "title": "Blocklist Names",
+            "description": "Names of Azure-managed blocklists (created in Azure Content Safety Studio) to evaluate against the input text on both request and response phases.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enableGroundednessDetection": {
+            "type": "boolean",
+            "default": false,
+            "title": "Enable Groundedness Detection",
+            "description": "When true, call text:detectGroundedness on unary agent responses to detect hallucinated statements. Requires moderateResponse=true and Grounding Source Selector set. Only on preview API versions (e.g. 2024-09-15-preview). Not run on streaming responses."
+          },
+          "groundingSourceSelector": {
+            "type": "string",
+            "title": "Grounding Source Selector",
+            "description": "DataWeave expression resolving the grounding source text from the canonical A2A request body (all transports are normalised to a JSON-RPC payload first). Required when Groundedness Detection is enabled. Example: #[payload.message.metadata.context]",
+            "format": "dataweaveExpression"
+          },
+          "enableProtectedMaterialDetection": {
+            "type": "boolean",
+            "default": false,
+            "title": "Enable Protected Material Detection",
+            "description": "When true, call text:detectProtectedMaterial on agent responses to detect known copyrighted text. Requires moderateResponse=true. Azure requires a 110-character minimum for this endpoint."
+          },
+          "apiTimeoutMs": {
+            "type": "integer",
+            "default": 5000,
+            "title": "API Timeout (ms)",
+            "description": "Per-request timeout for each Azure Content Safety API call in milliseconds.",
+            "minimum": 1000,
+            "maximum": 30000
+          },
+          "streamingMinBufferChars": {
+            "type": "integer",
+            "default": 256,
+            "title": "Streaming Buffer Threshold (chars)",
+            "description": "Minimum number of characters accumulated across consecutive artifact-update deltas before the policy calls text:analyze on the buffered tail. Lower values pay for every keystroke; higher values delay rejection. Ignored when moderateStreamingResponse=false.",
+            "minimum": 1,
+            "maximum": 8192
+          },
+          "failOpen": {
+            "type": "boolean",
+            "default": false,
+            "title": "Fail Open",
+            "description": "When true, allow traffic to proceed unmoderated if any Azure Content Safety API call fails or times out. When false (default), reject with the transport-correct Unavailable envelope (HTTP 503 or JSON-RPC -32603)."
+          },
+          "maxPayloadBytes": {
+            "type": "integer",
+            "default": 10000,
+            "title": "Max Payload Bytes",
+            "description": "Maximum request-or-response body size (in bytes) the policy sends to Azure. Azure caps input at ~10 000 characters; larger payloads are rejected with payload_too_large (fail-closed) or passed through unmoderated (fail-open).",
+            "minimum": 1024,
+            "maximum": 10000
+          },
+          "samplingRatePercent": {
+            "type": "integer",
+            "default": 100,
+            "title": "Sampling Rate (%)",
+            "description": "Percentage of sessions to sample for moderation. 100 (default) moderates every request; 50 moderates half of sessions; 0 disables moderation. Sampling is deterministic per session — the same session key is always or never sampled.",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "sessionKeySelector": {
+            "type": "string",
+            "default": "#[payload.params.message.contextId default payload.params.message.messageId]",
+            "title": "Session Key Selector",
+            "description": "DataWeave expression resolving the session identifier for the sampler. Defaults to A2A v1.0 contextId, falling back to messageId. When it returns null or empty, sampling is bypassed (request is moderated). Only consulted when Sampling Rate is below 100.",
+            "format": "dataweaveExpression"
+          }
+        },
+        "required": [],
+        "type": "object",
+        "title": "Advanced Configuration",
+        "description": "Optional tuning. All sub-properties have sensible defaults."
+      }
+    },
+    "required": [
+      "azureEndpoint",
+      "azureApiKey"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "health-check",
+  "version": "1.0.1",
+  "name": "Health Check",
+  "description": "Monitors API upstream health on a fixed schedule every minute.",
+  "type": "policy",
+  "category": "Quality of service",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Health check"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "health-check-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "Health Check",
+    "type": "object",
+    "description": "Monitors API upstream health on a fixed schedule every minute.",
+    "properties": {
+      "endpoint": {
+        "title": "Upstream URL",
+        "description": "Provide the full URL of the upstream (HTTP or HTTPS).",
+        "type": "string",
+        "format": "uri"
+      },
+      "path": {
+        "title": "Base Path",
+        "description": "Provide the HTTP path that is requested during the health checks.",
+        "type": "string"
+      },
+      "statusCode": {
+        "title": "Response code",
+        "description": "Provide the status code with should be considered as healthy during the check. Only one Response code is validated.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "endpoint",
+      "path",
+      "statusCode"
+    ],
+    "unevaluatedProperties": false,
+    "$id": "health-check",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "agent-connection-telemetry",
+  "version": "1.0.3",
+  "name": "Agent Connection Telemetry",
+  "description": "This policy is apllied to gateway to capture telemetry for agent to node communication to monitor and analyze data flow patterns.",
+  "type": "policy",
+  "category": "Custom",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "agent-connection-telemetry-policy-flex",
+      "version": "1.0.4",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.3"
+    }
+  ],
+  "configuration": {
+    "title": "Agent Connection Telemetry",
+    "type": "object",
+    "$id": "agent-connection-telemetry",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Captures telemetry for agent-to-node communication by intercepting requests at the gateway.",
+    "properties": {
+      "sourceAgentId": {
+        "type": "string",
+        "default": "#[attributes.headers['X-ANYPOINT-API-INSTANCE-ID']]",
+        "title": "Source Agent ID",
+        "description": "DataWeave expression to select the source agent instance id for emitting metrics. Use \"#[attributes.headers['X-AGENT-ID']]\" as the expression to get source agent id from the header.\n",
+        "format": "dataweaveExpression"
+      }
+    },
+    "required": []
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "soap-validation",
+  "version": "1.0.1",
+  "name": "SOAP schema validation",
+  "description": "Validates incoming traffic against a specified WSDL schema.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Schema Validation"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "soap-validation-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "SOAP Validation Configuration",
+    "type": "object",
+    "description": "Validates incoming traffic against a specified WSDL schema.",
+    "unevaluatedProperties": false,
+    "properties": {
+      "serviceName": {
+        "title": "Service Name",
+        "type": "string",
+        "description": "The name of the SOAP service to validate, as defined in the WSDL."
+      },
+      "servicePort": {
+        "title": "Service Port",
+        "type": "string",
+        "description": "The port name of the SOAP service to validate, as defined in the WSDL."
+      }
+    },
+    "required": [
+      "serviceName",
+      "servicePort"
+    ],
+    "$id": "soap-validation",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

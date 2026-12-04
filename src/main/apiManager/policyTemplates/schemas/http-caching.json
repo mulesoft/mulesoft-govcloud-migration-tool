@@ -1,0 +1,133 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "http-caching",
+  "version": "1.1.2",
+  "name": "HTTP Caching",
+  "description": "Provides caching service for HTTP requests.",
+  "type": "policy",
+  "category": "Quality of service",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null,
+    "8",
+    "11",
+    "17",
+    "25"
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "HTTP Caching"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "http-caching-flex",
+      "version": "1.2.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.1.0"
+    },
+    {
+      "assetId": "http-caching-mule",
+      "version": "1.1.1",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.1.0"
+    }
+  ],
+  "configuration": {
+    "title": "HTTP Caching",
+    "type": "object",
+    "description": "Provides caching service for HTTP requests.",
+    "properties": {
+      "httpCachingKey": {
+        "title": "HTTP Caching Key",
+        "type": "string",
+        "format": "dataweaveExpression",
+        "description": "DataWeave Expression for extracting a key from the request.\nFor reference: https://docs.mulesoft.com/mule4-user-guide/v/4.1/dataweave-variables-context",
+        "default": "#[attributes.requestPath]"
+      },
+      "maxCacheEntries": {
+        "title": "Maximum Cache Entries",
+        "type": "integer",
+        "description": "Specifies the maximum number of entries to be stored in the cache.",
+        "default": 10000,
+        "maximum": 2147483647,
+        "minimum": 1
+      },
+      "ttl": {
+        "title": "Entry Time To Live (in Seconds)",
+        "type": "integer",
+        "description": "The time to live for an entry before it expires.",
+        "default": 600,
+        "maximum": 2592000,
+        "minimum": 1
+      },
+      "distributed": {
+        "title": "Distributed",
+        "description": "Enables the underlying cache to be distributed.",
+        "default": false,
+        "type": "boolean"
+      },
+      "persistCache": {
+        "title": "Persistent Cache",
+        "description": "Indicates if the cache will be persistent across runtime restart.",
+        "default": false,
+        "type": "boolean"
+      },
+      "useHttpCacheHeaders": {
+        "title": "Follow HTTP Caching directives",
+        "type": "boolean",
+        "description": "Enables the usage of Cache-Control header directives.\nSupported headers are \"Cache-Control\" with supported values: max-age=<seconds>, s-maxage=<seconds>, no-cache and no-store; and \"Expires\" whose value is <date in RFC 1123 format> (E.g. \"Mon, 25 Jun 2018 19:29:52 GMT\").\nIt supports comma-separated multiple values.\n",
+        "default": true
+      },
+      "invalidationHeader": {
+        "title": "Invalidation Header",
+        "type": "string",
+        "description": "Name of the header to be used for the cache invalidation.\nTo invalidate an entry send a request with this header with one of the following values: invalidate, invalidate-all.\nInvalidate-all invalidates all the key-value pairs from the cache.\nFor security reason this header is always masked.\n",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "requestExpression": {
+        "title": "Conditional Request Caching Expression",
+        "type": "string",
+        "format": "dataweaveExpression",
+        "description": "Only the requests for which this expression is true will interact with the cache.\nThis field is a dataweave expression, for reference of available variables check the documentation cited in the HTTP Caching key description.\n",
+        "default": "#[attributes.method == 'GET' or attributes.method == 'HEAD']"
+      },
+      "responseExpression": {
+        "title": "Conditional Response Caching Expression",
+        "type": "string",
+        "format": "dataweaveExpression",
+        "description": "Only the responses for which this expression is true will be stored in the cached.\nThis field is a dataweave expression, for reference of available variables check the documentation cited in the HTTP Caching key description.\n",
+        "default": "#[[200, 203, 204, 206, 300, 301, 404, 405, 410, 414, 501] contains attributes.statusCode]"
+      }
+    },
+    "required": [
+      "httpCachingKey",
+      "maxCacheEntries",
+      "ttl",
+      "distributed",
+      "persistCache",
+      "useHttpCacheHeaders"
+    ],
+    "unevaluatedProperties": true,
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    },
+    "$id": "http-caching",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

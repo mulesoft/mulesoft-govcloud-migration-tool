@@ -1,0 +1,230 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "oauth-protected-resource-metadata",
+  "version": "1.0.1",
+  "name": "OAuth Protected Resource Metadata",
+  "description": "Serves an OAuth 2.0 Protected Resource Metadata document (RFC 9728) at the well-known endpoint",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "oauth-protected-resource-metadata-policy-flex",
+      "version": "1.0.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "OAuth Protected Resource Metadata",
+    "type": "object",
+    "$id": "oauth-protected-resource-metadata",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Serves an OAuth 2.0 Protected Resource Metadata document (RFC 9728) at the well-known endpoint",
+    "properties": {
+      "resource": {
+        "type": "string",
+        "title": "Resource Identifier",
+        "description": "The protected resource identifier (RFC 8707). Returned as the 'resource' field in the metadata response."
+      },
+      "authorizationServers": {
+        "type": "array",
+        "title": "Authorization Servers",
+        "description": "OAuth 2.0 authorization server issuer identifiers whose tokens are accepted by this resource",
+        "items": {
+          "type": "string"
+        }
+      },
+      "jwksUri": {
+        "type": "string",
+        "title": "JWK Set URI",
+        "description": "URL of the resource's JWK Set document containing its public keys"
+      },
+      "scopesSupported": {
+        "type": "array",
+        "title": "Scopes Supported",
+        "description": "Default OAuth 2.0 scope values that can be used to request access to this resource",
+        "items": {
+          "type": "string"
+        }
+      },
+      "bearerMethodsSupported": {
+        "type": "array",
+        "title": "Bearer Methods Supported",
+        "description": "Methods for sending bearer access tokens. Defined values are header, body, and query.",
+        "items": {
+          "type": "string"
+        }
+      },
+      "resourceSigningAlgValuesSupported": {
+        "type": "array",
+        "title": "Resource Signing Algorithm Values",
+        "description": "JWS signing algorithms used by the resource to sign responses",
+        "items": {
+          "type": "string"
+        }
+      },
+      "resourceName": {
+        "type": "string",
+        "title": "Resource Name",
+        "description": "Human-readable name of the protected resource for display to end users"
+      },
+      "resourceDocumentation": {
+        "type": "string",
+        "title": "Resource Documentation URL",
+        "description": "URL of a page containing human-readable developer documentation for the resource"
+      },
+      "resourcePolicyUri": {
+        "type": "string",
+        "title": "Resource Policy URI",
+        "description": "URL of a page describing the resource's data-use policy for clients"
+      },
+      "resourceTosUri": {
+        "type": "string",
+        "title": "Resource Terms of Service URI",
+        "description": "URL of a page with the resource's terms of service"
+      },
+      "tlsClientCertificateBoundAccessTokens": {
+        "type": "boolean",
+        "default": false,
+        "title": "TLS Client Certificate Bound Access Tokens",
+        "description": "Whether the resource requires mutual-TLS certificate-bound access tokens (RFC 8705)"
+      },
+      "authorizationDetailsTypesSupported": {
+        "type": "array",
+        "title": "Authorization Details Types Supported",
+        "description": "Authorization details type values the resource supports (RFC 9396)",
+        "items": {
+          "type": "string"
+        }
+      },
+      "dpopSigningAlgValuesSupported": {
+        "type": "array",
+        "title": "DPoP Signing Algorithm Values",
+        "description": "JWS algorithm values the resource accepts for DPoP proof JWTs (RFC 9449)",
+        "items": {
+          "type": "string"
+        }
+      },
+      "dpopBoundAccessTokensRequired": {
+        "type": "boolean",
+        "default": false,
+        "title": "DPoP Bound Access Tokens Required",
+        "description": "Whether DPoP-bound access tokens are always required by this resource"
+      },
+      "resourceScopesOverrides": {
+        "type": "array",
+        "default": [],
+        "title": "Resource Scopes Overrides",
+        "description": "Per-resource-path overrides for scopes_supported. Each entry maps a path suffix to a specific set of scopes.",
+        "items": {
+          "properties": {
+            "path": {
+              "type": "string",
+              "title": "Path Suffix",
+              "description": "The path suffix to match against the well-known URL suffix (e.g. users, orders/items)"
+            },
+            "scopesSupported": {
+              "type": "array",
+              "title": "Scopes Supported",
+              "description": "The scopes to return for this resource path",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "path",
+            "scopesSupported"
+          ],
+          "type": "object",
+          "title": "Scope Override"
+        }
+      },
+      "staticDcr": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "default": false,
+            "title": "Enable Static Dynamic Client Registration",
+            "description": "When true, the policy serves the Authorization Server metadata and registration endpoints. When false or absent, those routes are not served and the policy behaves as the Protected Resource Metadata policy."
+          },
+          "authorizationServerMetadataPath": {
+            "type": "string",
+            "default": "/.well-known/oauth-authorization-server",
+            "title": "Authorization Server Metadata Path",
+            "description": "Path appended to the first configured authorizationServers entry to fetch the upstream Authorization Server metadata document. Defaults to the RFC 8414 well-known path. Override it for OpenID Connect issuers that expose discovery at /.well-known/openid-configuration."
+          },
+          "clients": {
+            "type": "array",
+            "title": "Static DCR Clients",
+            "description": "The pre-provisioned clients handed out by the injected registration endpoint. On each registration request, the requested client_name is matched (case-insensitively, using simple wildcards) against each client's name in order; the first match wins and its credentials are returned. Use a name of '*' as a catch-all. When no client matches, the registration request is rejected with 400 invalid_client_metadata. Required (non-empty) when enabled is true.",
+            "items": {
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "title": "Client Name Pattern",
+                  "description": "Case-insensitive wildcard pattern matched against the registration request's client_name. The only special character is '*': 'text*' matches names starting with text, '*text' matches names ending with text, '*text*' matches names containing text, and a lone '*' matches any name. A pattern without '*' must match exactly. The first client whose pattern matches is selected."
+                },
+                "clientId": {
+                  "type": "string",
+                  "title": "Client ID",
+                  "description": "The fixed OAuth 2.0 client_id returned when this client is selected."
+                },
+                "clientSecret": {
+                  "type": "string",
+                  "title": "Client Secret",
+                  "description": "The fixed OAuth 2.0 client_secret returned when this client is selected. Omit for public clients; when absent, no client_secret is included in the registration response.",
+                  "@context": {
+                    "@characteristics": [
+                      "security:sensitive"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "clientId"
+              ],
+              "type": "object",
+              "title": "Static DCR Client"
+            }
+          },
+          "consumerUrl": {
+            "type": "string",
+            "title": "Consumer URL",
+            "description": "The public base URL at which this api is reachable by clients. Used to build the injected registration_endpoint and as the sole advertised authorization server. If not set, the resource's public endpoint is resolved automatically from the Anypoint platform (the API's endpointUri); when the platform is unreachable (e.g. local mode) the static-DCR routes fail closed with 502. Only used when static DCR is enabled."
+          }
+        },
+        "required": [
+          "clients"
+        ],
+        "type": "object",
+        "title": "Static Dynamic Client Registration",
+        "description": "Optional static DCR support. When enabled, the policy also serves the Authorization Server metadata endpoint and a registration endpoint, injecting Dynamic Client Registration (RFC 7591) support backed by fixed credentials. Use this when the upstream IdP does not support DCR but MCP clients require it."
+      }
+    },
+    "required": [
+      "resource",
+      "authorizationServers"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

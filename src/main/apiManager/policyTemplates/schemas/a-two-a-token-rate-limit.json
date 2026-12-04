@@ -1,0 +1,65 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "a-two-a-token-rate-limit",
+  "version": "1.0.1",
+  "name": "A2A Token Based Rate Limit",
+  "description": "Controls API usage by enforcing token-based rate limits. Token usage is measured per request and response, but tokens generated in the response are counted toward the rate limit of the next request.",
+  "type": "policy",
+  "category": "A2A",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "a-two-a-token-rate-limit-policy-flex",
+      "version": "1.0.7",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "A2A Token Based Rate Limit",
+    "type": "object",
+    "$id": "a-two-a-token-rate-limit",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Controls API usage by enforcing token-based rate limits.",
+    "properties": {
+      "maximumTokens": {
+        "type": "integer",
+        "title": "Maximum Tokens",
+        "description": "Maximum number of tokens allowed in the time period",
+        "minimum": 1
+      },
+      "timePeriodInMilliseconds": {
+        "type": "integer",
+        "title": "Time Period (ms)",
+        "description": "Time period in milliseconds for the rate limit window",
+        "minimum": 1000
+      },
+      "keySelector": {
+        "type": "string",
+        "title": "Key Selector",
+        "description": "Expression to select the key for rate limiting. Use #[attributes.headers['ClientId']]\" as rate limiter per client,\n\"#[attributes.principal]\" as rate limiter per user,\n\"#[attributes.headers['X-Forwarded-For']]\" as rate limiter per IP address.\n",
+        "format": "dataweaveExpression"
+      }
+    },
+    "required": [
+      "maximumTokens",
+      "timePeriodInMilliseconds",
+      "keySelector"
+    ]
+  }
+}

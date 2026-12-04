@@ -1,0 +1,76 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "a2a-quality-evaluation-policy",
+  "version": "1.0.0",
+  "name": "A2A Quality Evaluation Policy",
+  "description": "Quality-audits completed A2A agent task responses using an LLM to evaluate completeness.",
+  "type": "policy",
+  "category": "A2A",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "a2a-quality-evaluation-policy-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "A2A Quality Evaluation Policy",
+    "type": "object",
+    "$id": "a2a-quality-evaluation-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Evaluates completed A2A agent task responses using an LLM to score completeness against the original user intent, and emits observability metrics.",
+    "properties": {
+      "qualityLlmUrl": {
+        "type": "string",
+        "title": "Quality LLM URL",
+        "description": "OpenAI-compatible chat completions endpoint for quality evaluation."
+      },
+      "qualityLlmApiKey": {
+        "type": "string",
+        "title": "Quality LLM API Key",
+        "description": "Bearer token for the quality LLM endpoint.",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "qualityLlmModel": {
+        "type": "string",
+        "default": "gpt-4o",
+        "title": "Quality LLM Model",
+        "description": "Model name to use for quality evaluation (e.g. gpt-4o)."
+      },
+      "timeout": {
+        "type": "integer",
+        "default": 10000,
+        "title": "Request Timeout (ms)",
+        "description": "Timeout in milliseconds for metrics and quality LLM side-calls."
+      }
+    },
+    "required": [
+      "qualityLlmUrl",
+      "qualityLlmApiKey"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}
