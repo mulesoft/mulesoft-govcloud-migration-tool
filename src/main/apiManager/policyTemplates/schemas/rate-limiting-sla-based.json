@@ -1,0 +1,109 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "rate-limiting-sla-based",
+  "version": "1.4.1",
+  "name": "Rate Limiting - SLA Based",
+  "description": "Specifies the maximum value for the number of messages processed per time period, and rejects any messages beyond the maximum.\n\nThis policy will require updates to the RAML/OAS definition in order to function.\nYou can obtain the RAML/OAS snippet and learn more [here](https://docs.mulesoft.com/anypoint-platform-for-apis/client-id-based-policies).\n",
+  "type": "policy",
+  "category": "Quality of service",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "SLA Rate Limiting",
+    "Client ID required"
+  ],
+  "violationCategory": "qos",
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [
+    {
+      "language": "ramlSnippet",
+      "transformation": "Client ID based policies by default expect to obtain the client ID and secret as headers. To enforce this in the API definition a trait can be defined in RAML as shown below.\n\n```\ntraits:\n  - client-id-required:\n      headers:\n        client_id:\n          type: string\n        client_secret:\n          type: string\n      responses:\n        401:\n          description: Unauthorized, The client_id or client_secret are not valid or the client does not have access.\n        429:\n          description: The client used all of its request quota for the current period.\n        500:\n          description: An error occurred, see the specific message (Only if it is a WSDL endpoint).\n        503:\n          description: Contracts Information Unreachable.\n```\n\nThis trait must then be applied to the resource or methods using the `is` RAML attribute.\n\n```\n/products:\n  get:\n    is: [client-id-required]\n    description: Gets a list of all the inventory products.\n```\n\nPlease read [Applying Resource Types and Traits](https://github.com/raml-org/raml-spec/blob/master/versions/raml-08/raml-08.md#resource-types-and-traits) section on RAML documention for more information.\n"
+    },
+    {
+      "language": "ramlV1Snippet",
+      "transformation": "Client ID based policies by default expect to obtain the client ID and secret as headers. To enforce this in the API definition a trait can be defined in RAML as shown below.\n\n```\ntraits:\n  client-id-required:\n    headers:\n      client_id:\n        type: string\n      client_secret:\n        type: string\n    responses:\n      401:\n        description: Unauthorized, The client_id or client_secret are not valid or the client does not have access.\n      429:\n        description: The client used all of its request quota for the current period.\n      500:\n        description: An error occurred, see the specific message (Only if it is a WSDL endpoint).\n      503:\n        description: Contracts Information Unreachable.\n```\n\nThis trait must then be applied to the resource or methods using the `is` RAML attribute.\n\n```\n/products:\n  get:\n    is: [client-id-required]\n    description: Gets a list of all the inventory products.\n```\n\nPlease read [Applying Resource Types and Traits](https://github.com/raml-org/raml-spec/blob/master/versions/raml-10/raml-10.md#applying-resource-types-and-traits) section on RAML documention for more information.\n"
+    },
+    {
+      "language": "oasV2Snippet",
+      "transformation": "Client ID based policies by default expect to obtain the client ID and secret as headers. To enforce this in the API definition parameters can be defined in OAS as shown below.\n```\n\"parameters\": {\n  \"client_id\": {\n    \"type\": \"string\",\n    \"in\": \"header\",\n    \"name\": \"client_id\",\n    \"required\": true\n  },\n  \"client_secret\": {\n    \"type\": \"string\",\n    \"in\": \"header\",\n    \"name\": \"client_secret\",\n    \"required\": true\n  }\n},\n\"responses\": {\n \"trait:client-id-required:401\": {\n   \"description\": \"Unauthorized, the client_id or client_secret are not valid or the client does not have access.\"\n },\n \"trait:client-id-required:429\": {\n   \"description\": \"The client used all of its request quota for the current period.\"\n },\n \"trait:client-id-required:500\": {\n   \"description\": \"An error occurred, see the specific message (Only if it is a WSDL endpoint).\"\n },\n \"trait:client-id-required:503\": {\n   \"description\": \"Contracts Information Unreachable.\"\n }\n}\n```\nRelative reference must then be applied to the paths that require client id authentication.\n```\n\"paths\": {\n  \"/products\": {\n    \"get\": {\n      \"description\": \"Gets a list of all the inventory products.\",\n      \"operationId\": \"GET_products\",\n      \"responses\": {\n        \"default\": {\n          \"description\": \"\"\n        },\n        \"401\": {\n          \"$ref\": \"#/responses/trait:client-id-required:401\"\n        },\n        \"429\": {\n          \"$ref\": \"#/responses/trait:client-id-required:429\"\n        },\n        \"500\": {\n          \"$ref\": \"#/responses/trait:client-id-required:500\"\n        },\n        \"503\": {\n          \"$ref\": \"#/responses/trait:client-id-required:503\"\n        }\n      },\n      \"parameters\": [\n        {\n          \"$ref\": \"#/parameters/client_id\"\n        },\n        {\n          \"$ref\": \"#/parameters/client_secret\"\n        }\n      ]\n    }\n  }\n}\n```\nPlease read [Open Api Specification](https://swagger.io/specification/v2/) for more information.\n"
+    },
+    {
+      "language": "oasV3Snippet",
+      "transformation": "Client ID based policies by default expect to obtain the client ID and secret as headers. To enforce this in the API definition a trait can be defined in the components object in OAS as shown below.\n```\n\"components\": {\n  \"parameters\": {\n    \"client_id\": {\n      \"schema\": {\n        \"type\": \"string\"\n      },\n      \"in\": \"header\",\n      \"name\": \"client_id\",\n      \"required\": true\n    },\n    \"client_secret\": {\n      \"schema\": {\n        \"type\": \"string\"\n      },\n      \"in\": \"header\",\n      \"name\": \"client_secret\",\n      \"required\": true\n    }\n  },\n  \"responses\": {\n   \"trait_client-id-required_401\": {\n     \"description\": \"Unauthorized, the client_id or client_secret are not valid or the client does not have access.\"\n   },\n   \"trait_client-id-required_429\": {\n     \"description\": \"The client used all of its request quota for the current period.\"\n   },\n   \"trait_client-id-required_500\": {\n     \"description\": \"An error occurred, see the specific message (Only if it is a WSDL endpoint).\"\n   },\n   \"trait_client-id-required_503\": {\n     \"description\": \"Contracts Information Unreachable.\"\n   }\n  }\n}\n```\nRelative reference must then be applied to the paths that require client id authentication.\n```\n\"paths\": {\n  \"/products\": {\n    \"get\": {\n      \"description\": \"Gets a list of all the inventory products.\",\n      \"operationId\": \"GET_products\",\n      \"responses\": {\n        \"default\": {\n          \"description\": \"\"\n        },\n        \"401\": {\n          \"$ref\": \"#/components/responses/trait_client-id-required_401\"\n        },\n        \"429\": {\n          \"$ref\": \"#/components/responses/trait_client-id-required_429\"\n        },\n        \"500\": {\n          \"$ref\": \"#/components/responses/trait_client-id-required_500\"\n        },\n        \"503\": {\n          \"$ref\": \"#/components/responses/trait_client-id-required_503\"\n        }\n      },\n      \"parameters\": [\n        {\n          \"$ref\": \"#/components/parameters/client_id\"\n        },\n        {\n          \"$ref\": \"#/components/parameters/client_secret\"\n        }\n      ]\n    }\n  }\n}\n```\nPlease read [Open Api Specification](https://swagger.io/docs/specification/about/) for more information.\n"
+    }
+  ],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "rate-limiting-sla-based-flex",
+      "version": "1.3.2",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.4.0"
+    },
+    {
+      "assetId": "rate-limiting-sla-based-mule",
+      "version": "1.3.0",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.3.0"
+    }
+  ],
+  "configuration": {
+    "title": "Rate Limiting - SLA Based",
+    "type": "object",
+    "description": "Specifies the maximum value for the number of messages processed per time period, and rejects any messages beyond the maximum.\n\nThis policy will require updates to the RAML/OAS definition in order to function.\nYou can obtain the RAML/OAS snippet and learn more [here](https://docs.mulesoft.com/anypoint-platform-for-apis/client-id-based-policies).\n",
+    "properties": {
+      "clientIdExpression": {
+        "title": "Client ID Expression",
+        "type": "string",
+        "format": "dataweaveExpression",
+        "description": "DataWeave Expression to be used to extract the Client ID from API requests.",
+        "default": "#[attributes.headers['client_id']]"
+      },
+      "clientSecretExpression": {
+        "title": "Client Secret Expression",
+        "type": "string",
+        "format": "dataweaveExpression",
+        "description": "DataWeave Expression to be used to extract the Client Secret from API requests.",
+        "default": "#[attributes.headers['client_secret']]"
+      },
+      "exposeHeaders": {
+        "title": "Expose Headers",
+        "type": "boolean",
+        "description": "Defines if headers should be exposed in the response to the client. These headers are: x-ratelimit-remaining,\nx-ratelimit-limit and x-ratelimit-reset.\n",
+        "default": false
+      },
+      "clusterizable": {
+        "title": "Distributed",
+        "type": "boolean",
+        "description": "When using interconnected runtimes with this flag enabled, quota will be shared among all nodes.\n",
+        "default": true
+      },
+      "blockOnUnknownQuota": {
+        "title": "Block on unknown quota",
+        "type": "boolean",
+        "description": "Defines if the requests should be blocked in the case that the policy is distributed and a connectivity error occurs when trying to fetch the quota from the shared storage.\n",
+        "default": true
+      }
+    },
+    "required": [
+      "clientIdExpression"
+    ],
+    "unevaluatedProperties": true,
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "rate-limiting-sla-based",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

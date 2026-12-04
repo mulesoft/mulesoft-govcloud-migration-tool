@@ -1,0 +1,169 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "mw-find-key-policy",
+  "version": "1.0.3",
+  "name": "Find Model Wallet",
+  "description": "Matches a request's trusted JWT claims against configured Model Wallets, selects the highest-priority full match, forwards its identity and token rate limits downstream, and reports its id in X-Model-Wallet-Selected.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "mw-find-key-policy-flex",
+      "version": "1.0.3",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.3"
+    }
+  ],
+  "configuration": {
+    "title": "Find Model Wallet",
+    "type": "object",
+    "$id": "mw-find-key-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Selects the highest-priority Model Wallet whose trusted JWT claims fully match, forwards its identity and token limits, and reports its id in X-Model-Wallet-Selected.",
+    "properties": {
+      "clientKeys": {
+        "type": "array",
+        "title": "Model Wallets",
+        "description": "Model Wallets to evaluate. Active wallets are evaluated by numeric\npriority descending and the highest-priority full predicate match wins,\nselecting exactly one non-additive wallet independent of input array\norder. For an equal-priority tie, x-mw-client-id may select a tied id;\notherwise the lowest id wins deterministically. APIM assigns priorities\n10, 20, 30... at creation, so newest-created wins when multiple wallets\nfully match.\n",
+        "items": {
+          "properties": {
+            "id": {
+              "type": "string",
+              "title": "Model Wallet Id",
+              "description": "Server-assigned uuid. Stable across edits. Used for attribution downstream and as the rate-limit counter bucket key so overlapping keys never share a counter."
+            },
+            "priority": {
+              "type": "integer",
+              "title": "Priority",
+              "description": "Monotonic sequence per (org, env), normally unique. Higher number = higher priority. Wallets evaluate priority-descending, so APIM's increasing creation sequence makes the newest-created full match win; equal values use the documented tie-break.",
+              "minimum": 1
+            },
+            "status": {
+              "type": "string",
+              "default": "active",
+              "title": "Status",
+              "description": "Wire status. Only active keys are enforced; paused keys are non-evaluating (suspended/revoked map to paused).",
+              "enum": [
+                "active",
+                "paused"
+              ]
+            },
+            "predicates": {
+              "type": "array",
+              "title": "Predicates",
+              "description": "Identity predicates over trusted JWT claims. The policy first\nreads the authentication object and, when it is absent, falls\nback to trusted `authentication.<claim>` headers established and\nsanitized upstream. Predicates are ANDed across the list; a\npredicate matches if the claim's value is in `values` (ORed\nwithin values).\n",
+              "items": {
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "default": "jwtClaim",
+                    "title": "Predicate Type",
+                    "description": "Always \"jwtClaim\" in Phase 1. Group Membership and Username UI presets resolve to the `groups` and `sub` claims respectively.",
+                    "enum": [
+                      "jwtClaim"
+                    ]
+                  },
+                  "claim": {
+                    "type": "string",
+                    "title": "Claim",
+                    "description": "JWT claim key to match, e.g. \"groups\", \"sub\", \"email\"."
+                  },
+                  "values": {
+                    "type": "array",
+                    "title": "Values",
+                    "description": "Accepted values for the claim. ORed — the predicate matches if the claim holds any of these.",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "claim",
+                  "values"
+                ],
+                "type": "object",
+                "title": "Predicate"
+              }
+            },
+            "tokenRateLimits": {
+              "type": "array",
+              "title": "Token Rate Limits",
+              "description": "Token rate limits to enforce for this key. Tokens are the only\nresource on the wire — cost-authored limits are converted to token\nlimits in the control plane before emission. Forwarded downstream\nas x-ck-actions for the ck-token-rate-limit-policy.\n",
+              "items": {
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "title": "Provider",
+                    "description": "Provider slug this limit applies to (e.g. \"openai\"). Absent means the limit spans all providers (total)."
+                  },
+                  "model": {
+                    "type": "string",
+                    "title": "Model",
+                    "description": "Model this limit applies to, as the provider-qualified model id (e.g. \"gemini:gemini-2.0-flash\"). Forwarded downstream where the rate-limit policy strips the exact provider prefix and matches the remainder against the request's final body model, matching the provider itself against the routing signal. Absent means the limit is not model-scoped."
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "title": "Token Limit",
+                    "description": "Maximum tokens allowed in the time window.",
+                    "minimum": 1
+                  },
+                  "timeWindow": {
+                    "type": "string",
+                    "default": "day",
+                    "title": "Time Window",
+                    "description": "Rolling window the limit applies over.",
+                    "enum": [
+                      "day",
+                      "week",
+                      "month"
+                    ]
+                  },
+                  "costLimit": {
+                    "type": "number",
+                    "title": "Cost Limit (USD)",
+                    "description": "Informational original USD amount for a dollar-authored limit."
+                  }
+                },
+                "required": [
+                  "limit",
+                  "timeWindow"
+                ],
+                "type": "object",
+                "title": "Token Rate Limit"
+              }
+            }
+          },
+          "required": [
+            "id",
+            "priority",
+            "status",
+            "predicates",
+            "tokenRateLimits"
+          ],
+          "type": "object",
+          "title": "Model Wallet"
+        }
+      }
+    },
+    "required": [
+      "clientKeys"
+    ]
+  }
+}

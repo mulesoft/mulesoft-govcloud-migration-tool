@@ -1,0 +1,49 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "api-instance-id-header",
+  "version": "1.0.0",
+  "name": "API Instance ID Header",
+  "description": "Injects the API instance ID as an x-anypoint-api-instance-id request header toward the upstream backend",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "api-instance-id-header-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "API Instance ID Header",
+    "type": "object",
+    "$id": "api-instance-id-header",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Injects the API instance ID as an x-anypoint-api-instance-id request header toward the upstream backend.",
+    "properties": {
+      "apiInstanceId": {
+        "type": "string",
+        "title": "API Instance ID Expression",
+        "description": "Optional DataWeave expression that resolves the API instance ID to inject into the x-anypoint-api-instance-id request header. When it evaluates to a non-empty string, the result overrides the platform-metadata instance ID; otherwise the policy falls back to platform metadata. Use it to copy the ID from another request header (e.g. #[attributes.headers['x-source-instance-id']]), a query parameter (#[attributes.queryParams['apiId']]), an authentication claim (#[authentication.properties.api_instance_id]), or a constant (#[\"19203842\"]) for local-mode deployments that have no control-plane metadata.\n",
+        "format": "dataweaveExpression"
+      }
+    },
+    "required": []
+  }
+}

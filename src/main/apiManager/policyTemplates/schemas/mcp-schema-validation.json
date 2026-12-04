@@ -1,0 +1,177 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "mcp-schema-validation",
+  "version": "1.3.0",
+  "name": "MCP Schema Validation",
+  "description": "Validates that each request to the MCP server is compliant with the MCP specification",
+  "type": "policy",
+  "category": "MCP",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "mcp-schema-validation-policy-flex",
+      "version": "1.3.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.3.0"
+    }
+  ],
+  "configuration": {
+    "title": "MCP Schema Validation",
+    "type": "object",
+    "$id": "mcp-schema-validation",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Verifies that the request to the MCP server are compliant with the MCP standard",
+    "properties": {
+      "validateToolSchema": {
+        "type": "boolean",
+        "default": false,
+        "title": "Validate Tool's Schema",
+        "description": "Validates Tools invocation parameters against the JSON Schema of the Tool."
+      },
+      "poisoningDetection": {
+        "properties": {
+          "drift": {
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "default": false,
+                "title": "Enabled",
+                "description": "Whether descriptor-drift detection is active."
+              },
+              "action": {
+                "type": "string",
+                "default": "LogOnly",
+                "title": "Action",
+                "description": "Response handling when descriptor drift is found: LogOnly records the finding and leaves the response unchanged; RemoveTool removes only the affected tool; BlockResponse replaces the entire tools/list response with a JSON-RPC error.",
+                "enum": [
+                  "LogOnly",
+                  "RemoveTool",
+                  "BlockResponse"
+                ]
+              }
+            },
+            "required": [],
+            "type": "object",
+            "default": {
+              "enabled": false,
+              "action": "LogOnly"
+            },
+            "title": "Descriptor Drift Detection",
+            "description": "Detects when a pinned tool's name, description, inputSchema, outputSchema, or annotations no longer matches the pinned Exchange descriptor (a \"rug pull\"). Highest-confidence finding type."
+          },
+          "shadow": {
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "default": false,
+                "title": "Enabled",
+                "description": "Whether shadow-tool-name detection is active."
+              },
+              "action": {
+                "type": "string",
+                "default": "LogOnly",
+                "title": "Action",
+                "description": "Response handling when an unpinned or shadow tool is found: LogOnly records the finding and leaves the response unchanged; RemoveTool removes only the affected tool; BlockResponse replaces the entire tools/list response with a JSON-RPC error.",
+                "enum": [
+                  "LogOnly",
+                  "RemoveTool",
+                  "BlockResponse"
+                ]
+              },
+              "maxEditDistance": {
+                "type": "integer",
+                "default": 2,
+                "title": "Max Edit Distance",
+                "description": "Maximum Levenshtein distance from a pinned tool name for an unpinned tool to be flagged as shadowing rather than merely unpinned. 0 disables the shadowing annotation.",
+                "minimum": 0,
+                "maximum": 10
+              }
+            },
+            "required": [],
+            "type": "object",
+            "default": {
+              "enabled": false,
+              "action": "LogOnly",
+              "maxEditDistance": 2
+            },
+            "title": "Shadow Tool Name Detection",
+            "description": "Detects tools present at runtime but absent from the pin, flagging those whose name is a near-twin of a pinned tool's name as shadowing."
+          },
+          "injection": {
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "default": false,
+                "title": "Enabled",
+                "description": "Whether prompt-injection heuristic scanning is active."
+              },
+              "action": {
+                "type": "string",
+                "default": "LogOnly",
+                "title": "Action",
+                "description": "Response handling when prompt injection is found: LogOnly records the finding and leaves the response unchanged; RemoveTool removes only the affected tool; BlockResponse replaces the entire tools/list response with a JSON-RPC error.",
+                "enum": [
+                  "LogOnly",
+                  "RemoveTool",
+                  "BlockResponse"
+                ]
+              }
+            },
+            "required": [],
+            "type": "object",
+            "default": {
+              "enabled": false,
+              "action": "LogOnly"
+            },
+            "title": "Prompt Injection Detection",
+            "description": "Scans tool descriptor text fields for prompt-injection heuristics. Disabled by default because it is the lowest-confidence, highest-false-positive-risk finding type."
+          },
+          "maxToolsPerResponse": {
+            "type": "integer",
+            "default": 200,
+            "title": "Max Tools Per Response",
+            "description": "Upper bound on how many tools in a single tools/list response the policy evaluates. Tools beyond this bound pass through unexamined and the truncation is logged.",
+            "minimum": 1,
+            "maximum": 4294967295
+          }
+        },
+        "required": [],
+        "type": "object",
+        "default": {
+          "drift": {
+            "enabled": false,
+            "action": "LogOnly"
+          },
+          "shadow": {
+            "enabled": false,
+            "action": "LogOnly",
+            "maxEditDistance": 2
+          },
+          "injection": {
+            "enabled": false,
+            "action": "LogOnly"
+          },
+          "maxToolsPerResponse": 200
+        },
+        "title": "Tool Poisoning Detection",
+        "description": "Detects tool-poisoning attacks against MCP tools/list responses by pinning the trusted tool set from the API's Anypoint Exchange asset and diffing every backend tools/list response against it. Detection runs against the backend response only when validateToolSchema is false (when true, tools/list is served from the trusted asset and detection is inert)."
+      }
+    },
+    "required": []
+  }
+}

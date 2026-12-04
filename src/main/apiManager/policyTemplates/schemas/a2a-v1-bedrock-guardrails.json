@@ -1,0 +1,179 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "a2a-v1-bedrock-guardrails",
+  "version": "1.0.0",
+  "name": "A2A v1 Bedrock Guardrails Policy",
+  "description": "Applies an Amazon Bedrock guardrail to A2A v1.0 traffic (JSON-RPC and HTTP+JSON) by sending the whole request and response payload to the Bedrock ApplyGuardrail API. Content filters, denied topics, word filters, PII, and contextual grounding are configured on the AWS guardrail; blocked content is rejected with a transport-correct A2A error.",
+  "type": "policy",
+  "category": "A2A",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "a2a-v1-bedrock-guardrails-policy-flex",
+      "version": "1.0.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "A2A v1 Bedrock Guardrails Policy",
+    "type": "object",
+    "$id": "a2a-v1-bedrock-guardrails",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Applies an Amazon Bedrock guardrail to A2A v1.0 traffic by sending the whole request and response payload to the Bedrock ApplyGuardrail API.",
+    "properties": {
+      "bedrockEndpoint": {
+        "type": "string",
+        "title": "Bedrock Runtime Endpoint",
+        "description": "Amazon Bedrock Runtime endpoint URL. Accepts either the base host (https://bedrock-runtime.us-east-1.amazonaws.com) or the full ApplyGuardrail URL (https://bedrock-runtime.us-east-2.amazonaws.com/guardrail/<id>/version/<version>/apply). When the full URL is used, awsCredentials.region, guardrailIdentifier, and guardrailVersion are derived from it unless set explicitly. The region label in the host must match awsCredentials.region when both are provided."
+      },
+      "awsCredentials": {
+        "properties": {
+          "accessKeyId": {
+            "type": "string",
+            "title": "Access Key ID",
+            "description": "AWS access key ID (long-lived AKIA… or temporary ASIA…).",
+            "@context": {
+              "@characteristics": [
+                "security:sensitive"
+              ]
+            }
+          },
+          "secretAccessKey": {
+            "type": "string",
+            "title": "Secret Access Key",
+            "description": "AWS secret access key.",
+            "@context": {
+              "@characteristics": [
+                "security:sensitive"
+              ]
+            }
+          },
+          "sessionToken": {
+            "type": "string",
+            "title": "Session Token",
+            "description": "Required when using STS or SSO temporary credentials (ASIA… keys). Leave empty for long-lived IAM user credentials.",
+            "@context": {
+              "@characteristics": [
+                "security:sensitive"
+              ]
+            }
+          },
+          "region": {
+            "type": "string",
+            "title": "Region",
+            "description": "AWS region of the Bedrock Runtime endpoint (e.g., us-east-1). Optional: when omitted, it is derived from the bedrockEndpoint host (bedrock-runtime.<region>.amazonaws.com). Set it explicitly for custom domains or VPC endpoints where the region is not in the host."
+          }
+        },
+        "required": [
+          "accessKeyId",
+          "secretAccessKey"
+        ],
+        "type": "object",
+        "title": "AWS Credentials",
+        "description": "AWS credentials and region used for SigV4 request signing."
+      },
+      "guardrailIdentifier": {
+        "type": "string",
+        "title": "Guardrail Identifier",
+        "description": "The unique ID of the Bedrock guardrail to apply (e.g., abc123def456). Find this in AWS Console → Bedrock → Guardrails. Optional: when omitted, it is derived from the `/guardrail/<id>/` segment of the bedrockEndpoint URL. Either an explicit value or a full-URL bedrockEndpoint is required."
+      },
+      "guardrailVersion": {
+        "type": "string",
+        "default": "DRAFT",
+        "title": "Guardrail Version",
+        "description": "Guardrail version to apply. Use DRAFT for the working draft or pin to a numeric version (e.g., \"1\", \"2\") for repeatable production behavior. When omitted, it is derived from the `/version/<version>/` segment of the bedrockEndpoint URL, falling back to DRAFT."
+      },
+      "moderateRequest": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Request",
+        "description": "When true, evaluate the whole request body against the guardrail before forwarding to the upstream agent."
+      },
+      "moderateResponse": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Response",
+        "description": "When true, evaluate the whole unary (application/json) response body against the guardrail before returning it to the client. Streaming (text/event-stream) responses are not moderated and pass through."
+      },
+      "advancedConfiguration": {
+        "properties": {
+          "apiTimeoutMs": {
+            "type": "integer",
+            "default": 5000,
+            "title": "API Timeout (ms)",
+            "description": "Bedrock ApplyGuardrail call timeout in milliseconds.",
+            "minimum": 1000,
+            "maximum": 30000
+          },
+          "failOpen": {
+            "type": "boolean",
+            "default": false,
+            "title": "Fail Open",
+            "description": "When true, allow traffic to proceed unmoderated if the Bedrock API call fails or times out. When false, reject with HTTP 503."
+          },
+          "groundingSourceSelector": {
+            "type": "string",
+            "title": "Grounding Source Selector",
+            "description": "DataWeave expression resolving the grounding source text from the request body. Required only when contextual grounding is enabled on the guardrail. Must be set together with groundingQuerySelector — Bedrock requires both grounding_source and query qualifiers. Example: \"#[payload.params.message.metadata.context]\"",
+            "format": "dataweaveExpression"
+          },
+          "groundingQuerySelector": {
+            "type": "string",
+            "title": "Grounding Query Selector",
+            "description": "DataWeave expression resolving the user query text from the request body. Required only when contextual grounding is enabled on the guardrail. Must be set together with groundingSourceSelector. Example: \"#[payload.params.message.parts[0].text]\"",
+            "format": "dataweaveExpression"
+          },
+          "maxPayloadBytes": {
+            "type": "integer",
+            "default": 25000,
+            "title": "Max Payload Bytes",
+            "description": "Maximum request-or-response body size (in bytes) sent to Bedrock. ApplyGuardrail caps a synchronous call at ~25000 characters; larger payloads are rejected (fail-closed) or passed through unmoderated (fail-open).",
+            "minimum": 1024,
+            "maximum": 25000
+          },
+          "samplingRatePercent": {
+            "type": "integer",
+            "default": 100,
+            "title": "Sampling Rate Percent",
+            "description": "Percentage of sessions to sample for moderation. 100 moderates every request; 50 moderates half of sessions; 0 disables moderation. Sampling is deterministic per session.",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "sessionKeySelector": {
+            "type": "string",
+            "title": "Session Key Selector",
+            "description": "DataWeave expression resolving the session identifier used by the sampler. The payload binding is the raw on-the-wire body — JSON-RPC fields sit under payload.params.*, HTTP+JSON at the top level. When unset, the sampler derives the key from contextId (falling back to messageId) on either transport. Only consulted when samplingRatePercent is below 100.",
+            "format": "dataweaveExpression"
+          }
+        },
+        "required": [],
+        "type": "object",
+        "title": "Advanced Configuration",
+        "description": "Optional tuning."
+      }
+    },
+    "required": [
+      "bedrockEndpoint",
+      "awsCredentials"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

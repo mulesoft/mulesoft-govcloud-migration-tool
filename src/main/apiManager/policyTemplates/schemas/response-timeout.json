@@ -1,0 +1,59 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "response-timeout",
+  "version": "1.0.1",
+  "name": "Response Timeout",
+  "description": "Allows to set the maximum response time of an upstream before the request is aborted.",
+  "type": "policy",
+  "category": "Quality of service",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Response Timeout"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "response-timeout-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "Response Timeout",
+    "type": "object",
+    "description": "Allows to set the maximum response time of an upstream before the request is aborted.",
+    "properties": {
+      "timeout": {
+        "title": "Timeout",
+        "type": "integer",
+        "default": 15,
+        "minimum": 1,
+        "description": "Upstream response timeout in seconds"
+      }
+    },
+    "required": [
+      "timeout"
+    ],
+    "unevaluatedProperties": false,
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "response-timeout",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "graphql-static-query-complexity",
+  "version": "1.0.0",
+  "name": "GraphQL Static Query Complexity",
+  "description": "Analyzes incoming GraphQL queries against the API schema to statically calculate their complexity and reject expensive operations before they execute.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "GraphQL static query complexity enforced"
+  ],
+  "violationCategory": "security",
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "graphql-static-query-complexity-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "title": "GraphQL Static Query Complexity",
+    "type": "object",
+    "description": "Analyzes incoming GraphQL queries against the API schema to statically calculate their complexity and reject expensive operations before they execute. Uses @cost directives in the schema for per-field cost definitions with argument-based multipliers.",
+    "unevaluatedProperties": false,
+    "properties": {
+      "maximumComplexity": {
+        "title": "Maximum Complexity",
+        "type": "integer",
+        "description": "The maximum allowed query complexity. Queries exceeding this value will be rejected (or logged as a warning if block operation is disabled).",
+        "minimum": 1
+      },
+      "defaultFieldCost": {
+        "title": "Default Field Cost",
+        "type": "integer",
+        "description": "The base complexity cost assigned to fields that do not have a @cost directive in the schema.",
+        "default": 1,
+        "minimum": 0
+      },
+      "blockOperation": {
+        "title": "Block request",
+        "type": "boolean",
+        "description": "Whether to block the request or log a warning when the query exceeds the maximum allowed complexity.",
+        "default": true
+      },
+      "rejectUnboundedLists": {
+        "title": "Reject unbounded lists",
+        "type": "boolean",
+        "description": "Whether to reject queries that access list fields without providing a limiting argument (e.g., limit, first). When enabled, list fields must have a cost directive with multipliers, and the query must provide the corresponding arguments.",
+        "default": true
+      },
+      "directiveName": {
+        "title": "Directive Name",
+        "type": "string",
+        "description": "The name of the GraphQL directive used to annotate field costs in the schema.",
+        "default": "cost"
+      },
+      "valueArgument": {
+        "title": "Value Argument",
+        "type": "string",
+        "description": "The name of the directive argument that specifies the base cost (weight) of a field.",
+        "default": "weight"
+      },
+      "multipliersArgument": {
+        "title": "Multipliers Argument",
+        "type": "string",
+        "description": "The name of the directive argument that specifies which field arguments act as multipliers for the cost calculation.",
+        "default": "multipliers"
+      }
+    },
+    "required": [
+      "maximumComplexity",
+      "blockOperation",
+      "rejectUnboundedLists"
+    ],
+    "$id": "graphql-static-query-complexity",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "header-removal",
+  "version": "1.1.3",
+  "name": "Header Removal",
+  "description": "Allows header removal during message processing.",
+  "type": "policy",
+  "category": "Transformation",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null,
+    "8",
+    "11",
+    "17"
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Header Removal"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "header-removal-flex",
+      "version": "1.2.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.1.1"
+    },
+    {
+      "assetId": "header-removal-mule",
+      "version": "1.2.0",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.1.1"
+    }
+  ],
+  "configuration": {
+    "title": "Header Removal",
+    "type": "object",
+    "description": "Allows header removal during message processing.",
+    "properties": {
+      "inboundHeaders": {
+        "title": "Inbound Header Map",
+        "type": "array",
+        "description": "Removed headers at the beginning of message processing. The names or regular expressions must be separated by commas.",
+        "items": {
+          "type": "string"
+        },
+        "@context": {
+          "@characteristics": [
+            "config:commaSeparatedValues"
+          ]
+        }
+      },
+      "outboundHeaders": {
+        "title": "Outbound Header Map",
+        "type": "array",
+        "description": "Removed headers at the end of message processing. The names or regular expressions must be separated by commas.",
+        "items": {
+          "type": "string"
+        },
+        "@context": {
+          "@characteristics": [
+            "config:commaSeparatedValues"
+          ]
+        }
+      }
+    },
+    "required": [],
+    "unevaluatedProperties": true,
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "headerRemoval",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

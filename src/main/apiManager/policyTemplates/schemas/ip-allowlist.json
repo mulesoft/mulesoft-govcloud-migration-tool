@@ -1,0 +1,77 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "ip-allowlist",
+  "version": "1.1.3",
+  "name": "IP Allowlist",
+  "description": "Limits all service calls to a defined set of IP addresses.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null,
+    "8",
+    "11",
+    "17"
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "IP filtered"
+  ],
+  "violationCategory": "routing",
+  "encryptionSupported": true,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "ip-allowlist-flex",
+      "version": "1.2.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.1.1"
+    },
+    {
+      "assetId": "ip-allowlist-mule",
+      "version": "1.2.1",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.1.1"
+    }
+  ],
+  "configuration": {
+    "title": "IP Allowlist",
+    "type": "object",
+    "description": "Limits all service calls to a defined set of IP addresses.",
+    "properties": {
+      "ipExpression": {
+        "title": "IP expression",
+        "type": "string",
+        "format": "dataweaveExpression",
+        "description": "DataWeave Expression for extracting the IP address from this API request.\ne.g. #[attributes.headers['x-forwarded-for']]\n",
+        "default": "#[attributes.headers['x-forwarded-for']]"
+      },
+      "ips": {
+        "title": "Allowlist",
+        "type": "array",
+        "description": "Limited list of IP addresses allowed API access. You can add one or several IP\naddresses or define a range, e.g. 192.168.0.1/16\n",
+        "items": {
+          "type": "string",
+          "format": "ipRange"
+        },
+        "minItems": 1
+      }
+    },
+    "required": [
+      "ipExpression",
+      "ips"
+    ],
+    "unevaluatedProperties": true,
+    "$id": "ip-allowlist",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

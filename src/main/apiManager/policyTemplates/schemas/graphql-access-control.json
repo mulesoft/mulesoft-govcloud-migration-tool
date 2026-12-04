@@ -1,0 +1,63 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "graphql-access-control",
+  "version": "1.0.0",
+  "name": "GraphQL Access Control",
+  "description": "Enforces GraphQL request authorization using ABAC rules.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "GraphQL request authorized"
+  ],
+  "violationCategory": "security",
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "graphql-access-control-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "graphql-access-control",
+    "title": "GraphQL Access Control",
+    "type": "object",
+    "description": "Enforces GraphQL request authorization using ABAC rules.",
+    "unevaluatedProperties": true,
+    "properties": {
+      "rules": {
+        "type": "array",
+        "title": "Cedar Rules",
+        "description": "Cedar policies used to authorize GraphQL requests.",
+        "items": {
+          "type": "string"
+        },
+        "default": [
+          "permit(principal, action, resource);"
+        ]
+      }
+    },
+    "required": [
+      "rules"
+    ]
+  }
+}

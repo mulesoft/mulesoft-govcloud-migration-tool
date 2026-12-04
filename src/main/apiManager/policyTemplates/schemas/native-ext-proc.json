@@ -1,0 +1,193 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "native-ext-proc",
+  "version": "1.2.0",
+  "name": "External Processing",
+  "description": "Forwards incoming HTTP requests to an external gRPC service for additional processing.\n",
+  "type": "policy",
+  "category": "Transformation",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "External Processing"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "native-ext-proc-flex",
+      "version": "1.2.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.2.0"
+    }
+  ],
+  "configuration": {
+    "title": "External Processing",
+    "type": "object",
+    "description": "Forwards incoming HTTP requests to an external gRPC service for additional processing.",
+    "properties": {
+      "uri": {
+        "title": "External processing server URI",
+        "type": "string",
+        "description": "Define the gRPC URI as h2://<ext.authz.com>:<port>."
+      },
+      "messageTimeout": {
+        "title": "Message timeout",
+        "type": "integer",
+        "description": "Time expressed in milliseconds before the request is aborted.",
+        "default": 1000
+      },
+      "maxMessageTimeout": {
+        "title": "Max message timeout",
+        "type": "integer",
+        "description": "Specify the upper bound of override_message_timeout.",
+        "default": 0
+      },
+      "failureModeAllow": {
+        "title": "Failure mode allow",
+        "type": "boolean",
+        "description": "When true, if the gRPC stream is prematurely closes or cannot be opened, request processing continues without error.",
+        "default": false
+      },
+      "allowModeOverride": {
+        "title": "Allow mode override",
+        "type": "boolean",
+        "description": "When true, the filter config processing_mode can be overridden by the response message from the external processing server mode_override.",
+        "default": true
+      },
+      "observabilityMode": {
+        "title": "Observability mode",
+        "type": "boolean",
+        "description": "If enabled, the configured headers, body, and trailers are sent to the external processing server and Flex Gateway doesn't wait for a response from the processing server.",
+        "default": false
+      },
+      "requestHeaderMode": {
+        "title": "Request header processing mode",
+        "type": "string",
+        "default": "send",
+        "oneOf": [
+          {
+            "title": "Send",
+            "const": "send"
+          },
+          {
+            "title": "Skip",
+            "const": "skip"
+          }
+        ]
+      },
+      "responseHeaderMode": {
+        "title": "Response header processing mode",
+        "type": "string",
+        "default": "send",
+        "oneOf": [
+          {
+            "title": "Send",
+            "const": "send"
+          },
+          {
+            "title": "Skip",
+            "const": "skip"
+          }
+        ]
+      },
+      "requestBodyMode": {
+        "title": "Request body processing mode",
+        "type": "string",
+        "default": "none",
+        "oneOf": [
+          {
+            "title": "None",
+            "const": "none"
+          },
+          {
+            "title": "Streamed",
+            "const": "streamed"
+          },
+          {
+            "title": "Buffered",
+            "const": "buffered"
+          },
+          {
+            "title": "BufferedPartial",
+            "const": "bufferedPartial"
+          }
+        ]
+      },
+      "responseBodyMode": {
+        "title": "Response body processing mode",
+        "type": "string",
+        "default": "none",
+        "oneOf": [
+          {
+            "title": "None",
+            "const": "none"
+          },
+          {
+            "title": "Streamed",
+            "const": "streamed"
+          },
+          {
+            "title": "Buffered",
+            "const": "buffered"
+          },
+          {
+            "title": "BufferedPartial",
+            "const": "bufferedPartial"
+          }
+        ]
+      },
+      "requestTrailerMode": {
+        "title": "Request trailer processing mode",
+        "type": "string",
+        "default": "skip",
+        "oneOf": [
+          {
+            "title": "Send",
+            "const": "send"
+          },
+          {
+            "title": "Skip",
+            "const": "skip"
+          }
+        ]
+      },
+      "responseTrailerMode": {
+        "title": "Response trailer processing mode",
+        "type": "string",
+        "default": "skip",
+        "oneOf": [
+          {
+            "title": "Send",
+            "const": "send"
+          },
+          {
+            "title": "Skip",
+            "const": "skip"
+          }
+        ]
+      }
+    },
+    "required": [
+      "uri"
+    ],
+    "unevaluatedProperties": false,
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "native-ext-proc",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

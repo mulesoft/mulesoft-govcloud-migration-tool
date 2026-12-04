@@ -1,0 +1,100 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "json-threat-protection",
+  "version": "1.2.2",
+  "name": "Json Threat Protection",
+  "description": "Protects against malicious JSON in API requests.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    "8",
+    "11",
+    "17",
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "JSON threat protected"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "json-threat-protection-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.2.0"
+    },
+    {
+      "assetId": "json-threat-protection-mule",
+      "version": "1.2.3",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.2.0"
+    }
+  ],
+  "configuration": {
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "json-threat-protection.json",
+    "title": "Json Threat Protection",
+    "description": "Protects against malicious JSON in API requests.",
+    "required": [],
+    "unevaluatedProperties": true,
+    "type": "object",
+    "properties": {
+      "maxContainerDepth": {
+        "type": "integer",
+        "title": "Maximum Container Depth",
+        "description": "Specifies the maximum allowed nested depth. JSON allows you to nest the containers (object and array) in any order to any depth.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      },
+      "maxStringValueLength": {
+        "type": "integer",
+        "title": "Maximum String Value Length",
+        "description": "Specifies the maximum length allowed for a string value.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      },
+      "maxObjectEntryNameLength": {
+        "type": "integer",
+        "title": "Maximum Object Entry Name Length",
+        "description": "Specifies the maximum string length allowed for an object's entry name.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      },
+      "maxObjectEntryCount": {
+        "type": "integer",
+        "title": "Maximum Object Entry Count",
+        "description": "Specifies the maximum number of entries allowed in an object.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      },
+      "maxArrayElementCount": {
+        "type": "integer",
+        "title": "Maximum Array Element Count",
+        "description": "Specifies the maximum number of elements allowed in an array.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      }
+    }
+  }
+}

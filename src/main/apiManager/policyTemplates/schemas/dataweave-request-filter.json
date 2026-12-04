@@ -1,0 +1,72 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "dataweave-request-filter",
+  "version": "1.0.0",
+  "name": "DataWeave Request Filter",
+  "description": "Allows to filter requests based on a DataWeave script.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "DataWeave Request Filter"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "dataweave-request-filter-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "@context": {
+      "@vocab": "anypoint://vocabulary/policy.yaml#",
+      "security": "anypoint://vocabulary/policy.yaml#",
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "title": "DataWeave Request Filter",
+    "type": "object",
+    "description": "Allows to filter requests based on a DataWeave script.",
+    "unevaluatedProperties": false,
+    "properties": {
+      "script": {
+        "title": "Script",
+        "description": "The script to evaluate. The expected output is a DataWeave object with a boolean field named success, which value decides whether to continue the flow. In case the success field is false, a response object can be returned as well to specify the status code, headers and body to return to the HTTP downstream. Test your script at: https://dataweave.mulesoft.com/learn/",
+        "type": "string",
+        "default": "%dw 2.0\noutput application/json\n---\nif (attributes.headers['client-id'] != null)\n  {\n    'success': true\n  }\nelse\n  {\n    'success': false,\n    'response': {\n      'statusCode': 401,\n      'body': 'Error: client-id header is required',\n      'headers': {\n          'www-authenticate': 'custom'\n      }\n    }\n  }",
+        "@context": {
+          "@characteristics": [
+            "config:longText"
+          ]
+        }
+      },
+      "requiresPayload": {
+        "title": "Requires Payload",
+        "description": "Whether the script requires the payload/body of the request or response. Warning: Enabling this may cause performance penalty.",
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "required": [
+      "script",
+      "requiresPayload"
+    ],
+    "$id": "dataweave-request-filter",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

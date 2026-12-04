@@ -1,0 +1,197 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "semantic-caching-policy-openai-azure-ai-search",
+  "version": "1.0.1",
+  "name": "Semantic Caching Policy for OpenAI embedding provider with Azure AI Search vector DB",
+  "description": "Policy caches LLM responses using vector similarity (Azure AI Search) and MuleSoft Object Store, eliminating redundant LLM calls for semantically equivalent prompts",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "semantic-caching-policy-openai-azure-ai-search-flex",
+      "version": "1.0.4",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "Semantic Caching Policy for OpenAI embedding provider with Azure AI Search vector DB",
+    "type": "object",
+    "$id": "semantic-caching-policy-openai-azure-ai-search",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Policy caches LLM responses using vector similarity (Azure AI Search) and MuleSoft Object Store, eliminating redundant LLM calls for semantically equivalent prompts",
+    "properties": {
+      "openaiProvider": {
+        "type": "string",
+        "default": "openai",
+        "title": "OpenAI Provider Type",
+        "description": "Specify whether using OpenAI or Azure OpenAI for embeddings",
+        "enum": [
+          "openai",
+          "azureopenai"
+        ]
+      },
+      "openaiUrl": {
+        "type": "string",
+        "title": "OpenAI Embedding API URL",
+        "description": "URL of the OpenAI embedding API endpoint"
+      },
+      "openaiApiKey": {
+        "type": "string",
+        "title": "OpenAI API Key",
+        "description": "API key for authenticating with the OpenAI embedding provider",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "openaiEmbeddingModel": {
+        "type": "string",
+        "title": "OpenAI Embedding Model",
+        "description": "Name of the OpenAI embedding model (e.g., text-embedding-ada-002, text-embedding-3-small)"
+      },
+      "azureSearchUrl": {
+        "type": "string",
+        "title": "Azure AI Search Service URL",
+        "description": "Base URL of the Azure AI Search service (e.g., https://your-service.search.windows.net)"
+      },
+      "azureSearchApiKey": {
+        "type": "string",
+        "title": "Azure AI Search API Key",
+        "description": "API key for authenticating with the Azure AI Search instance",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "azureSearchIndex": {
+        "type": "string",
+        "default": "semantic-cache",
+        "title": "Azure AI Search Index Name",
+        "description": "Name of the Azure AI Search index used for storing and searching cached embeddings"
+      },
+      "objectStoreAuthUrl": {
+        "type": "string",
+        "title": "Object Store Auth URL",
+        "description": "Complete OAuth token endpoint URL (e.g. https://anypoint.mulesoft.com/accounts/api/v2/oauth2/token)"
+      },
+      "objectStoreUrl": {
+        "type": "string",
+        "title": "Object Store URL",
+        "description": "Object Store V2 host URL (e.g. https://object-store-us-west-2.anypoint.mulesoft.com)."
+      },
+      "objectStoreClientId": {
+        "type": "string",
+        "title": "Object Store Client ID",
+        "description": "OAuth2 client ID for authenticating with the Object Store service"
+      },
+      "objectStoreClientSecret": {
+        "type": "string",
+        "title": "Object Store Client Secret",
+        "description": "OAuth2 client secret for authenticating with the Object Store service",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "objectStoreName": {
+        "type": "string",
+        "default": "semantic-cache-store",
+        "title": "Object Store Name",
+        "description": "Name of the Object Store used for caching responses"
+      },
+      "similarityThreshold": {
+        "type": "number",
+        "title": "Cache Hit Threshold",
+        "description": "Minimum semantic similarity score (0.0-1.0) required to consider a cached response as a match",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "ttl": {
+        "type": "integer",
+        "default": 604800,
+        "title": "Cache TTL",
+        "description": "Time-to-live in seconds for cached entries"
+      },
+      "cachingSystemPrompt": {
+        "type": "string",
+        "title": "Caching System Prompt",
+        "description": "System prompt injected into requests to ask the LLM to evaluate cacheability and suggest a TTL for the response"
+      },
+      "similarityCriteria": {
+        "properties": {
+          "includeProvider": {
+            "type": "boolean",
+            "default": false,
+            "title": "Include Provider",
+            "description": "When true, cache lookups and stores are filtered by the LLM provider name (from upstream routing policy)"
+          },
+          "includeUserIdOrAgentId": {
+            "type": "boolean",
+            "default": false,
+            "title": "Include User ID or Agent ID",
+            "description": "When true, cache lookups and stores are filtered by the authenticated user principal (from JWT or basic auth policy)"
+          },
+          "includeClientId": {
+            "type": "boolean",
+            "default": false,
+            "title": "Include Client ID",
+            "description": "When true, cache lookups and stores are filtered by the client application name"
+          },
+          "includeProxyId": {
+            "type": "boolean",
+            "default": false,
+            "title": "Include Proxy ID",
+            "description": "When true, cache lookups and stores are scoped to this proxy instance."
+          }
+        },
+        "required": [],
+        "type": "object",
+        "title": "Similarity Criteria",
+        "description": "Filters applied to vector DB queries to scope cache matches by client and provider context"
+      },
+      "timeout": {
+        "type": "integer",
+        "default": 60000,
+        "title": "Request Timeout",
+        "description": "Timeout in milliseconds for embedding, vector DB, and Object Store service requests"
+      }
+    },
+    "required": [
+      "openaiUrl",
+      "openaiApiKey",
+      "openaiEmbeddingModel",
+      "azureSearchUrl",
+      "azureSearchApiKey",
+      "objectStoreAuthUrl",
+      "objectStoreUrl",
+      "objectStoreClientId",
+      "objectStoreClientSecret",
+      "objectStoreName",
+      "similarityThreshold",
+      "ttl"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

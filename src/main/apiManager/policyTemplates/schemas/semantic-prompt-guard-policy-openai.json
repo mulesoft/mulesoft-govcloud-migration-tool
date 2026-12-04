@@ -1,0 +1,120 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "semantic-prompt-guard-policy-openai",
+  "version": "1.0.1",
+  "name": "Semantic Prompt Guard Policy for the OpenAI embedding provider",
+  "description": "Denies prompts that semantically match configured deny topics using OpenAI embeddings.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "semantic-prompt-guard-policy-openai-flex",
+      "version": "1.0.3",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "Semantic Prompt Guard Policy for the OpenAI embedding provider",
+    "type": "object",
+    "$id": "semantic-prompt-guard-policy-openai",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Denies prompts that semantically match configured deny topics using OpenAI embeddings",
+    "properties": {
+      "openaiProvider": {
+        "type": "string",
+        "default": "openai",
+        "title": "OpenAI Provider Type",
+        "description": "Specify whether using OpenAI or Azure OpenAI",
+        "enum": [
+          "openai",
+          "azureopenai"
+        ]
+      },
+      "openaiUrl": {
+        "type": "string",
+        "title": "OpenAI API URL",
+        "description": "URL of the OpenAI Embeddings API endpoint"
+      },
+      "openaiApiKey": {
+        "type": "string",
+        "title": "OpenAI API Key",
+        "description": "API key for authenticating with the OpenAI API",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "openaiEmbeddingModel": {
+        "type": "string",
+        "title": "OpenAI Embedding Model",
+        "description": "Name of the OpenAI embedding model (e.g., text-embedding-ada-002, text-embedding-3-small)"
+      },
+      "threshold": {
+        "type": "number",
+        "title": "Denial Threshold",
+        "description": "Semantic similarity score threshold. Prompts with scores above this threshold will be denied.",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "timeout": {
+        "type": "integer",
+        "default": 10000,
+        "title": "Request Timeout",
+        "description": "Timeout for embedding service requests in milliseconds"
+      },
+      "denyTopics": {
+        "type": "array",
+        "title": "Deny Topics",
+        "description": "Topics to block with pre-computed embeddings for semantic matching.",
+        "minItems": 1,
+        "items": {
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Topic Name",
+              "description": "Name of the topic to deny (e.g., \"Politics\", \"Violence\")"
+            },
+            "embeddings": {
+              "type": "string",
+              "title": "Pre-computed Embeddings",
+              "description": "Pre-computed embedding vectors for this topic's example utterances as JSON string."
+            }
+          },
+          "required": [
+            "name",
+            "embeddings"
+          ],
+          "type": "object"
+        }
+      }
+    },
+    "required": [
+      "openaiUrl",
+      "openaiApiKey",
+      "openaiEmbeddingModel",
+      "threshold",
+      "denyTopics"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

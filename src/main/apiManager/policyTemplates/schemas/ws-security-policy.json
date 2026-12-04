@@ -1,0 +1,69 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "ws-security-policy",
+  "version": "1.0.0",
+  "name": "WS-Security Policy",
+  "description": "Validates Web Services Security (WS-Security) UsernameToken credentials, XML signatures, or both on inbound SOAP requests. XML signatures use trusted X.509 anchors; credentials use API contracts.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "ws-security-policy-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "WS-Security Policy",
+    "type": "object",
+    "$id": "ws-security-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Validates Web Services Security (WS-Security) UsernameToken credentials, XML signatures, or both on inbound SOAP requests. XML signatures use trusted X.509 anchors; credentials use API contracts.",
+    "properties": {
+      "validateUsernameToken": {
+        "type": "boolean",
+        "default": true,
+        "title": "Validate UsernameToken",
+        "description": "Authenticates the UsernameToken username and PasswordText password against Anypoint API contracts. At least this field or Validate XML Signature must be enabled."
+      },
+      "validateSignature": {
+        "type": "boolean",
+        "default": true,
+        "title": "Validate XML Signature",
+        "description": "Verifies the XML signature, its X.509 certificate chain, and the required signed elements. Requires Trust Anchors (PEM)."
+      },
+      "trustAnchors": {
+        "type": "string",
+        "title": "Trust Anchors (PEM)",
+        "description": "One or more PEM-encoded X.509 CA certificates that the signing certificate must chain to. Required when Validate XML Signature is enabled.",
+        "@context": {
+          "@characteristics": [
+            "config:longText"
+          ]
+        }
+      }
+    },
+    "required": [],
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    }
+  }
+}
