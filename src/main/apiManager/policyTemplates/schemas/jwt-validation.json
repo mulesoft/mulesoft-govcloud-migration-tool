@@ -1,0 +1,503 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "jwt-validation",
+  "version": "1.4.1",
+  "name": "JWT Validation",
+  "description": "All calls to the API must include a Json Web Token (JWT) to use the API.\n\nThis policy will require updates to the RAML definition in order to function.\n",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    "8",
+    "11",
+    "17"
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "JWT Validation"
+  ],
+  "violationCategory": "authentication",
+  "encryptionSupported": true,
+  "splitAssetModel": true,
+  "interfaceTransformation": [
+    {
+      "language": "ramlSnippet",
+      "transformation": "JWT Validation policy by default expect to obtain JWT as a Bearer Authorization. To enforce this in the API definition a trait can be defined in RAML as shown below.\n```\ntraits:\n  - jwt:\n    headers:\n      authorization:\n        description: Bearer <JWT>\n        type: string\n    responses:\n      400:\n        description: Token was not provided.\n      401:\n        description: Bad or expired token. To fix, you should re-authenticate the user.\n      403:\n        description: The client id validation failed.\n      503:\n        description: Error communicating with JWKS server.\n```\nThis trait must then be applied to the resource or methods using the `is` RAML attribute.\n```\n/products:\n  get:\n    is: [jwt]\n    description: Gets a list of all the inventory products.\n```\nPlease read [Applying Resource Types and Traits](https://github.com/raml-org/raml-spec/blob/master/versions/raml-08/raml-08.md#resource-types-and-traits) section on RAML documention for more information.\n"
+    },
+    {
+      "language": "ramlV1Snippet",
+      "transformation": "JWT Validation policy by default expect to obtain JWT as a Bearer Authorization. To enforce this in the API definition a trait can be defined in RAML as shown below.\n```\ntraits:\n  jwt:\n    headers:\n      authorization:\n        description: Bearer <JWT>\n        type: string\n    responses:\n      400:\n        description: Token was not provided.\n      401:\n        description: Bad or expired token. To fix, you should re-authenticate the user.\n      403:\n        description: The client id validation failed.\n      503:\n        description: Error communicating with JWKS server.\n```\nThis trait must then be applied to the resource or methods using the `is` RAML attribute.\n```\n/products:\n  get:\n    is: [jwt]\n    description: Gets a list of all the inventory products.\n```\nPlease read [Applying Resource Types and Traits](https://github.com/raml-org/raml-spec/blob/master/versions/raml-10/raml-10.md#applying-resource-types-and-traits) section on RAML documention for more information.\n"
+    },
+    {
+      "language": "oasV2Snippet",
+      "transformation": "JWT Validation policy by default expect to obtain JWT as a header. To enforce this in the API definition a trait can be defined in OAS as shown below.\n```\n\"parameters\": {\n  \"authorization\": {\n    \"description\": \"Bearer <JWT>\",\n    \"type\": \"string\",\n    \"in\": \"header\",\n    \"name\": \"authorization\",\n    \"required\": true\n  }\n},\n\"responses\": {\n  \"trait:jwt:400\": {\n    \"description\": \"Token was not provided.\"\n  },\n  \"trait:jwt:401\": {\n    \"description\": \"Bad or expired token. To fix, you should re-authenticate the user.\\n\"\n  },\n  \"trait:jwt:403\": {\n    \"description\": \"The client id validation failed.\"\n  },\n  \"trait:jwt:503\": {\n    \"description\": \"Error communicating with JWKS server.\"\n  }\n}\n```\nRelative reference must then be applied to the paths that require the JWT.\n```\n\"paths\": {\n  \"/products\": {\n    \"get\": {\n      \"description\": \"Gets a list of all the inventory products.\",\n      \"operationId\": \"GET_products\",\n      \"parameters\": [\n        {\n          \"$ref\": \"#/parameters/authorization\"\n        }\n      ],\n      \"responses\": {\n        \"default\": {\n          \"description\": \"\"\n        },\n        \"400\": {\n          \"$ref\": \"#/responses/trait:jwt:400\"\n        },\n        \"401\": {\n          \"$ref\": \"#/responses/trait:jwt:401\"\n        },\n        \"403\": {\n          \"$ref\": \"#/responses/trait:jwt:403\"\n        },\n        \"503\": {\n          \"$ref\": \"#/responses/trait:jwt:503\"\n        }\n      }\n    }\n  }\n}\n```\nPlease read [](https://swagger.io/specification/v2/) Open Api Specification for more information.\n"
+    },
+    {
+      "language": "oasV3Snippet",
+      "transformation": "JWT Validation policy by default expect to obtain JWT as a header. To enforce this in the API definition a trait can be defined in the components object in OAS as shown below.\n```\n\"components\": {\n  \"parameters\": {\n    \"authorization\": {\n      \"description\": \"Bearer <JWT>\",\n      \"schema\": {\n        \"type\": \"string\"\n      },\n      \"in\": \"header\",\n      \"name\": \"authorization\",\n      \"required\": true\n    }\n  },\n  \"responses\": {\n    \"trait_jwt_400\": {\n      \"description\": \"Token was not provided.\"\n    },\n    \"trait_jwt_401\": {\n      \"description\": \"Bad or expired token. To fix, you should re-authenticate the user.\\n\"\n    },\n    \"trait_jwt_403\": {\n      \"description\": \"The client id validation failed.\"\n    },\n    \"trait_jwt_503\": {\n      \"description\": \"Error communicating with JWKS server.\"\n    }\n  }\n}\n```\nRelative reference must then be applied to the paths that require the JWT.\n```\n\"paths\": {\n  \"/products\": {\n    \"get\": {\n      \"description\": \"Gets a list of all the inventory products.\",\n      \"operationId\": \"GET_products\",\n      \"parameters\": [\n        {\n          \"$ref\": \"#/components/parameters/authorization\"\n        }\n      ],\n      \"responses\": {\n        \"default\": {\n          \"description\": \"\"\n        },\n        \"400\": {\n          \"$ref\": \"#/components/responses/trait_jwt_400\"\n        },\n        \"401\": {\n          \"$ref\": \"#/components/responses/trait_jwt_401\"\n        },\n        \"403\": {\n          \"$ref\": \"#/components/responses/trait_jwt_403\"\n        },\n        \"503\": {\n          \"$ref\": \"#/components/responses/trait_jwt_503\"\n        }\n      }\n    }\n  }\n}\n```\nPlease read [Open Api Specification](https://swagger.io/docs/specification/about/) for more information.\n"
+    }
+  ],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "jwt-validation-flex",
+      "version": "1.5.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "0.12.0"
+    },
+    {
+      "assetId": "jwt-validation-mule",
+      "version": "1.5.0",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.4.0"
+    }
+  ],
+  "configuration": {
+    "title": "JWT Validation",
+    "type": "object",
+    "description": "All calls to the API must include a Json Web Token (JWT) to use the API.\n\nThis policy will require updates to the RAML definition in order to function.\n",
+    "properties": {
+      "jwtOrigin": {
+        "title": "JWT origin",
+        "type": "string",
+        "description": "Origin of the JWT.",
+        "default": "httpBearerAuthenticationHeader",
+        "oneOf": [
+          {
+            "title": "HTTP Bearer Authentication Header",
+            "const": "httpBearerAuthenticationHeader"
+          },
+          {
+            "title": "Custom Expression",
+            "const": "customExpression"
+          }
+        ]
+      },
+      "signingMethod": {
+        "title": "JWT Signing Method",
+        "type": "string",
+        "description": "Specifies the method to be used by the policy to decode the JWT.",
+        "default": "rsa",
+        "oneOf": [
+          {
+            "title": "RSA",
+            "const": "rsa"
+          },
+          {
+            "title": "HMAC",
+            "const": "hmac"
+          },
+          {
+            "title": "ES",
+            "const": "es"
+          },
+          {
+            "title": "None",
+            "const": "none"
+          }
+        ]
+      },
+      "signingKeyLength": {
+        "title": "JWT Signing Key Length",
+        "type": "integer",
+        "description": "Specifies the length of the key to be in the signing method for HMAC, or the SHA algorithm used for RSA or ES.\nIgnore this field if the JWT Signing Method was set to None.\n",
+        "default": 256,
+        "oneOf": [
+          {
+            "title": "256",
+            "const": 256
+          },
+          {
+            "title": "384",
+            "const": 384
+          },
+          {
+            "title": "512",
+            "const": 512
+          }
+        ]
+      },
+      "jwtKeyOrigin": {
+        "title": "JWT Key origin",
+        "type": "string",
+        "description": "Origin of the JWT Key.\nThe JWKS option is only supported if the JWT Signing Method was set to RSA or ES.\nIgnore this field if the JWT Signing Method was set to None.\n",
+        "default": "text",
+        "oneOf": [
+          {
+            "title": "Text",
+            "const": "text"
+          },
+          {
+            "title": "JWKS",
+            "const": "jwks"
+          }
+        ]
+      },
+      "skipClientIdValidation": {
+        "title": "Skip Client Id Validation",
+        "type": "boolean",
+        "description": "Skips client application's API contract validation.",
+        "default": false
+      },
+      "validateAudClaim": {
+        "title": "Validate Audience Claim",
+        "type": "boolean",
+        "description": "The JWT will be valid only if the aud claim contains at least one audiences value defined here.",
+        "default": false
+      },
+      "mandatoryExpClaim": {
+        "title": "Expiration Claim Mandatory",
+        "type": "boolean",
+        "description": "If a claim is marked as mandatory, and this claim is not present in the incoming JWT, the request will fail.",
+        "default": false
+      },
+      "mandatoryNbfClaim": {
+        "title": "Not Before Claim Mandatory",
+        "type": "boolean",
+        "description": "If a claim is marked as mandatory, and this claim is not present in the incoming JWT, the request will fail.",
+        "default": false
+      },
+      "validateCustomClaim": {
+        "title": "Validate Custom Claim",
+        "type": "boolean",
+        "description": "The JWT will be valid only if all DataWeave expressions defined here are valid.",
+        "default": false
+      }
+    },
+    "required": [
+      "jwtOrigin",
+      "jwtExpression",
+      "signingMethod",
+      "signingKeyLength",
+      "jwtKeyOrigin",
+      "textKey",
+      "jwksUrl",
+      "skipClientIdValidation",
+      "clientIdExpression",
+      "validateAudClaim",
+      "mandatoryAudClaim",
+      "supportedAudiences",
+      "mandatoryExpClaim",
+      "mandatoryNbfClaim",
+      "validateCustomClaim"
+    ],
+    "unevaluatedProperties": true,
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "jwtOrigin": {
+              "const": "customExpression"
+            }
+          },
+          "required": [
+            "jwtOrigin"
+          ]
+        },
+        "then": {
+          "properties": {
+            "jwtExpression": {
+              "title": "Token Expression",
+              "type": "string",
+              "format": "dataweaveExpression",
+              "description": "DataWeave Expression to be used to extract the JWT from API requests",
+              "default": "#[attributes.headers['jwt']]"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "jwtExpression": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "const": "#[attributes.headers['jwt']]",
+              "title": "Token Expression",
+              "description": "DataWeave Expression to be used to extract the JWT from API requests"
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "jwtKeyOrigin": {
+              "const": "text"
+            }
+          },
+          "required": [
+            "jwtKeyOrigin"
+          ]
+        },
+        "then": {
+          "properties": {
+            "textKey": {
+              "title": "JWT Key",
+              "type": "string",
+              "description": "The shared secret in case the JWT Signing Method is set to HMAC.\nInclude the public PEM key without -----BEGIN PUBLIC KEY----- and -----END PUBLIC KEY----- for RSA or ES signing.\nIgnore this field if the JWT Signing Method was set to None.\n",
+              "default": "your-(256|384|512)-bit-secret/your-public-pem-certificate",
+              "@context": {
+                "@characteristics": [
+                  "security:sensitive"
+                ]
+              }
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "textKey": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden",
+                  "security:sensitive"
+                ]
+              },
+              "const": "your-(256|384|512)-bit-secret",
+              "title": "JWT Key",
+              "description": "The shared secret in case the JWT Signing Method is set to HMAC.\nInclude the public PEM key without -----BEGIN PUBLIC KEY----- and -----END PUBLIC KEY----- for RSA or ES signing.\nIgnore this field if the JWT Signing Method was set to None.\n"
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "jwtKeyOrigin": {
+              "const": "jwks"
+            }
+          },
+          "required": [
+            "jwtKeyOrigin"
+          ]
+        },
+        "then": {
+          "properties": {
+            "jwksUrl": {
+              "title": "JWKS Url",
+              "type": "string",
+              "description": "The Url to the JWKS server that contains the public keys for the signature validation.\nIgnore this field if the JWT Signing Method was set to None.\n",
+              "default": "http://your-jwks-service.example:80/base/path"
+            },
+            "jwksServiceTimeToLive": {
+              "title": "JWKS Caching TTL (minutes)",
+              "type": "integer",
+              "description": "The amount of time, in minutes, that the JWKS will be considered valid. Once the JWKS has expired,\nit will have to be retrieved again. Default value is 1 hour.\nIgnore this field if the JWT Signing Method was set to None.\n",
+              "default": 60,
+              "maximum": 2147483647,
+              "minimum": 0
+            },
+            "jwksServiceConnectionTimeout": {
+              "title": "JWKS Service connection timeout (milliseconds)",
+              "type": "integer",
+              "description": "Timeout specification, in milliseconds, when reaching the JWKS service. Default value is 10 seconds.\n",
+              "default": 10000,
+              "maximum": 300000,
+              "minimum": 1
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "jwksUrl": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "const": "http://your-jwks-service.example:80/base/path",
+              "title": "JWKS Url",
+              "description": "The Url to the JWKS server that contains the public keys for the signature validation.\nIgnore this field if the JWT Signing Method was set to None.\n"
+            },
+            "jwksServiceTimeToLive": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "const": 60,
+              "title": "JWKS Caching TTL (minutes)",
+              "description": "The amount of time, in minutes, that the JWKS will be considered valid. Once the JWKS has expired,\nit will have to be retrieved again. Default value is 1 hour.\nIgnore this field if the JWT Signing Method was set to None.\n"
+            },
+            "jwksServiceConnectionTimeout": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "const": 10000,
+              "title": "JWKS Service connection timeout (milliseconds)",
+              "description": "Timeout specification, in milliseconds, when reaching the JWKS service. Default value is 10 seconds.\n"
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "skipClientIdValidation": {
+              "const": false
+            }
+          },
+          "required": [
+            "skipClientIdValidation"
+          ]
+        },
+        "then": {
+          "properties": {
+            "clientIdExpression": {
+              "title": "Client ID Expression",
+              "type": "string",
+              "format": "dataweaveExpression",
+              "description": "Expression to obtain the Client ID from the request in order to validate it.",
+              "default": "#[vars.claimSet.client_id]"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "clientIdExpression": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "const": "#[vars.claimSet.client_id]",
+              "title": "Client ID Expression",
+              "description": "Expression to obtain the Client ID from the request in order to validate it."
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "validateAudClaim": {
+              "const": true
+            }
+          },
+          "required": [
+            "validateAudClaim"
+          ]
+        },
+        "then": {
+          "properties": {
+            "mandatoryAudClaim": {
+              "title": "Audience Claim Mandatory",
+              "type": "boolean",
+              "description": "If a claim is marked as mandatory, and this claim is not present in the incoming JWT, the request will fail.",
+              "default": false
+            },
+            "supportedAudiences": {
+              "title": "Audience Claim Values",
+              "type": "string",
+              "description": "Comma separated list of supported audience values.",
+              "default": "aud.example.com"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "mandatoryAudClaim": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "const": false,
+              "title": "Audience Claim Mandatory",
+              "description": "If a claim is marked as mandatory, and this claim is not present in the incoming JWT, the request will fail."
+            },
+            "supportedAudiences": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "const": "aud.example.com",
+              "title": "Audience Claim Values",
+              "description": "Comma separated list of supported audience values."
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "validateCustomClaim": {
+              "const": true
+            }
+          },
+          "required": [
+            "validateCustomClaim"
+          ]
+        },
+        "then": {
+          "properties": {
+            "mandatoryCustomClaims": {
+              "title": "Mandatory Custom Claim Validations",
+              "type": "array",
+              "description": "Specify the Claim Name and the literal to validate the value of a claim E.g foo : fooValue\nIf more complex validations must be made or the claim value is an array or an object, provide Claim Name and DataWeave expression to validate the value of a claim. E.g. foo : #[vars.claimSet.foo == 'fooValue']\nIf a claim is marked as mandatory and this claim is not present in the incoming jwt, the request will fail.\n",
+              "items": {
+                "required": [
+                  "key",
+                  "value"
+                ],
+                "properties": {
+                  "key": {
+                    "title": "Key",
+                    "type": "string"
+                  },
+                  "value": {
+                    "title": "Value",
+                    "type": "string"
+                  }
+                },
+                "type": "object",
+                "unevaluatedProperties": true
+              }
+            },
+            "nonMandatoryCustomClaims": {
+              "title": "Non Mandatory Custom Claim Validations",
+              "type": "array",
+              "description": "Specify the Claim Name and the literal to validate the value of a claim E.g foo : fooValue\nIf more complex validations must be made or the claim value is an array or an object, provide Claim Name and DataWeave expression to validate the value of a claim. E.g. foo : #[vars.claimSet.foo == 'fooValue']\nIf a claim is marked as non-mandatory and this claim is not present in the incoming jwt, the request will not fail.\n",
+              "items": {
+                "required": [
+                  "key",
+                  "value"
+                ],
+                "properties": {
+                  "key": {
+                    "title": "Key",
+                    "type": "string"
+                  },
+                  "value": {
+                    "title": "Value",
+                    "type": "string"
+                  }
+                },
+                "type": "object",
+                "unevaluatedProperties": true
+              }
+            }
+          }
+        }
+      }
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#",
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "jwt-validation",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "mcp-global-access-policy",
+  "version": "1.0.1",
+  "name": "MCP Global Access Control",
+  "description": "Controls which MCP tools can be accessed. Define Allow rules to permit specific tools, Block rules to restrict them, or combine both for fine-grained access control. Block always takes precedence over Allow.",
+  "type": "policy",
+  "category": "MCP",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "mcp-global-access-policy-flex",
+      "version": "1.0.2",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "MCP Global Access Control",
+    "type": "object",
+    "$id": "mcp-global-access-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Controls which MCP tools can be accessed. Define Allow rules to permit specific tools, Block rules to restrict them, or combine both for fine-grained access control. Block always takes precedence over Allow.",
+    "properties": {
+      "rules": {
+        "type": "array",
+        "title": "Rules",
+        "description": "Access control rules that determine which MCP tools are permitted or restricted. At least one rule is required. Use Allow to permit tools and Block to restrict them. When both are present, Block takes precedence.",
+        "minItems": 1,
+        "items": {
+          "properties": {
+            "rule": {
+              "type": "string",
+              "title": "Rule",
+              "description": "Whether to permit or restrict access to the matching tool",
+              "enum": [
+                "Allow",
+                "Block"
+              ]
+            },
+            "match_type": {
+              "type": "string",
+              "title": "Match type",
+              "description": "literal for exact name, pattern for regex",
+              "enum": [
+                "literal",
+                "pattern"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "title": "Value",
+              "description": "Tool name (literal) or regex pattern (pattern)"
+            }
+          },
+          "required": [
+            "rule",
+            "match_type",
+            "value"
+          ],
+          "type": "object"
+        }
+      }
+    },
+    "required": [
+      "rules"
+    ]
+  }
+}

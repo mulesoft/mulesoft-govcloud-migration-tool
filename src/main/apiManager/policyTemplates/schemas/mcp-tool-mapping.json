@@ -1,0 +1,92 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "mcp-tool-mapping",
+  "version": "1.0.2",
+  "name": "MCP Tool Mapping",
+  "description": "Redefines tool names and descriptions to reduce prompt complexity and improve LLM comprehension.",
+  "type": "policy",
+  "category": "MCP",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "mcp-tool-mapping-policy-flex",
+      "version": "1.0.7",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.2"
+    }
+  ],
+  "configuration": {
+    "title": "MCP Tool Mapping",
+    "type": "object",
+    "$id": "mcp-tool-mapping",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Redefines tool names and descriptions to reduce prompt complexity and improve LLM comprehension.",
+    "properties": {
+      "toolMappings": {
+        "type": "array",
+        "default": [],
+        "title": "Tool Name Mappings",
+        "description": "Map source tool names to new tool names",
+        "items": {
+          "properties": {
+            "sourceToolName": {
+              "type": "string",
+              "title": "Source Tool Name",
+              "description": "The original tool name from the MCP server"
+            },
+            "mappedToolName": {
+              "type": "string",
+              "title": "Mapped Tool Name",
+              "description": "The new tool name to use in responses"
+            },
+            "mappedDescription": {
+              "type": "string",
+              "title": "Mapped Tool Description",
+              "description": "Optional new description for the tool"
+            },
+            "mappingType": {
+              "type": "string",
+              "default": "literal",
+              "title": "Mapping Type",
+              "description": "Determines how the tool mapping is processed. Literal for exact string matching, regex for pattern matching with capture groups.",
+              "enum": [
+                "literal",
+                "regex"
+              ]
+            }
+          },
+          "required": [
+            "sourceToolName",
+            "mappingType"
+          ],
+          "type": "object",
+          "title": "Tool Mapping"
+        }
+      },
+      "logMappings": {
+        "type": "boolean",
+        "default": false,
+        "title": "Log Mappings",
+        "description": "Whether to log tool name mappings for debugging"
+      }
+    },
+    "required": [
+      "toolMappings"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "a-two-a-v1-schema-validation",
+  "version": "1.0.1",
+  "name": "A2A v1 Schema Validation",
+  "description": "Verifies that each request to the agent is compliant with the A2A v1.0 specification (JSON-RPC and HTTP+JSON).",
+  "type": "policy",
+  "category": "A2A",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "a-two-a-v1-schema-validation-flex",
+      "version": "1.0.2",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "A2A v1 Schema Validation",
+    "type": "object",
+    "$id": "a-two-a-v1-schema-validation",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Verifies that requests to the agent are compliant with the A2A v1.0 specification. v1.0 only.",
+    "properties": {},
+    "required": []
+  }
+}

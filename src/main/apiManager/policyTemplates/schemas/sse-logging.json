@@ -1,0 +1,85 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "sse-logging",
+  "version": "1.0.2",
+  "name": "Server-Sent Events (SSE) Logging",
+  "description": "Logs every SSE event while streaming",
+  "type": "policy",
+  "category": "SSE",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "sse-logging-policy-flex",
+      "version": "1.0.4",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.2"
+    }
+  ],
+  "configuration": {
+    "title": "Server-Sent Events (SSE) Logging",
+    "type": "object",
+    "$id": "sse-logging",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Allows to log every sse event while streaming",
+    "properties": {
+      "logs": {
+        "type": "array",
+        "title": "Logs",
+        "description": "List of logs executed on every event. This policy only logs SSE events. To log information about other events, apply the Message Logging policy.",
+        "items": {
+          "properties": {
+            "message": {
+              "type": "string",
+              "default": "#[payload]",
+              "title": "DataWeave expression for SSE response messages",
+              "description": "DataWeave Expression that extracts information from the SSE Event. Use \"#[payload]\" for the event's payload, \"#[vars.data]\" for the event data, or \"#[vars.id]\" for the event ID.",
+              "format": "dataweaveExpression"
+            },
+            "category": {
+              "type": "string",
+              "default": "",
+              "title": "Category",
+              "description": "Prefix to add to each log message"
+            },
+            "level": {
+              "type": "string",
+              "default": "INFO",
+              "description": "Message log level",
+              "enum": [
+                "INFO",
+                "WARN",
+                "ERROR",
+                "DEBUG"
+              ]
+            }
+          },
+          "required": [
+            "message",
+            "level",
+            "category"
+          ],
+          "type": "object"
+        }
+      }
+    },
+    "required": [
+      "logs"
+    ]
+  }
+}

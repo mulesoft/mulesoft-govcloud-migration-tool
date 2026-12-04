@@ -1,0 +1,221 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "semantic-routing-policy-huggingface-azure-ai-search",
+  "version": "1.0.3",
+  "name": "Semantic Routing Policy for HuggingFace embedding provider with Azure AI Search vector DB",
+  "description": "Policy will route the request to the LLM provider as per the prompt similarity using Azure AI Search for topic matching, with optional per-route header match conditions for additional request-level filtering",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "semantic-routing-policy-huggingface-azure-ai-search-v1-0-impl",
+      "version": "1.0.3",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.3"
+    }
+  ],
+  "configuration": {
+    "title": "Semantic Routing Policy for HuggingFace embedding provider with Azure AI Search vector DB",
+    "type": "object",
+    "$id": "semantic-routing-policy-huggingface-azure-ai-search",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Policy will route the request to the LLM provider as per the prompt similarity using Azure AI Search for topic matching, with optional per-route header match conditions for additional request-level filtering",
+    "properties": {
+      "huggingfaceUrl": {
+        "type": "string",
+        "title": "HuggingFace Inference API URL",
+        "description": "URL of the HuggingFace Inference API endpoint for feature extraction."
+      },
+      "huggingfaceApiKey": {
+        "type": "string",
+        "title": "HuggingFace API Key",
+        "description": "API key for authenticating with the HuggingFace Inference API",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "azureSearchUrl": {
+        "type": "string",
+        "title": "Azure AI Search Service URL",
+        "description": "Base URL of the Azure AI Search service. For example, https://your-service.search.windows.net"
+      },
+      "azureSearchApiKey": {
+        "type": "string",
+        "title": "Azure AI Search API Key",
+        "description": "API key for authenticating with the Azure AI Search instance",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "azureSearchIndex": {
+        "type": "string",
+        "default": "llmproxy",
+        "title": "Azure AI Search Index Name",
+        "description": "Name of the Azure AI Search index containing topic embeddings"
+      },
+      "threshold": {
+        "type": "number",
+        "title": "Routing Threshold",
+        "description": "Minimum semantic similarity score required to match a route. Routes with scores below this threshold will not be selected.",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "timeout": {
+        "type": "integer",
+        "default": 10000,
+        "title": "Request Timeout",
+        "description": "Timeout for embedding and vector DB service requests in milliseconds"
+      },
+      "routes": {
+        "type": "array",
+        "title": "Routing Routes",
+        "description": "Routes that match prompts to LLM providers based on semantic topic similarity.",
+        "minItems": 1,
+        "items": {
+          "properties": {
+            "provider": {
+              "type": "string",
+              "title": "Provider",
+              "description": "Name of the LLM provider for this route (e.g., \"openai\", \"gemini\", \"anthropic\")."
+            },
+            "model": {
+              "type": "string",
+              "title": "Model",
+              "description": "Name of the LLM model for this route (e.g., \"gpt-4\", \"gemini-pro\", \"claude-3\")."
+            },
+            "topics": {
+              "type": "array",
+              "title": "Topics",
+              "description": "Semantic topic names associated with this route.",
+              "minItems": 1,
+              "items": {
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "title": "Topic Name",
+                    "description": "Name of the semantic topic (e.g., \"Code\", \"Sales\", \"Support\")."
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            },
+            "headers": {
+              "type": "array",
+              "default": [],
+              "title": "Required Request Headers",
+              "description": "Optional list of request headers (key/value) that must all be present on the incoming request for this route to be considered. Empty or omitted means no header constraints.",
+              "items": {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "title": "Header Name",
+                    "description": "Header name to match (case-insensitive)."
+                  },
+                  "value": {
+                    "type": "string",
+                    "title": "Header Value",
+                    "description": "Exact header value the request must have for this route to be considered (case-sensitive)."
+                  }
+                },
+                "required": [
+                  "key",
+                  "value"
+                ],
+                "type": "object",
+                "title": "Header Match"
+              }
+            },
+            "isFallback": {
+              "type": "boolean",
+              "default": false,
+              "title": "Is Fallback Route",
+              "description": "Optional. Marks this route as the fallback for the configuration."
+            },
+            "inputTokensCostPer1M": {
+              "type": "number",
+              "title": "Input Tokens Cost per 1M",
+              "description": "Cost per 1,000,000 input tokens for this route's provider/model."
+            },
+            "outputTokensCostPer1M": {
+              "type": "number",
+              "title": "Output Tokens Cost per 1M",
+              "description": "Cost per 1,000,000 output tokens for this route's provider/model."
+            }
+          },
+          "required": [
+            "provider",
+            "model",
+            "topics"
+          ],
+          "type": "object"
+        }
+      },
+      "fallbackRoute": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "description": "Name of the LLM provider for the fallback route (e.g., \"openai\", \"gemini\")."
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "Name of the LLM model for the fallback route (e.g., \"gpt-3.5-turbo\", \"gemini-pro\")."
+          },
+          "inputTokensCostPer1M": {
+            "type": "number",
+            "title": "Input Tokens Cost per 1M",
+            "description": "Cost per 1,000,000 input tokens for the fallback route."
+          },
+          "outputTokensCostPer1M": {
+            "type": "number",
+            "title": "Output Tokens Cost per 1M",
+            "description": "Cost per 1,000,000 output tokens for the fallback route."
+          }
+        },
+        "required": [
+          "provider",
+          "model"
+        ],
+        "type": "object",
+        "title": "Fallback Route",
+        "description": "Route used when no configured route matches (all topic scores are below threshold)."
+      }
+    },
+    "required": [
+      "huggingfaceUrl",
+      "huggingfaceApiKey",
+      "azureSearchUrl",
+      "azureSearchApiKey",
+      "threshold",
+      "routes",
+      "fallbackRoute"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "a2a-v1-prompt-decorator",
+  "version": "1.0.0",
+  "name": "A2A v1 Prompt Decorator",
+  "description": "Decorates prompts with context information across all A2A v1 transports (JSON-RPC, HTTP+JSON, gRPC)",
+  "type": "policy",
+  "category": "A2A",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "a2a_v1_prompt_decorator-policy-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "A2A v1 Prompt Decorator",
+    "type": "object",
+    "$id": "a2a-v1-prompt-decorator",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Decorates prompts with context information on A2A v1 JSON-RPC and HTTP+JSON traffic",
+    "properties": {
+      "textDecorators": {
+        "type": "array",
+        "title": "Text Decorators",
+        "description": "List of text decorations you want to add to the prompts",
+        "items": {
+          "properties": {
+            "text": {
+              "type": "string",
+              "title": "Prompt Text",
+              "description": "DataWeave Expression that generates the prompt text injected into the request. For example: \"#['Use Imperial metric units']\"\n",
+              "format": "dataweaveExpression"
+            },
+            "condition": {
+              "type": "string",
+              "title": "Condition",
+              "description": "DataWeave Expression that filters which prompts to decorate. For example: \"#[attributes.headers['id']==1]\"\n",
+              "format": "dataweaveExpression"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        }
+      },
+      "fileDecorators": {
+        "type": "array",
+        "title": "File Decorators",
+        "description": "List of file type decorations added to the prompts",
+        "items": {
+          "properties": {
+            "condition": {
+              "type": "string",
+              "title": "Condition",
+              "description": "DataWeave Expression that filters which prompts to decorate.\nFor example: \"#[attributes.headers['id']==1]\"\n",
+              "format": "dataweaveExpression"
+            },
+            "fileName": {
+              "type": "string",
+              "title": "File Name",
+              "description": "DataWeave Expression with the File Name",
+              "format": "dataweaveExpression"
+            },
+            "fileMimeType": {
+              "type": "string",
+              "title": "File Mime Type",
+              "description": "DataWeave Expression with the Mime Type of the file to inject",
+              "format": "dataweaveExpression"
+            },
+            "fileType": {
+              "type": "string",
+              "default": "Base64",
+              "title": "File Source",
+              "description": "Select \"Base64\" if the file Content is base64-encoded data,\nor \"Uri\" if the file Content is a URL to an external file.\n",
+              "enum": [
+                "Base64",
+                "Uri"
+              ]
+            },
+            "file": {
+              "type": "string",
+              "title": "Content",
+              "description": "DataWeave Expression containing either base64-encoded file content or a URL to download the content file",
+              "format": "dataweaveExpression"
+            }
+          },
+          "required": [
+            "file",
+            "fileType"
+          ],
+          "type": "object"
+        }
+      }
+    },
+    "required": []
+  }
+}

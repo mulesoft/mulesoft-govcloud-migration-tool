@@ -1,0 +1,65 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "mcp-tools-progressive-disclosure",
+  "version": "1.0.1",
+  "name": "MCP Tools Progressive Disclosure",
+  "description": "Policy that wraps the MCP and surfaces two tools - search_tools and invoke_tool, increasing both the accuracy and cost optimization.",
+  "type": "policy",
+  "category": "MCP",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "mcp-tools-progressive-disclosure-policy-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "MCP Tools Progressive Disclosure",
+    "type": "object",
+    "$id": "mcp-tools-progressive-disclosure",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Policy that wraps the MCP and surfaces two tools - search_tools and invoke_tool, increasing both the accuracy and cost optimization.",
+    "properties": {
+      "searchResultLimit": {
+        "type": "integer",
+        "default": 20,
+        "title": "Search Result Limit",
+        "description": "Maximum number of tools returned by a search when the query omits an explicit limit.",
+        "minimum": 1
+      },
+      "hotTools": {
+        "type": "array",
+        "default": [],
+        "title": "Hot Tools",
+        "description": "Tool names or glob patterns that bypass lazy loading. Matched tools appear in the synthetic catalog with their original schemas.",
+        "items": {
+          "type": "string"
+        }
+      },
+      "metaToolPrefix": {
+        "type": "string",
+        "default": "",
+        "title": "Meta-Tool Name Prefix",
+        "description": "Prefix prepended to the search_tools and invoke_tool meta-tool names to avoid namespace collisions with upstream tool names."
+      }
+    },
+    "required": []
+  }
+}

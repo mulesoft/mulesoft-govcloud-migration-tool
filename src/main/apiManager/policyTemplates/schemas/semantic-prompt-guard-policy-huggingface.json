@@ -1,0 +1,104 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "semantic-prompt-guard-policy-huggingface",
+  "version": "1.0.0",
+  "name": "Semantic Prompt Guard Policy for the HuggingFace embedding provider",
+  "description": "Denies prompts that semantically match configured deny topics using HuggingFace embeddings.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "semantic-prompt-guard-policy-huggingface-flex",
+      "version": "1.0.3",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "Semantic Prompt Guard Policy for the HuggingFace embedding provider",
+    "type": "object",
+    "$id": "semantic-prompt-guard-policy-huggingface",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Denies prompts that semantically match configured deny topics using HuggingFace embeddings",
+    "properties": {
+      "huggingfaceUrl": {
+        "type": "string",
+        "title": "HuggingFace API URL",
+        "description": "URL of the HuggingFace Inference API endpoint for feature extraction"
+      },
+      "huggingfaceApiKey": {
+        "type": "string",
+        "title": "HuggingFace API Key",
+        "description": "API key for authenticating with the HuggingFace Inference API",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "threshold": {
+        "type": "number",
+        "title": "Denial Threshold",
+        "description": "Semantic similarity score threshold. Prompts with scores above this threshold will be denied.",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "timeout": {
+        "type": "integer",
+        "default": 10000,
+        "title": "Request Timeout",
+        "description": "Timeout for embedding service requests in milliseconds"
+      },
+      "denyTopics": {
+        "type": "array",
+        "title": "Deny Topics",
+        "description": "Topics to block with pre-computed embeddings for semantic matching.",
+        "minItems": 1,
+        "items": {
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Topic Name",
+              "description": "Name of the topic to deny (e.g., \"Politics\", \"Violence\")"
+            },
+            "embeddings": {
+              "type": "string",
+              "title": "Pre-computed Embeddings",
+              "description": "Pre-computed embedding vectors for this topic's example utterances as JSON string."
+            }
+          },
+          "required": [
+            "name",
+            "embeddings"
+          ],
+          "type": "object"
+        }
+      }
+    },
+    "required": [
+      "huggingfaceUrl",
+      "huggingfaceApiKey",
+      "threshold",
+      "denyTopics"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

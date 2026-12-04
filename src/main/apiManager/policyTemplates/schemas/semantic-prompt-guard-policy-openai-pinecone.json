@@ -1,0 +1,137 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "semantic-prompt-guard-policy-openai-pinecone",
+  "version": "1.0.1",
+  "name": "Semantic Prompt Guard Policy for OpenAI embedding provider with Pinecone vector DB",
+  "description": "Denies prompts that semantically match configured deny topics using OpenAI embeddings and Pinecone for topic matching.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "semantic-prompt-guard-policy-openai-pinecone-v1-0-impl",
+      "version": "1.0.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "Semantic Prompt Guard Policy for OpenAI embedding provider with Pinecone vector DB",
+    "type": "object",
+    "$id": "semantic-prompt-guard-policy-openai-pinecone",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Denies prompts that semantically match configured deny topics using OpenAI embeddings and Pinecone for topic matching",
+    "properties": {
+      "openaiProvider": {
+        "type": "string",
+        "default": "openai",
+        "title": "OpenAI Provider Type",
+        "description": "Specify whether using OpenAI or Azure OpenAI",
+        "enum": [
+          "openai",
+          "azureopenai"
+        ]
+      },
+      "openaiUrl": {
+        "type": "string",
+        "title": "OpenAI Embedding API URL",
+        "description": "URL of the OpenAI embedding API endpoint."
+      },
+      "openaiApiKey": {
+        "type": "string",
+        "title": "OpenAI API Key",
+        "description": "API key for authenticating with the OpenAI embedding provider",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "openaiEmbeddingModel": {
+        "type": "string",
+        "title": "OpenAI Embedding Model",
+        "description": "Name of the OpenAI embedding model (e.g., text-embedding-ada-002, text-embedding-3-small)"
+      },
+      "pineconeUrl": {
+        "type": "string",
+        "title": "Pinecone Index URL",
+        "description": "Base URL of the Pinecone index. For example, https://my-index-abc123.svc.pinecone.io"
+      },
+      "pineconeApiKey": {
+        "type": "string",
+        "title": "Pinecone API Key",
+        "description": "API key for authenticating with the Pinecone instance",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "pineconeNamespace": {
+        "type": "string",
+        "default": "default",
+        "title": "Pinecone Namespace",
+        "description": "Namespace within the Pinecone index containing topic embeddings."
+      },
+      "threshold": {
+        "type": "number",
+        "title": "Denial Threshold",
+        "description": "Semantic similarity score threshold. Prompts with scores above this threshold will be denied.",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "timeout": {
+        "type": "integer",
+        "default": 10000,
+        "title": "Request Timeout",
+        "description": "Timeout for embedding and vector DB service requests in milliseconds"
+      },
+      "denyTopics": {
+        "type": "array",
+        "title": "Deny Topics",
+        "description": "Topics to block. Prompts matching these topics above the threshold will be denied.",
+        "minItems": 1,
+        "items": {
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Topic Name",
+              "description": "Name of the topic to deny (e.g., \"Politics\", \"Violence\")."
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        }
+      }
+    },
+    "required": [
+      "openaiUrl",
+      "openaiApiKey",
+      "openaiEmbeddingModel",
+      "pineconeUrl",
+      "pineconeApiKey",
+      "threshold",
+      "denyTopics"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

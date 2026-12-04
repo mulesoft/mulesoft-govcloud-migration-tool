@@ -1,0 +1,67 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "agentforce-bridge-policy",
+  "version": "1.0.1",
+  "name": "Agentforce Bridge Policy",
+  "description": "Bridges A2A protocol requests to the Salesforce Agentforce Einstein AI Agent API.",
+  "type": "policy",
+  "category": "A2A",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "agentforce-bridge-policy-flex",
+      "version": "1.0.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "Agentforce Bridge Policy",
+    "type": "object",
+    "$id": "agentforce-bridge-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Bridges A2A protocol requests to the Salesforce Agentforce Einstein AI Agent API.",
+    "properties": {
+      "agentId": {
+        "type": "string",
+        "title": "Agent ID",
+        "description": "The ID of the Salesforce agent. You can find this ID in the URL of the agent details page. When you select the agent from Setup, use the ID at the end of the URL. Injected at configuration time from the linked Exchange asset — do not enter manually.\n"
+      },
+      "instanceEndpoint": {
+        "type": "string",
+        "title": "Instance Endpoint",
+        "description": "My Domain URL for your Salesforce org (the instanceConfig.endpoint sent to Agentforce on every startSession call). From Setup, search for My Domain and copy the Current My Domain URL value. Example: https://myorg.my.salesforce.com Injected at configuration time from the linked Exchange asset — do not enter manually.\n"
+      },
+      "agentCard": {
+        "type": "string",
+        "title": "Agent Card",
+        "description": "JSON string containing the A2A agent card document served at /.well-known/agent-card.json. Describes the agent's name, capabilities, skills, and Agentforce-specific extension metadata.\n"
+      },
+      "timeout": {
+        "type": "integer",
+        "default": 30000,
+        "title": "Timeout",
+        "description": "Maximum time in milliseconds to wait for an Agentforce API response. Defaults to 30000 milliseconds."
+      }
+    },
+    "required": [
+      "agentId",
+      "instanceEndpoint"
+    ]
+  }
+}

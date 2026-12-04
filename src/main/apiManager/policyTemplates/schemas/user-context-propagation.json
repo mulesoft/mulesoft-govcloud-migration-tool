@@ -1,0 +1,50 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "user-context-propagation",
+  "version": "1.0.1",
+  "name": "User Context Propagation",
+  "description": "Extracts a user identifier from the Authentication object and injects it as a request header for upstream consumption",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "user-context-propagation-policy-flex",
+      "version": "1.0.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "User Context Propagation",
+    "type": "object",
+    "$id": "user-context-propagation",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Extracts a user identifier from the Authentication object and injects it as a request header for upstream consumption",
+    "properties": {
+      "userIdExpression": {
+        "type": "string",
+        "default": "#[authentication.clientId]",
+        "title": "User ID Expression",
+        "description": "DataWeave expression evaluated against the Authentication object to extract\nthe user identifier. Defaults to the OAuth2 client ID. Examples:\n\"#[authentication.clientId]\" for the client ID,\n\"#[authentication.properties.sub]\" for the subject claim,\n\"#[authentication.properties.email]\" for the email claim,\n\"#[authentication.properties.application_id]\" for a custom claim.\n",
+        "format": "dataweaveExpression"
+      }
+    },
+    "required": []
+  }
+}

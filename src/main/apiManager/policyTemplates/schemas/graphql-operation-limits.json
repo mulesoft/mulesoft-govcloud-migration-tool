@@ -1,0 +1,81 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "graphql-operation-limits",
+  "version": "1.0.0",
+  "name": "GraphQL Operation Limits",
+  "description": "Enforces structural constraints on incoming GraphQL operations to prevent abuse and resource exhaustion.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "GraphQL operation limited"
+  ],
+  "violationCategory": "security",
+  "encryptionSupported": true,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "graphql-operation-limits-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "graphql-operation-limits",
+    "title": "GraphQL Operation Limits",
+    "type": "object",
+    "description": "Enforces structural constraints on incoming GraphQL operations to prevent abuse and resource exhaustion. Each limit is evaluated at parse time before the request is forwarded upstream.",
+    "unevaluatedProperties": true,
+    "properties": {
+      "maxDepth": {
+        "type": "integer",
+        "title": "Maximum Depth",
+        "description": "Limits the nesting level of selection sets. A value of -1 disables this limit.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      },
+      "maxAliases": {
+        "type": "integer",
+        "title": "Maximum Aliases",
+        "description": "Limits the number of field aliases in a single operation, preventing alias-based batching attacks. A value of -1 disables this limit.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      },
+      "maxRootFields": {
+        "type": "integer",
+        "title": "Maximum Root Fields",
+        "description": "Limits the number of top-level fields in a query, preventing operations that resolve many independent root queries. A value of -1 disables this limit.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      },
+      "maxDirectives": {
+        "type": "integer",
+        "title": "Maximum Directives",
+        "description": "Limits the number of directives applied in a single operation. A value of -1 disables this limit.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      }
+    }
+  }
+}

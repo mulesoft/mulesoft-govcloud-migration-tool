@@ -1,0 +1,77 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "a-two-a-v1-agent-card",
+  "version": "1.0.1",
+  "name": "A2A v1 Agent Card",
+  "description": "Rewrites interface URLs in the A2A v1.0 agent card to match the gateway's public address. v1.0 only.",
+  "type": "policy",
+  "category": "A2A",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "a-two-a-v1-agent-card-flex",
+      "version": "1.0.2",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "A2A v1 Agent Card",
+    "type": "object",
+    "$id": "a-two-a-v1-agent-card",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Rewrites the JSON-RPC interface URL in the A2A v1.0 agent card to match the gateway's public address. v1.0 only — apply this policy only in front of agents that speak A2A v1.0 (deployment contract; pre-v1 traffic must be guarded at a lower layer).",
+    "properties": {
+      "consumerUrl": {
+        "type": "string",
+        "title": "Consumer URL",
+        "description": "Base URL injected into every entry of `supportedInterfaces[]` on the\nv1.0 agent card. Each binding's final URL is `consumerUrl` joined with\nits `interfacePaths` value (or the bare `consumerUrl` when no path is\nset). When unset, the gateway resolves its public consumer URL from the\nAnypoint platform.\n"
+      },
+      "cardPath": {
+        "type": "string",
+        "default": "/.well-known/agent-card.json",
+        "title": "Agent Card Path",
+        "description": "Suffix path the well-known agent card is published under. Match is\ncase-insensitive and suffix-based, so the configured path resolves\nunder any tenant prefix (e.g. `/tenant/.well-known/agent-card.json`\nor `/agents/finance/.well-known/agent-card.json`). When unset,\ndefaults to `/.well-known/agent-card.json` per the A2A v1.0 spec.\nConfigure this when the gateway publishes the card under a custom\nsub-path.\n"
+      },
+      "interfacePaths": {
+        "properties": {
+          "jsonRpc": {
+            "type": "string",
+            "title": "JSON-RPC Path",
+            "description": "Path appended to `consumerUrl` for the entry whose `protocolBinding`\nis `JSONRPC`. Falls back to the bare `consumerUrl` when unset.\n"
+          },
+          "grpc": {
+            "type": "string",
+            "title": "gRPC Path",
+            "description": "Path appended to `consumerUrl` for the entry whose `protocolBinding`\nis `GRPC`. Falls back to the bare `consumerUrl` when unset.\n"
+          },
+          "httpJson": {
+            "type": "string",
+            "title": "HTTP+JSON Path",
+            "description": "Path appended to `consumerUrl` for the entry whose `protocolBinding`\nis `HTTP+JSON`. Falls back to the bare `consumerUrl` when unset.\n"
+          }
+        },
+        "required": [],
+        "type": "object",
+        "title": "Per-Binding Interface Paths",
+        "description": "Per-protocol-binding path overrides. For each binding, the policy\ninjects `consumerUrl` joined with the configured path into the matching\nentry of `supportedInterfaces[]` (a leading slash on the path is\noptional; the seam and trailing slash are normalized). Keys are the\nv1.0 `protocolBinding` values. When a key is absent, that binding falls\nback to the bare `consumerUrl`. Set a key when each transport lives\nunder a distinct sub-path of the same gateway — e.g. `/jsonrpc`, `/grpc`.\n"
+      }
+    },
+    "required": []
+  }
+}

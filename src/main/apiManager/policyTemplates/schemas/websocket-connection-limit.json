@@ -1,0 +1,53 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "websocket-connection-limit",
+  "version": "1.0.0",
+  "name": "WebSocket Connection Limit",
+  "description": "Limits the maximum number of simultaneous WebSocket connections per API. If a new WebSocket upgrade request arrives when the limit has been reached, the request is rejected with a 429 status code.",
+  "type": "policy",
+  "category": "Quality of service",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [],
+  "violationCategory": "qos",
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "websocket-connection-limit-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "WebSocket Connection Limit",
+    "type": "object",
+    "description": "Limits the maximum number of simultaneous WebSocket connections per API. If a new WebSocket upgrade request arrives when the limit has been reached, the request is rejected with a 429 status code.",
+    "properties": {
+      "maximumConnections": {
+        "title": "Maximum Connections",
+        "description": "The maximum number of simultaneous WebSocket connections allowed per API.",
+        "type": "integer",
+        "minimum": 0,
+        "default": 100
+      }
+    },
+    "required": [
+      "maximumConnections"
+    ],
+    "unevaluatedProperties": true,
+    "$id": "websocket-connection-limit",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

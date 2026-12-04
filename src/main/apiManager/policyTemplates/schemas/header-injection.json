@@ -1,0 +1,103 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "header-injection",
+  "version": "1.3.3",
+  "name": "Header Injection",
+  "description": "Allows header injection during message processing.",
+  "type": "policy",
+  "category": "Transformation",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    "8",
+    "11",
+    "17",
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Header Injection"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": true,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "header-injection-flex",
+      "version": "1.2.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.3.1"
+    },
+    {
+      "assetId": "header-injection-mule",
+      "version": "1.4.0",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.3.1"
+    }
+  ],
+  "configuration": {
+    "title": "Header Injection",
+    "type": "object",
+    "description": "Allows header injection during message processing.",
+    "properties": {
+      "inboundHeaders": {
+        "title": "Inbound Header Map",
+        "type": "array",
+        "description": "Key-value pair for injecting headers at the beginning of the message processing",
+        "items": {
+          "properties": {
+            "key": {
+              "title": "Key",
+              "type": "string"
+            },
+            "value": {
+              "title": "Value",
+              "type": "string"
+            }
+          },
+          "type": "object",
+          "unevaluatedProperties": true,
+          "required": [
+            "key",
+            "value"
+          ]
+        }
+      },
+      "outboundHeaders": {
+        "title": "Outbound Header Map",
+        "type": "array",
+        "description": "Key-value pair for injecting headers at the end of the message processing",
+        "items": {
+          "properties": {
+            "key": {
+              "title": "Key",
+              "type": "string"
+            },
+            "value": {
+              "title": "Value",
+              "type": "string"
+            }
+          },
+          "type": "object",
+          "unevaluatedProperties": true,
+          "required": [
+            "key",
+            "value"
+          ]
+        }
+      }
+    },
+    "required": [],
+    "unevaluatedProperties": true,
+    "$id": "headerInjection",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

@@ -1,0 +1,382 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "cors",
+  "version": "1.3.3",
+  "name": "Cross-Origin Resource Sharing",
+  "description": "CORS (Cross-Origin Resource Sharing) is a standard mechanism that allows JavaScript XMLHttpRequest (XHR) calls executed in a web page to interact with resources from non-origin domains.\nCORS is a commonly implemented solution to the \"same-origin policy\" that is enforced by all browsers.\n",
+  "type": "policy",
+  "category": "Compliance",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null,
+    "8",
+    "11",
+    "17"
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "CORS enabled"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "cors-flex",
+      "version": "1.2.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.3.1"
+    },
+    {
+      "assetId": "cors-mule",
+      "version": "1.4.1",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.3.1"
+    }
+  ],
+  "configuration": {
+    "title": "Cross-Origin Resource Sharing",
+    "type": "object",
+    "description": "CORS (Cross-Origin Resource Sharing) is a standard mechanism that allows JavaScript XMLHttpRequest (XHR) calls executed in a web page to interact with resources from non-origin domains.\nCORS is a commonly implemented solution to the \"same-origin policy\" that is enforced by all browsers.\n",
+    "properties": {
+      "publicResource": {
+        "title": "Public resource",
+        "type": "boolean",
+        "default": true
+      },
+      "supportCredentials": {
+        "title": "Support credentials",
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "required": [
+      "originGroups"
+    ],
+    "unevaluatedProperties": true,
+    "if": {
+      "properties": {
+        "publicResource": {
+          "const": true
+        }
+      },
+      "required": [
+        "publicResource"
+      ]
+    },
+    "then": {
+      "properties": {
+        "supportCredentials": {
+          "@context": {
+            "@characteristics": [
+              "config:defaultAsConst"
+            ]
+          },
+          "title": "Support credentials",
+          "default": false,
+          "type": "boolean"
+        },
+        "originGroups": {
+          "title": "Origin Groups",
+          "@context": {
+            "@characteristics": [
+              "config:defaultAsConst",
+              "config:hidden",
+              "config:nameAsTitle"
+            ]
+          },
+          "uniqueItemProperties": [
+            "name"
+          ],
+          "type": "array",
+          "default": [],
+          "items": {
+            "properties": {
+              "name": {
+                "title": "Origin Group Name",
+                "type": "string",
+                "default": "Default group"
+              },
+              "origins": {
+                "title": "Origins",
+                "type": "array",
+                "description": "Comma separated list of allowed origins",
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "@context": {
+                  "@characteristics": [
+                    "config:commaSeparatedValues"
+                  ]
+                }
+              },
+              "accessControlMaxAge": {
+                "title": "Access control max age",
+                "type": "integer",
+                "description": "Indicates how long the results of a preflight request can be cached (in seconds)",
+                "default": 30,
+                "maximum": 2147483647,
+                "minimum": 0
+              },
+              "allowedMethods": {
+                "title": "Allowed methods",
+                "@context": {
+                  "@characteristics": [
+                    "config:methodsAsMultiselect"
+                  ]
+                },
+                "type": "array",
+                "default": [
+                  {
+                    "methodName": "CONNECT",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "DELETE",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "GET",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "OPTIONS",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "PATCH",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "POST",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "PUT",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "TRACE",
+                    "isAllowed": true
+                  }
+                ],
+                "items": {
+                  "required": [
+                    "methodName",
+                    "isAllowed"
+                  ],
+                  "properties": {
+                    "methodName": {
+                      "title": "",
+                      "type": "string"
+                    },
+                    "isAllowed": {
+                      "title": "",
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object",
+                  "unevaluatedProperties": true
+                },
+                "minItems": 1
+              },
+              "headers": {
+                "title": "Headers",
+                "type": "array",
+                "description": "Comma separated list of request headers allowed to be sent to this API",
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "@context": {
+                  "@characteristics": [
+                    "config:commaSeparatedValues"
+                  ]
+                }
+              },
+              "exposedHeaders": {
+                "title": "Exposed headers",
+                "type": "array",
+                "description": "Comma separated list of response headers clients of this API can access",
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "@context": {
+                  "@characteristics": [
+                    "config:commaSeparatedValues"
+                  ]
+                }
+              }
+            },
+            "type": "object",
+            "unevaluatedProperties": true
+          }
+        }
+      }
+    },
+    "else": {
+      "properties": {
+        "originGroups": {
+          "title": "Origin Groups",
+          "@context": {
+            "@characteristics": [
+              "config:nameAsTitle"
+            ]
+          },
+          "uniqueItemProperties": [
+            "name"
+          ],
+          "type": "array",
+          "default": [],
+          "items": {
+            "required": [
+              "name",
+              "origins",
+              "accessControlMaxAge",
+              "allowedMethods"
+            ],
+            "properties": {
+              "name": {
+                "title": "Origin Group Name",
+                "type": "string",
+                "default": "Default group"
+              },
+              "origins": {
+                "title": "Origins",
+                "type": "array",
+                "description": "Comma separated list of allowed origins",
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "@context": {
+                  "@characteristics": [
+                    "config:commaSeparatedValues"
+                  ]
+                }
+              },
+              "accessControlMaxAge": {
+                "title": "Access control max age",
+                "type": "integer",
+                "description": "Indicates how long the results of a preflight request can be cached (in seconds)",
+                "default": 30,
+                "maximum": 2147483647,
+                "minimum": 0
+              },
+              "allowedMethods": {
+                "title": "Allowed methods",
+                "@context": {
+                  "@characteristics": [
+                    "config:methodsAsMultiselect"
+                  ]
+                },
+                "type": "array",
+                "default": [
+                  {
+                    "methodName": "CONNECT",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "DELETE",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "GET",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "OPTIONS",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "PATCH",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "POST",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "PUT",
+                    "isAllowed": true
+                  },
+                  {
+                    "methodName": "TRACE",
+                    "isAllowed": true
+                  }
+                ],
+                "items": {
+                  "required": [
+                    "methodName",
+                    "isAllowed"
+                  ],
+                  "properties": {
+                    "methodName": {
+                      "title": "",
+                      "type": "string"
+                    },
+                    "isAllowed": {
+                      "title": "",
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object",
+                  "unevaluatedProperties": true
+                },
+                "minItems": 1
+              },
+              "headers": {
+                "title": "Headers",
+                "type": "array",
+                "description": "Comma separated list of request headers allowed to be sent to this API",
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "@context": {
+                  "@characteristics": [
+                    "config:commaSeparatedValues"
+                  ]
+                }
+              },
+              "exposedHeaders": {
+                "title": "Exposed headers",
+                "type": "array",
+                "description": "Comma separated list of response headers clients of this API can access",
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "@context": {
+                  "@characteristics": [
+                    "config:commaSeparatedValues"
+                  ]
+                }
+              }
+            },
+            "type": "object",
+            "unevaluatedProperties": true
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "cors",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}
