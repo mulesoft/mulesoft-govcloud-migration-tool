@@ -1,0 +1,66 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "mcp-access-control",
+  "version": "1.0.2",
+  "name": "Attribute-Based Access Control",
+  "description": "Controls access to tools, resources, and prompts based on user information such as Tiers, IP, Headers, or Claims",
+  "type": "policy",
+  "category": "MCP",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "mcp-access-control-policy-flex",
+      "version": "1.0.6",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.2"
+    }
+  ],
+  "configuration": {
+    "title": "Attribute-Based Access Control",
+    "type": "object",
+    "$id": "mcp-access-control",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Control the access to the tools resource and prompts based on user information such as Tiers or IP or Attributes. https://docs.cedarpolicy.com/",
+    "properties": {
+      "rules": {
+        "type": "array",
+        "title": "Rules",
+        "description": "Cedar (https://docs.cedarpolicy.com/) rules for granting access to tools, resources and prompts. For example:\n\"permit(principal,action == Action::\\\"tools/call\\\", resource == Tool::\\\"calculator\\\");\".\n",
+        "items": {
+          "type": "string",
+          "default": "permit(principal,action,resource);",
+          "title": "Cedar Expression"
+        }
+      },
+      "authType": {
+        "type": "string",
+        "default": "ClientId",
+        "title": "Authentication Type",
+        "description": "Select ClientId if ClientId enforcement is used. Select Other for different authentication types such as JWT. For Authentication Type Other, you must apply another Authentication policy. Note that the Authentication policy must be inserted before this one.",
+        "enum": [
+          "ClientId",
+          "Other"
+        ]
+      }
+    },
+    "required": [
+      "authType",
+      "rules"
+    ]
+  }
+}

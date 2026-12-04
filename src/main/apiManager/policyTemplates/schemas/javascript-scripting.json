@@ -1,0 +1,64 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "javascript-scripting",
+  "version": "1.0.0",
+  "name": "JavaScript Scripting",
+  "description": "Executes a user-supplied JavaScript ES module to inspect and modify HTTP requests and responses.\nThe module can export requestFilter and/or responseFilter functions to intercept traffic.\n",
+  "type": "policy",
+  "category": "Transformation",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "JavaScript Scripting"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "javascript-scripting-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "@context": {
+      "@vocab": "anypoint://vocabulary/policy.yaml#",
+      "security": "anypoint://vocabulary/policy.yaml#",
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "title": "JavaScript Scripting",
+    "type": "object",
+    "description": "Executes a user-supplied JavaScript ES module to inspect and modify HTTP requests and responses.\nThe module can export requestFilter and/or responseFilter functions to intercept traffic.\n",
+    "unevaluatedProperties": false,
+    "properties": {
+      "script": {
+        "title": "Script",
+        "type": "string",
+        "description": "The full source text of a JavaScript ES module. The module must export at least one of requestFilter or responseFilter.",
+        "@context": {
+          "@characteristics": [
+            "config:longText"
+          ]
+        }
+      }
+    },
+    "required": [
+      "script"
+    ],
+    "$id": "javascript-scripting",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

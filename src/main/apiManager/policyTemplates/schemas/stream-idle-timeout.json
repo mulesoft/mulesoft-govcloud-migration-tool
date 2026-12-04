@@ -1,0 +1,57 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "stream-idle-timeout",
+  "version": "1.0.1",
+  "name": "Stream Idle Timeout",
+  "description": "Allows to override stream idle timeout parameter.",
+  "type": "policy",
+  "category": "Quality of service",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Stream idle timeout"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "stream-idle-timeout-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "Stream Idle Timeout",
+    "type": "object",
+    "description": "Override global stream idle timeout configuration.",
+    "properties": {
+      "timeout": {
+        "title": "Idle Timeout",
+        "type": "integer",
+        "default": 60,
+        "description": "Close the idle connections after a specified period. Time specified in seconds"
+      }
+    },
+    "required": [
+      "timeout"
+    ],
+    "unevaluatedProperties": true,
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "idle-timeout",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

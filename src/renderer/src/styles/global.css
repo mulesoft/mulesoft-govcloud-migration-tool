@@ -1,0 +1,1194 @@
+/*
+ * Copyright (c) 2026, Salesforce, Inc.
+ * SPDX-License-Identifier: Apache-2.0
+ * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+:root {
+  --bg: #0f1720;
+  --panel: #16212c;
+  --panel-border: #263340;
+  --text: #e6edf3;
+  --muted: #8b98a5;
+  --accent: #3b82f6;
+  --ok: #2fbf71;
+  --warn: #e0a72f;
+  --error: #e5484d;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.app-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.app-header h1 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.app-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.screen h2 {
+  margin-top: 0;
+}
+
+.log-panel {
+  flex-shrink: 0;
+  border-top: 1px solid var(--panel-border);
+  background: var(--panel);
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.log-panel-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 24px;
+}
+
+.log-panel-toggle {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  padding: 0;
+}
+
+.log-panel-toggle:hover {
+  color: var(--text);
+}
+
+.log-panel-clear {
+  background: none;
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  padding: 2px 8px;
+  margin-left: auto;
+}
+
+.log-panel-clear:hover {
+  color: var(--text);
+}
+
+.log-panel-search {
+  background: none;
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11px;
+  padding: 2px 8px;
+  width: 220px;
+}
+
+.log-panel-match-count {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.log-panel-list {
+  max-height: 220px;
+  overflow-y: auto;
+  border-top: 1px solid var(--panel-border);
+  padding: 6px 24px;
+}
+
+.log-panel-empty {
+  color: var(--muted);
+}
+
+.log-entry {
+  display: flex;
+  gap: 8px;
+  padding: 2px 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.log-entry-time {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.log-entry-label {
+  flex-shrink: 0;
+  text-transform: uppercase;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  align-self: flex-start;
+}
+
+.log-entry-label-source {
+  background: rgba(59, 130, 246, 0.2);
+  color: var(--accent);
+}
+
+.log-entry-label-target {
+  background: rgba(47, 191, 113, 0.2);
+  color: var(--ok);
+}
+
+.log-entry-info .log-entry-message {
+  color: var(--text);
+}
+
+.log-entry-error .log-entry-message {
+  color: var(--error);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+
+.card h3 {
+  margin-top: 0;
+  font-size: 14px;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+input:not([type='checkbox']),
+select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+input[type='checkbox'] {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+button {
+  background: var(--panel-border);
+  color: var(--text);
+  border: none;
+  border-radius: 6px;
+  padding: 9px 16px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button.primary {
+  background: var(--accent);
+  color: white;
+}
+
+button.danger {
+  background: none;
+  border: 1px solid var(--error);
+  color: var(--error);
+  padding: 8px 15px;
+}
+
+button.link {
+  background: none;
+  padding: 0;
+  color: var(--text);
+  text-align: left;
+  font-size: 13px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+/* A lone forward button sits on the right, where Continue is elsewhere. */
+.actions-end {
+  justify-content: flex-end;
+}
+
+.status-ok {
+  color: var(--ok);
+  font-size: 13px;
+}
+
+.status-error {
+  color: var(--error);
+  font-size: 13px;
+}
+
+.inventory-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.inventory-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+/* Every heading and cell left-aligned, including counts. */
+.inventory-table th,
+.inventory-table td {
+  text-align: left;
+}
+.inventory-table th {
+  padding: 8px 10px;
+}
+
+/* Discover, Plan and Execute tables share column widths so they line up
+   from one section and stage to the next. Every column is at least 20
+   characters wide; spare width is shared out in proportion, and a table
+   wider than its card scrolls sideways (.table-scroll). */
+.fixed-cols { table-layout: fixed; }
+.fixed-cols td { overflow-wrap: anywhere; }
+.fixed-cols col { width: 20ch; }
+.fixed-cols .col-lead { width: 48px; }
+.fixed-cols .col-name { width: 28ch; }
+.fixed-cols .col-status { width: 20ch; }
+.fixed-cols .col-target { width: 24ch; }
+.fixed-cols .col-updated { width: 20ch; }
+.table-scroll { overflow-x: auto; }
+.fixed-cols .col-action,
+.fixed-cols .col-result { width: 110px; }
+
+.checkbox-col {
+  width: 32px;
+}
+
+.note {
+  font-size: 11px;
+  color: var(--warn);
+  margin-top: 2px;
+}
+
+.tree {
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.pill {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.pill-pending {
+  background: rgba(139, 152, 165, 0.15);
+  color: var(--muted);
+}
+
+.pill-queued {
+  background: rgba(139, 152, 165, 0.25);
+  color: var(--text);
+}
+
+.pill-running {
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--accent);
+}
+
+.pill-success {
+  background: rgba(47, 191, 113, 0.15);
+  color: var(--ok);
+}
+
+.pill-failed {
+  background: rgba(229, 72, 77, 0.15);
+  color: var(--error);
+}
+
+.pill-skipped {
+  background: #ececec;
+  color: #555;
+}
+
+.pill-differs {
+  background: rgba(224, 167, 47, 0.15);
+  color: var(--warn);
+}
+
+.pill-unsupported {
+  background: rgba(139, 152, 165, 0.15);
+  color: var(--muted);
+}
+
+/* Runtime Deployments */
+.org-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  vertical-align: middle;
+}
+.org-tag-source {
+  background: #e3effd;
+  color: #134a8e;
+}
+.org-tag-target {
+  background: #e4f4e8;
+  color: #17612b;
+}
+.deploy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.deploy-grid fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.deploy-grid label,
+.deploy-props {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.deploy-props textarea {
+  width: 100%;
+  font-family: monospace;
+}
+.deploy-actions {
+  margin-top: 12px;
+}
+
+/* Migration workspace shell (W-3) */
+.app-main-workspace {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.ws-header {
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--panel-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+.ws-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+.ws-org {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.arrow-inline {
+  color: var(--muted);
+}
+.ws-connections {
+  margin-left: auto;
+  padding: 5px 12px;
+}
+.ws-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ws-field select {
+  width: auto;
+  min-width: 200px;
+  margin-top: 0;
+  padding: 5px 8px;
+}
+.ws-field button {
+  padding: 5px 10px;
+}
+.ws-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.ws-banner {
+  margin: 0;
+}
+.ws-retry {
+  margin-left: 8px;
+  text-decoration: underline;
+}
+.status-warn {
+  color: var(--warn);
+}
+.ws-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--panel-border);
+}
+.ws-tab {
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--muted);
+  padding: 10px 14px;
+  font-size: 13px;
+  border-bottom: 2px solid transparent;
+}
+.ws-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.ws-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.plain-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.plain-fieldset:disabled {
+  opacity: 0.6;
+}
+.ws-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.ws-stage {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+.stage-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 170px;
+  flex-shrink: 0;
+  padding: 16px 10px;
+  border-right: 1px solid var(--panel-border);
+}
+.stage-rail-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: none;
+  text-align: left;
+  padding: 8px 10px;
+}
+.stage-rail-item.active {
+  background: var(--panel);
+  outline: 1px solid var(--panel-border);
+}
+.stage-rail-label {
+  display: inline-flex;
+  gap: 6px;
+  font-weight: 600;
+}
+.stage-rail-dot {
+  color: var(--accent);
+}
+.stage-rail-line {
+  font-size: 11px;
+  color: var(--muted);
+  padding-left: 18px;
+}
+.row-current td {
+  background: rgba(59, 130, 246, 0.08);
+}
+/* A table cell, not flex, so its border lines up with the row's other cells;
+   the buttons stay on one line, centred with the row's text. */
+.row-actions {
+  text-align: right;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.inventory-table td.row-actions {
+  text-align: right;
+}
+.row-actions button {
+  padding: 5px 10px;
+}
+.row-actions > * + * {
+  margin-left: 6px;
+}
+
+/* Wave + scope picker */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  /* Set while the guide panel is open, so a dialog never covers it. */
+  right: var(--help-width, 0px);
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 20px 24px;
+  width: min(820px, 92vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+.modal h2 {
+  margin-top: 0;
+  font-size: 16px;
+}
+.modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+/* Sign in again while Execute is paused */
+.modal.relogin {
+  width: min(520px, 92vw);
+}
+.scope-quick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 10px;
+  font-size: 12px;
+}
+.scope-quick button {
+  padding: 5px 10px;
+}
+.scope-tree {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+}
+.scope-bg {
+  padding: 4px 0;
+}
+.scope-bg-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.scope-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.scope-children {
+  font-size: 12px;
+  color: var(--accent);
+}
+.scope-envs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 4px 0 2px 24px;
+}
+.scope-env {
+  font-size: 12px;
+}
+.env-type {
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 0 6px;
+}
+.env-type.env-prod {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+/* Asset table + details drawer (MIGRATION_WORKSPACE_PLAN.md §4, W-4) */
+.asset-sync {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.asset-section {
+  margin-bottom: 12px;
+}
+.asset-section > summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.asset-section:not([open]) > summary {
+  margin-bottom: 0;
+}
+.asset-section-counts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-weight: normal;
+}
+.asset-filters {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.asset-filters input[type='search'] {
+  flex: 1 1 240px;
+  margin-top: 0;
+}
+.asset-filters select {
+  width: auto;
+  margin-top: 0;
+}
+.asset-status-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.chip {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  color: var(--muted);
+}
+.chip.active {
+  background: rgba(59, 130, 246, 0.15);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.chip-selected {
+  margin-left: auto;
+}
+.th-sort {
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+.asset-row {
+  cursor: pointer;
+}
+.asset-row:hover {
+  background: rgba(59, 130, 246, 0.06);
+}
+.asset-loading {
+  opacity: 0.6;
+}
+.log-row-error td {
+  color: var(--error);
+}
+.stage-chips {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.stage-summary {
+  margin-bottom: 10px;
+}
+.log-message {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.asset-filters input:not([type='search']) {
+  width: auto;
+  margin-top: 0;
+}
+.mono-cell {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+.asset-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.asset-footer select {
+  width: auto;
+  margin-top: 0;
+}
+.asset-footer button {
+  padding: 5px 10px;
+}
+.with-drawer {
+  margin-right: 460px;
+}
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 440px;
+  overflow-y: auto;
+  padding: 16px 18px;
+  background: var(--panel);
+  border-left: 1px solid var(--panel-border);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
+  z-index: 40;
+}
+.drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.drawer-head h3 {
+  margin: 0 0 4px;
+  word-break: break-word;
+}
+.drawer-head button {
+  padding: 4px 10px;
+}
+.drawer h4 {
+  margin: 16px 0 6px;
+}
+.drawer-ids {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 8px 0;
+}
+.drawer-ids dt {
+  color: var(--muted);
+}
+.drawer-ids dd {
+  margin: 0;
+}
+.drawer-pair {
+  display: contents;
+}
+.drawer-diff .diff-row td:nth-child(3) {
+  color: var(--warn);
+}
+.drawer-diff td {
+  overflow-wrap: anywhere;
+}
+.drawer-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.drawer-section-head label {
+  font-size: 0.85em;
+}
+.drawer-ack textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 6px 0;
+  resize: vertical;
+}
+/* The business group create request in the Plan drawer. */
+.bg-create-table input[type='number'] {
+  width: 90px;
+  margin-top: 0;
+}
+.bg-create-table .row-warn td {
+  background: rgba(183, 121, 31, 0.08);
+}
+/* A run step's result sections in its drawer: done, to do by hand, for information. */
+.step-section {
+  border-left: 3px solid var(--panel-border);
+  padding: 2px 10px;
+  margin: 10px 0;
+}
+.step-section h4 {
+  margin: 4px 0;
+}
+.step-section ul {
+  margin: 4px 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.step-section-done {
+  border-left-color: var(--ok);
+}
+.step-section-manual {
+  border-left-color: var(--warn);
+}
+.step-section-kind {
+  font-size: 0.8em;
+  font-weight: normal;
+}
+/* The object's follow-ups in the Discover drawer (F12). */
+.drawer-follow-ups {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+}
+.drawer-follow-ups li {
+  border-left: 3px solid #b7791f;
+  padding: 4px 8px;
+  margin-bottom: 8px;
+}
+.drawer-follow-ups button {
+  margin-top: 4px;
+}
+
+/* A run step's follow-up, called out inside its Details cell (Execute and Report). */
+.follow-up-box {
+  border: 1px solid #b7791f;
+  border-left-width: 4px;
+  background: rgba(183, 121, 31, 0.12);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.follow-up-box-title {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.75em;
+  letter-spacing: 0.04em;
+  color: #e0a23a;
+  margin-bottom: 4px;
+}
+
+/* In-app user guide: the ? button and its popup (IN_APP_HELP_PLAN.md) */
+.screen-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 0.83em;
+}
+.screen-title h2 {
+  margin: 0;
+}
+.help-button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: none;
+  color: var(--accent);
+  font-size: 15px;
+  line-height: 24px;
+  text-align: center;
+}
+.help-button:hover {
+  background: var(--accent);
+  color: white;
+}
+/* A field's ⓘ: opens the guide at that field's section. */
+.help-info {
+  background: none;
+  border: none;
+  padding: 0 2px;
+  margin-left: 4px;
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1;
+  vertical-align: baseline;
+}
+.help-info:hover {
+  color: var(--text);
+}
+.help-button.active {
+  background: var(--accent);
+  color: white;
+}
+/* The page and the docked guide side by side; both stay usable. */
+.app-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.app-body .app-main {
+  min-width: 0;
+}
+.help-panel {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+  border-left: 1px solid var(--panel-border);
+  padding: 14px 16px 0 20px;
+}
+.help-resize {
+  position: absolute;
+  left: -3px;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: col-resize;
+}
+.help-resize:hover,
+.help-resizing .help-resize {
+  background: var(--accent);
+  opacity: 0.4;
+}
+.help-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+.help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.help-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.help-close {
+  background: none;
+  padding: 4px 8px;
+}
+.help-toc {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--panel-border);
+}
+.help-toc select {
+  width: 100%;
+}
+.help-toc-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.help-chip {
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-size: 12px;
+  background: var(--bg);
+  border: 1px solid var(--panel-border);
+  color: var(--muted);
+}
+.help-chip.active {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.help-more {
+  font-size: 12px;
+}
+.help-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 8px 12px 0;
+  line-height: 1.5;
+}
+.help-body section {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--panel-border);
+  margin-bottom: 12px;
+}
+.help-body h3 {
+  margin: 4px 0 8px;
+}
+.help-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.help-table th,
+.help-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 6px 8px;
+  border: 1px solid var(--panel-border);
+}
+.help-table th {
+  background: var(--bg);
+}
+/* Guide Markdown (GuideMarkdown.tsx) */
+.help-md p,
+.help-md ul,
+.help-md ol {
+  margin: 0 0 10px;
+}
+.help-md ul,
+.help-md ol {
+  padding-left: 22px;
+}
+.help-md li {
+  margin-bottom: 4px;
+}
+.help-md h4 {
+  margin: 16px 0 6px;
+  font-size: 14px;
+}
+.help-md h5 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+.help-md a {
+  color: var(--accent);
+}
+.help-md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  background: var(--bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 0 4px;
+  word-break: break-all;
+}
+.help-md pre {
+  background: var(--bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  overflow: auto;
+}
+.help-md pre code {
+  border: none;
+  padding: 0;
+}
+.help-table-wrap {
+  overflow-x: auto;
+  margin: 8px 0 12px;
+}
+.help-table-wrap .help-table {
+  margin: 0;
+}
+.help-md blockquote {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--panel-border);
+  color: var(--muted);
+}
+.help-md blockquote > :last-child {
+  margin-bottom: 0;
+}
+/* > [!NOTE] … callouts, as on GitHub */
+.help-md .help-callout {
+  --callout: var(--accent);
+  border: 1px solid var(--callout);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--callout) 10%, transparent);
+  color: var(--text);
+}
+.help-md .help-callout-tip {
+  --callout: var(--ok);
+}
+.help-md .help-callout-important,
+.help-md .help-callout-warning {
+  --callout: var(--warn);
+}
+.help-md .help-callout-caution {
+  --callout: var(--error);
+}
+.help-callout-title {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--callout);
+  margin-bottom: 4px;
+}

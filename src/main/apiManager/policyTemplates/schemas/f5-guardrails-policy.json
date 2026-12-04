@@ -1,0 +1,185 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "f5-guardrails-policy",
+  "version": "1.0.0",
+  "name": "F5 Guardrails Policy",
+  "description": "Evaluates LLM prompts and responses against F5 AI Guardrails (CalypsoAI): blocks, flags, or redacts flagged content via the /backend/v1/scans API.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "f5-guardrails-policy-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "F5 Guardrails Policy",
+    "type": "object",
+    "$id": "f5-guardrails-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Evaluates LLM prompts and responses against F5 AI Guardrails (CalypsoAI): blocks, flags, or redacts flagged content via the /backend/v1/scans API.",
+    "properties": {
+      "f5Endpoint": {
+        "type": "string",
+        "title": "F5 AI Guardrails Endpoint",
+        "description": "F5 AI Guardrails base URL. The policy appends /backend/v1/scans at call time. Example: https://us1.calypsoai.app"
+      },
+      "f5ApiToken": {
+        "type": "string",
+        "title": "F5 API Token",
+        "description": "F5 AI Guardrails API token.",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "f5Project": {
+        "type": "string",
+        "title": "F5 Project",
+        "description": "F5 project ID or friendly ID. When set, it is sent as the project field so the scan uses that project's scanner configuration. When omitted, the token's globally available scanners are used."
+      },
+      "moderateRequest": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Request",
+        "description": "When true, scan the request prompt against F5 AI Guardrails (scanDirection=request) before forwarding to the upstream LLM."
+      },
+      "moderateResponse": {
+        "type": "boolean",
+        "default": false,
+        "title": "Moderate Response",
+        "description": "When true, scan the LLM response (scanDirection=response) before returning it to the client. Streaming (SSE / text/event-stream) responses are also scanned; the policy buffers the full response body before forwarding it to F5, which breaks the streaming contract for the client (the response is held until the scan completes). Off by default."
+      },
+      "advancedConfiguration": {
+        "properties": {
+          "applyRedaction": {
+            "type": "boolean",
+            "default": true,
+            "title": "Apply Redaction",
+            "description": "When true, a redacted outcome rewrites the request/response body with the F5-supplied masked text and lets traffic continue. When false, a redacted outcome is rejected with HTTP 403 like a blocked outcome."
+          },
+          "flagOnly": {
+            "type": "boolean",
+            "default": false,
+            "title": "Flag Only (Audit Mode)",
+            "description": "When true, the scan request carries flagOnly=true so blockable scanners return flagged instead of blocked; the policy never rejects for a scanner hit (a policy violation is still recorded). Use to observe what F5 would block without enforcing."
+          },
+          "disabledScanners": {
+            "type": "array",
+            "title": "Disabled Scanners",
+            "description": "Scanner IDs to disable, sent as the disabled array. Applies to both phases unless overridden per phase by requestScanners / responseScanners. Overrides the project/token defaults for the named scanners.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "forceEnabledScanners": {
+            "type": "array",
+            "title": "Force-Enabled Scanners",
+            "description": "Scanner IDs to force-enable, sent as the forceEnabled array, even if disabled in the project. Applies to both phases unless overridden per phase by requestScanners / responseScanners.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requestScanners": {
+            "properties": {
+              "disabledScanners": {
+                "type": "array",
+                "title": "Request Disabled Scanners",
+                "description": "Scanner IDs to disable for the request phase, replacing the global disabledScanners for request scans.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "forceEnabledScanners": {
+                "type": "array",
+                "title": "Request Force-Enabled Scanners",
+                "description": "Scanner IDs to force-enable for the request phase, replacing the global forceEnabledScanners for request scans.",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [],
+            "type": "object",
+            "title": "Request-Phase Scanner Overrides",
+            "description": "Optional per-phase scanner selection for the request (prompt) scan. When either array is set it replaces the corresponding global list (disabledScanners / forceEnabledScanners) for the request phase only; an unset array falls back to the global list."
+          },
+          "responseScanners": {
+            "properties": {
+              "disabledScanners": {
+                "type": "array",
+                "title": "Response Disabled Scanners",
+                "description": "Scanner IDs to disable for the response phase, replacing the global disabledScanners for response scans.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "forceEnabledScanners": {
+                "type": "array",
+                "title": "Response Force-Enabled Scanners",
+                "description": "Scanner IDs to force-enable for the response phase, replacing the global forceEnabledScanners for response scans.",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [],
+            "type": "object",
+            "title": "Response-Phase Scanner Overrides",
+            "description": "Optional per-phase scanner selection for the response (completion) scan. When either array is set it replaces the corresponding global list (disabledScanners / forceEnabledScanners) for the response phase only; an unset array falls back to the global list."
+          },
+          "verbose": {
+            "type": "boolean",
+            "default": false,
+            "title": "Verbose",
+            "description": "When true, request fuller scannerResults detail from F5, used to enrich the reason header and debug logs."
+          },
+          "apiTimeoutMs": {
+            "type": "integer",
+            "default": 5000,
+            "title": "API Timeout (ms)",
+            "description": "Per-request timeout for each F5 AI Guardrails scan call in milliseconds.",
+            "minimum": 1000,
+            "maximum": 30000
+          },
+          "failOpen": {
+            "type": "boolean",
+            "default": false,
+            "title": "Fail Open",
+            "description": "When true, allow traffic to proceed unscanned if any F5 scan call fails or times out. When false (default), reject with HTTP 503."
+          }
+        },
+        "required": [],
+        "type": "object",
+        "title": "Advanced Configuration",
+        "description": "Optional tuning."
+      }
+    },
+    "required": [
+      "f5Endpoint",
+      "f5ApiToken"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

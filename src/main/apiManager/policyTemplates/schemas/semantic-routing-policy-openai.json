@@ -1,0 +1,220 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "semantic-routing-policy-openai",
+  "version": "1.0.3",
+  "name": "Semantic Routing Policy for OpenAI embedding provider",
+  "description": "Policy will route the request to the LLM provider as per the prompt and examples similarity, with optional per-route header match conditions for additional request-level filtering",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "semantic-routing-policy-openai-flex",
+      "version": "1.0.5",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.3"
+    }
+  ],
+  "configuration": {
+    "title": "Semantic Routing Policy for OpenAI embedding provider",
+    "type": "object",
+    "$id": "semantic-routing-policy-openai",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Policy will route the request to the LLM provider as per the prompt and examples similarity, with optional per-route header match conditions for additional request-level filtering",
+    "properties": {
+      "openaiProvider": {
+        "type": "string",
+        "default": "openai",
+        "title": "OpenAI Provider Type",
+        "description": "Specify whether using OpenAI or Azure OpenAI",
+        "enum": [
+          "openai",
+          "azureopenai"
+        ]
+      },
+      "openaiUrl": {
+        "type": "string",
+        "title": "OpenAI Embedding API URL",
+        "description": "URL of the OpenAI embedding API endpoint."
+      },
+      "openaiApiKey": {
+        "type": "string",
+        "title": "OpenAI API Key",
+        "description": "API key for authenticating with the OpenAI embedding provider",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "openaiEmbeddingModel": {
+        "type": "string",
+        "title": "OpenAI Embedding Model",
+        "description": "Name of the OpenAI embedding model (e.g., text-embedding-ada-002, text-embedding-3-small)"
+      },
+      "threshold": {
+        "type": "number",
+        "title": "Routing Threshold",
+        "description": "Minimum semantic similarity score required to match a route. Routes with scores below this threshold will not be selected.",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "timeout": {
+        "type": "integer",
+        "default": 10000,
+        "title": "Request Timeout",
+        "description": "Timeout for embedding service requests in milliseconds"
+      },
+      "routes": {
+        "type": "array",
+        "title": "Routing Routes",
+        "description": "Routes that match prompts to LLM providers based on semantic topic similarity.",
+        "minItems": 1,
+        "items": {
+          "properties": {
+            "provider": {
+              "type": "string",
+              "title": "Provider",
+              "description": "Name of the LLM provider for this route (e.g., \"openai\", \"gemini\", \"anthropic\")."
+            },
+            "model": {
+              "type": "string",
+              "title": "Model",
+              "description": "Name of the LLM model for this route (e.g., \"gpt-4\", \"gemini-pro\", \"claude-3\")."
+            },
+            "topics": {
+              "type": "array",
+              "title": "Topics",
+              "description": "Semantic topics associated with this route.",
+              "minItems": 1,
+              "items": {
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "title": "Topic Name",
+                    "description": "Name of the semantic topic (e.g., \"Code\", \"Sales\", \"Support\")"
+                  },
+                  "embeddings": {
+                    "type": "string",
+                    "title": "Pre-computed Embeddings",
+                    "description": "Pre-computed embedding vectors for this topic's example utterances as JSON string."
+                  }
+                },
+                "required": [
+                  "name",
+                  "embeddings"
+                ],
+                "type": "object"
+              }
+            },
+            "headers": {
+              "type": "array",
+              "default": [],
+              "title": "Required Request Headers",
+              "description": "Optional list of request headers (key/value) that must all be present on the incoming request for this route to be considered. Empty or omitted means no header constraints.",
+              "items": {
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "title": "Header Name",
+                    "description": "Header name to match (case-insensitive)."
+                  },
+                  "value": {
+                    "type": "string",
+                    "title": "Header Value",
+                    "description": "Exact header value the request must have for this route to be considered (case-sensitive)."
+                  }
+                },
+                "required": [
+                  "key",
+                  "value"
+                ],
+                "type": "object",
+                "title": "Header Match"
+              }
+            },
+            "isFallback": {
+              "type": "boolean",
+              "default": false,
+              "title": "Is Fallback Route",
+              "description": "Optional. Marks this route as the fallback for the configuration."
+            },
+            "inputTokensCostPer1M": {
+              "type": "number",
+              "title": "Input Tokens Cost per 1M",
+              "description": "Cost per 1,000,000 input tokens for this route's provider/model."
+            },
+            "outputTokensCostPer1M": {
+              "type": "number",
+              "title": "Output Tokens Cost per 1M",
+              "description": "Cost per 1,000,000 output tokens for this route's provider/model."
+            }
+          },
+          "required": [
+            "provider",
+            "model",
+            "topics"
+          ],
+          "type": "object"
+        }
+      },
+      "fallbackRoute": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "description": "Name of the LLM provider for the fallback route (e.g., \"openai\", \"gemini\")."
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "Name of the LLM model for the fallback route (e.g., \"gpt-3.5-turbo\", \"gemini-pro\")."
+          },
+          "inputTokensCostPer1M": {
+            "type": "number",
+            "title": "Input Tokens Cost per 1M",
+            "description": "Cost per 1,000,000 input tokens for the fallback route."
+          },
+          "outputTokensCostPer1M": {
+            "type": "number",
+            "title": "Output Tokens Cost per 1M",
+            "description": "Cost per 1,000,000 output tokens for the fallback route."
+          }
+        },
+        "required": [
+          "provider",
+          "model"
+        ],
+        "type": "object",
+        "title": "Fallback Route",
+        "description": "Route used when no configured route matches (all topic scores are below threshold). The policy sets the routing header to the fallback provider name."
+      }
+    },
+    "required": [
+      "openaiUrl",
+      "openaiApiKey",
+      "openaiEmbeddingModel",
+      "threshold",
+      "routes",
+      "fallbackRoute"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

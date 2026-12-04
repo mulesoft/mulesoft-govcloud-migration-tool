@@ -1,0 +1,61 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "spec-validation",
+  "version": "1.0.1",
+  "name": "Schema Validation",
+  "description": "Validates the incoming traffic against a specified OAS3 schema.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Schema Validation"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "spec-validation-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "Schema Validation",
+    "type": "object",
+    "description": "Validates the incoming traffic against a specified OAS3 schema.",
+    "unevaluatedProperties": false,
+    "properties": {
+      "blockOperation": {
+        "title": "Block request",
+        "type": "boolean",
+        "description": "Whether it blocks or logs a warning when the incoming request does not conform to the API Specification.",
+        "default": true
+      },
+      "strictParamsValidation": {
+        "title": "Strict query parameters validation",
+        "type": "boolean",
+        "description": "Restricts API calls with unwanted Query Parameters which are not defined in the API Specification.",
+        "default": false
+      }
+    },
+    "required": [
+      "blockOperation"
+    ],
+    "$id": "spec-validation",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

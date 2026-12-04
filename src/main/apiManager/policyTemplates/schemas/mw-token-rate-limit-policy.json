@@ -1,0 +1,112 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "mw-token-rate-limit-policy",
+  "version": "1.0.0",
+  "name": "Model Wallet Token Rate Limit",
+  "description": "Enforces per-Model-Wallet token rate limits selected by the Find Model Wallet policy. Meters tokens only; buckets counters on the Model Wallet id so overlapping keys never collide.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "mw-token-rate-limit-policy-flex",
+      "version": "1.0.2",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "Model Wallet Token Rate Limit",
+    "type": "object",
+    "$id": "mw-token-rate-limit-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Enforces a matched Model Wallet's per-provider and total token rate limits against shared Flex Shared Storage counters (check-then-charge) and returns 429 when exhausted.",
+    "properties": {
+      "bucketKeyPrefix": {
+        "type": "string",
+        "default": "aiml-rl:v3:ck-ledger",
+        "title": "Bucket Key Prefix",
+        "description": "Prefix for the rate-limit counter bucket key. The full key is\n\"{bucketKeyPrefix}:{provider}:{ckId}:{principal}:{window}\". Embedding the\nModel Wallet id keeps overlapping keys' counters isolated.\n"
+      },
+      "idHeader": {
+        "type": "string",
+        "default": "x-ck-id",
+        "title": "Model Wallet Id Header",
+        "description": "Inbound header carrying the matched Model Wallet id from find-client-key-policy."
+      },
+      "principalHeader": {
+        "type": "string",
+        "default": "x-principal-id",
+        "title": "Principal Header",
+        "description": "Inbound header carrying the matched principal from find-client-key-policy."
+      },
+      "actionsHeader": {
+        "type": "string",
+        "default": "x-ck-actions",
+        "title": "Actions Header",
+        "description": "Inbound header carrying the matched key's token rate limits (x-ck-actions) from find-client-key-policy."
+      },
+      "failOpen": {
+        "type": "boolean",
+        "default": true,
+        "title": "Fail Open",
+        "description": "Failure posture when the rate-limit counter store cannot be read for a\nrequest. When true (default), the policy fails open and forwards the\nrequest unmetered, favouring availability. When false, it fails closed\nand rejects the request with HTTP 503, favouring strict enforcement.\nGoverns the request-time check only; response-time accounting failures\nare always best-effort because the upstream has already responded.\n"
+      },
+      "tokenRateLimits": {
+        "type": "array",
+        "title": "Token Rate Limits",
+        "description": "Fallback / statically-configured token rate limits for the matched key.\nNormally the effective limits arrive at runtime via the actions header\nemitted by find-client-key-policy; this list documents the enforced\nshape and can seed defaults. Tokens are the only resource.\n",
+        "items": {
+          "properties": {
+            "provider": {
+              "type": "string",
+              "title": "Provider",
+              "description": "Provider slug this limit applies to (e.g. \"openai\"). Absent means the limit spans all providers (total)."
+            },
+            "limit": {
+              "type": "integer",
+              "title": "Token Limit",
+              "description": "Maximum tokens allowed in the time window.",
+              "minimum": 1
+            },
+            "timeWindow": {
+              "type": "string",
+              "default": "day",
+              "title": "Time Window",
+              "description": "Rolling window the limit applies over.",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ]
+            }
+          },
+          "required": [
+            "limit",
+            "timeWindow"
+          ],
+          "type": "object",
+          "title": "Token Rate Limit"
+        }
+      }
+    },
+    "required": [
+      "bucketKeyPrefix"
+    ]
+  }
+}

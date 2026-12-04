@@ -1,0 +1,105 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "xml-threat-protection",
+  "version": "1.2.2",
+  "name": "XML Threat Protection",
+  "description": "Protects against malicious XML in API requests.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    "8",
+    "11",
+    "17",
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "XML threat protected"
+  ],
+  "violationCategory": "content",
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "xml-threat-protection-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.2.0"
+    },
+    {
+      "assetId": "xml-threat-protection-mule",
+      "version": "1.2.0",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.2.0"
+    }
+  ],
+  "configuration": {
+    "title": "XML Threat Protection",
+    "type": "object",
+    "description": "Protects against malicious XML in API requests.",
+    "properties": {
+      "maxNodeDepth": {
+        "title": "Maximum Node Depth",
+        "type": "integer",
+        "description": "Specifies the maximum node depth allowed in the XML.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      },
+      "maxAttributeCountPerElement": {
+        "title": "Maximum Attribute Count Per Element",
+        "type": "integer",
+        "description": "Specifies the maximum number of attributes allowed for any element. Note that attributes used for defining namespaces are not counted.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      },
+      "maxChildCount": {
+        "title": "Maximum Child Count",
+        "type": "integer",
+        "description": "Specifies a limit on the maximum number of children allowed for any element in the XML document.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      },
+      "maxTextLength": {
+        "title": "Maximum Text Length",
+        "type": "integer",
+        "description": "Specifies a limit on the maximum length, in characters, of any text nodes present in the XML document.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      },
+      "maxAttributeLength": {
+        "title": "Maximum Attribute Length",
+        "type": "integer",
+        "description": "Specifies a limit on the maximum length, in characters, of any attributes for any element in the XML document.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      },
+      "maxCommentLength": {
+        "title": "Maximum Comment Length",
+        "type": "integer",
+        "description": "Specifies a limit on the maximum number of comment characters in the XML document.",
+        "default": -1,
+        "maximum": 2147483647,
+        "minimum": -1
+      }
+    },
+    "required": [],
+    "unevaluatedProperties": true,
+    "$id": "xml-threat-protection",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

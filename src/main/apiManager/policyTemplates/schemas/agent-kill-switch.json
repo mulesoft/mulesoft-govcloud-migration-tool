@@ -1,0 +1,58 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "agent-kill-switch",
+  "version": "1.0.1",
+  "name": "Agent Kill Switch",
+  "description": "Blocks agents an admin has shut down, so their requests stop immediately.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "agent-kill-switch-flex",
+      "version": "1.0.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "Agent Kill Switch",
+    "type": "object",
+    "$id": "agent-kill-switch",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Blocks agents an admin has shut down, so their requests stop immediately.",
+    "properties": {
+      "agentIdField": {
+        "type": "string",
+        "default": "claims.act.sub",
+        "title": "Agent Identity Selector",
+        "description": "CEL expression that identifies the calling agent from its JWT claims; use the same selector as the Rogue Agent Detection policy. The selector is evaluated once per request. For example, claims.act.sub reads the OBO actor claim. The result is the value matched against Killed Agent IDs, which is why it must match the Rogue Agent Detection selector so the flagged agent is the one that's blocked. If the selector isn't valid, the policy fails at startup instead of silently not matching.",
+        "minLength": 1
+      },
+      "agentIds": {
+        "type": "string",
+        "default": "",
+        "title": "Killed Agent IDs",
+        "description": "Comma-separated list of agent identifiers to block, in the same format the Agent Identity Selector resolves. Matching is an exact, character-for-character comparison against the value the Agent Identity Selector resolves. Entries are trimmed, and empty entries are dropped. Leaving the field empty blocks no agents and is the normal steady state."
+      }
+    },
+    "required": [
+      "agentIdField"
+    ]
+  }
+}

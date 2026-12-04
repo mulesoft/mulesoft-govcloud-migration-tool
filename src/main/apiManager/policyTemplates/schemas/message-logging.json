@@ -1,0 +1,226 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "message-logging",
+  "version": "2.1.0",
+  "name": "Message Logging",
+  "description": "Logs custom messages between policies and flow.\nWarning: If the payload is used as part of the logging message or conditional expression while using non repeatable streams, the payload will be consumed by the policy.\n",
+  "type": "policy",
+  "category": "Troubleshooting",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Message Logging"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "message-logging-flex",
+      "version": "1.3.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "2.1.0"
+    },
+    {
+      "assetId": "message-logging-mule",
+      "version": "2.1.1",
+      "technology": "mule4",
+      "forDefinitionVersion": "2.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "Message Logging",
+    "description": "Logs custom messages between policies and flow. Warning: If the payload is used as part of the logging message or conditional expression while using non repeatable streams, the payload will be consumed by the policy.",
+    "type": "object",
+    "properties": {
+      "loggingConfiguration": {
+        "title": "Logging Configuration",
+        "type": "array",
+        "items": {
+          "unevaluatedProperties": false,
+          "properties": {
+            "itemName": {
+              "type": "string",
+              "title": "Configuration Name"
+            },
+            "itemData": {
+              "title": "Configuration Data",
+              "unevaluatedProperties": false,
+              "properties": {
+                "message": {
+                  "title": "Message",
+                  "type": "string",
+                  "format": "dataweaveExpression",
+                  "description": "DataWeave Expression for extracting information from the message to log.\ne.g. #[attributes.headers['id']]\n"
+                },
+                "conditional": {
+                  "title": "Conditional",
+                  "type": "string",
+                  "format": "dataweaveExpression",
+                  "description": "DataWeave Expression to filter which messages to log.\ne.g. #[attributes.headers['id']==1]\n",
+                  "default": "#[true]"
+                },
+                "category": {
+                  "title": "Category",
+                  "type": "string",
+                  "description": "Prefix in the log sentence."
+                },
+                "level": {
+                  "title": "Level",
+                  "type": "string",
+                  "description": "INFO, WARN, ERROR or DEBUG\n",
+                  "default": "INFO"
+                },
+                "firstSection": {
+                  "title": "Before Calling API",
+                  "type": "boolean",
+                  "default": true
+                },
+                "secondSection": {
+                  "title": "After Calling API",
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "type": "object",
+              "required": [
+                "message",
+                "level",
+                "firstSection",
+                "secondSection"
+              ]
+            }
+          },
+          "required": [
+            "itemName",
+            "itemData"
+          ],
+          "type": "object"
+        },
+        "default": [
+          {
+            "itemName": "Default configuration",
+            "itemData": {
+              "level": "INFO",
+              "firstSection": true
+            }
+          }
+        ],
+        "uniqueItemProperties": [
+          "itemName"
+        ]
+      },
+      "enableDataMasking": {
+        "title": "Enable data masking",
+        "description": "Detect and mask configured PII before writing log messages.",
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "enableDataMasking": {
+              "const": true
+            }
+          },
+          "required": [
+            "enableDataMasking"
+          ]
+        },
+        "then": {
+          "required": [
+            "dataMasking"
+          ],
+          "properties": {
+            "dataMasking": {
+              "title": "Data Masking",
+              "description": "Choose built-in PII types or add custom patterns. Request and response bodies are forwarded unchanged.",
+              "type": "object",
+              "unevaluatedProperties": false,
+              "required": [],
+              "properties": {
+                "entities": {
+                  "title": "PII Detection",
+                  "description": "Select built-in PII types to mask. Can be left empty if custom patterns are configured.",
+                  "type": "array",
+                  "default": [],
+                  "minItems": 0,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "oneOf": [
+                      {
+                        "title": "Email",
+                        "const": "Email"
+                      },
+                      {
+                        "title": "US SSN",
+                        "const": "US SSN"
+                      },
+                      {
+                        "title": "Credit Card",
+                        "const": "Credit Card"
+                      },
+                      {
+                        "title": "Phone Number",
+                        "const": "Phone Number"
+                      }
+                    ]
+                  }
+                },
+                "customPatterns": {
+                  "title": "Custom Patterns",
+                  "description": "Add a pattern only when built-in PII detection does not cover the value you need to mask. Can be left empty if PII types are selected.",
+                  "type": "array",
+                  "default": [],
+                  "minItems": 0,
+                  "uniqueItemProperties": [
+                    "name"
+                  ],
+                  "items": {
+                    "type": "object",
+                    "unevaluatedProperties": false,
+                    "properties": {
+                      "name": {
+                        "title": "Pattern Name",
+                        "type": "string"
+                      },
+                      "pattern": {
+                        "title": "Regex",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "pattern"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "required": [],
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "message-logging",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

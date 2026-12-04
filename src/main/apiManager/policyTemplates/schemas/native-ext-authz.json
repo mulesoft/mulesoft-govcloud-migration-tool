@@ -1,0 +1,290 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "native-ext-authz",
+  "version": "1.2.1",
+  "name": "External Authorization",
+  "description": "Authenticates incoming HTTPS requests with an external gRPC or HTTP authorization service.\n\nThis policy requires updates to the RAML definition in order to function.\n",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "External Authorization"
+  ],
+  "violationCategory": "authentication",
+  "encryptionSupported": true,
+  "splitAssetModel": true,
+  "interfaceTransformation": [
+    {
+      "language": "ramlSnippet",
+      "transformation": "All calls to the API will call the auth server to request authorization. To enforce this in the API definition a trait can be defined in RAML as shown below.\n```\ntraits:\n  - ext_auth:\n    headers:\n      authorization:\n        description: Bearer <TOKEN>\n        type: string\n    responses:\n      403:\n        description: Forbidden.\n\n```\nThis trait must then be applied to the resource or methods using the `is` RAML attribute.\n```\n/products:\n  get:\n    is: [ext_auth]\n    description: Gets a list of all the inventory products.\n```\nPlease read [Applying Resource Types and Traits](https://github.com/raml-org/raml-spec/blob/master/versions/raml-08/raml-08.md#resource-types-and-traits) section on RAML documention for more information.\n"
+    },
+    {
+      "language": "ramlV1Snippet",
+      "transformation": "All calls to the API will call the auth server to request authorizacion. To enforce this in the API definition a trait can be defined in RAML as shown below.\n```\ntraits:\n  ext_auth:\n    headers:\n      authorization:\n        description: Bearer <TOKEN>\n        type: string\n    responses:\n      403:\n        description: Forbidden.\n```\nThis trait must then be applied to the resource or methods using the `is` RAML attribute.\n```\n/products:\n  get:\n    is: [ext_auth]\n    description: Gets a list of all the inventory products.\n```\nPlease read [Applying Resource Types and Traits](https://github.com/raml-org/raml-spec/blob/master/versions/raml-10/raml-10.md#applying-resource-types-and-traits) section on RAML documention for more information.\n"
+    },
+    {
+      "language": "oasV2Snippet",
+      "transformation": "All calls to the API will call the auth server to request authorizacion. To enforce this in the API definition a trait can be defined in OAS as shown below.\n```\n\"parameters\": {\n  \"authorization\": {\n    \"description\": \"Bearer <TOKEN>\",\n    \"type\": \"string\",\n    \"in\": \"header\",\n    \"name\": \"authorization\",\n    \"required\": true\n  }\n},\n\"responses\": {\n  \"trait:ext_auth:403\": {\n    \"description\": \"Forbidden.\"\n  }\n}\n```\nRelative reference must then be applied to the paths that require the External Authz.\n```\n\"paths\": {\n  \"/products\": {\n    \"get\": {\n      \"description\": \"Gets a list of all the inventory products.\",\n      \"operationId\": \"GET_products\",\n      \"parameters\": [\n        {\n          \"$ref\": \"#/parameters/authorization\"\n        }\n      ],\n      \"responses\": {\n        \"default\": {\n          \"description\": \"\"\n        },\n        \"403\": {\n          \"$ref\": \"#/responses/trait:ext_auth:403\"\n        }\n      }\n    }\n  }\n}\n```\nPlease read [](https://swagger.io/specification/v2/) Open Api Specification for more information.\n"
+    },
+    {
+      "language": "oasV3Snippet",
+      "transformation": "All calls to the API will call the auth server to request authorizacion. To enforce this in the API definition a trait can be defined in the components object in OAS as shown below.\n```\n\"components\": {\n  \"parameters\": {\n    \"authorization\": {\n      \"description\": \"Bearer <TOKEN>\",\n      \"schema\": {\n        \"type\": \"string\"\n      },\n      \"in\": \"header\",\n      \"name\": \"authorization\",\n      \"required\": true\n    }\n  },\n  \"responses\": {\n    \"trait_ext_auth_403\": {\n      \"description\": \"The client id validation failed.\"\n    }\n  }\n}\n```\nRelative reference must then be applied to the paths that require the External Authz.\n```\n\"paths\": {\n  \"/products\": {\n    \"get\": {\n      \"description\": \"Gets a list of all the inventory products.\",\n      \"operationId\": \"GET_products\",\n      \"parameters\": [\n        {\n          \"$ref\": \"#/components/parameters/authorization\"\n        }\n      ],\n      \"responses\": {\n        \"default\": {\n          \"description\": \"\"\n        },\n        \"403\": {\n          \"$ref\": \"#/components/responses/trait_ext_auth_403\"\n        }\n      }\n    }\n  }\n}\n```\nPlease read [Open Api Specification](https://swagger.io/docs/specification/about/) for more information.\n"
+    }
+  ],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "native-ext-authz-flex",
+      "version": "1.2.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.2.0"
+    }
+  ],
+  "configuration": {
+    "title": "External Authorization",
+    "type": "object",
+    "description": "Authenticates incoming HTTPS requests with an external gRPC or HTTP authorization service.",
+    "properties": {
+      "uri": {
+        "title": "External authorization service URI",
+        "type": "string",
+        "description": "For gRPC type servers, define the URI as \"h2://<ext.authz.com>:<port>\"."
+      },
+      "serverType": {
+        "title": "External authorization server type",
+        "type": "string",
+        "description": "Type of external server",
+        "default": "grpc",
+        "oneOf": [
+          {
+            "title": "gRPC",
+            "const": "grpc"
+          },
+          {
+            "title": "HTTP",
+            "const": "http"
+          }
+        ]
+      },
+      "requestTimeout": {
+        "title": "Request timeout",
+        "type": "number",
+        "description": "Sets the maximum duration in milliseconds that a response can take to arrive upon request.",
+        "default": 5000
+      },
+      "serverApiVersion": {
+        "title": "Server API version",
+        "type": "string",
+        "description": "Transport protocol API version",
+        "default": "v3",
+        "oneOf": [
+          {
+            "title": "V2",
+            "const": "v2"
+          },
+          {
+            "title": "V3",
+            "const": "v3"
+          }
+        ]
+      },
+      "includePeerCertificate": {
+        "title": "Include peer certificates",
+        "type": "boolean",
+        "description": "Includes peer certificates in the authorization server request",
+        "default": false
+      },
+      "allowedHeaders": {
+        "title": "Allowed Headers",
+        "type": "array",
+        "description": "By default, requests sent to gRPC servers include all client headers, and requests sent to HTTP servers don't include any client headers. If you list allowed headers for either server type, requests include only the listed headers.",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "uri",
+      "serverType",
+      "serverApiVersion",
+      "includePeerCertificate",
+      "requestTimeout"
+    ],
+    "unevaluatedProperties": false,
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "serverType": {
+              "const": "http"
+            }
+          },
+          "required": [
+            "serverType"
+          ]
+        },
+        "then": {
+          "properties": {
+            "serviceRequestHeadersToAdd": {
+              "title": "Headers to add",
+              "type": "array",
+              "description": "Sets a list of headers that will be included to the request to authorization service. Note that client request of the same key will be overridden.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "title": "Key",
+                    "type": "string"
+                  },
+                  "value": {
+                    "title": "Value",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key",
+                  "value"
+                ]
+              }
+            },
+            "serviceResponseUpstreamHeaders": {
+              "title": "Service Response Upstream Headers",
+              "type": "array",
+              "description": "When this list is set, authorization response headers that have a correspondent match will be added to the original client request. Note that coexistent headers will be overridden.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "serviceResponseUpstreamHeadersToAppend": {
+              "title": "Service Response Upstream Headers To Append",
+              "type": "array",
+              "description": "When this list is set, authorization response headers that have a correspondent match will be added to the original client request. Note that coexistent headers will be overridden.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "serviceResponseClientHeaders": {
+              "title": "Service Response Client Headers",
+              "type": "array",
+              "description": "When this list is set, authorization response headers that have a correspondent match will be added to the client's response.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "serviceResponseClientHeadersOnSuccess": {
+              "title": "Service Response Client Headers On Success",
+              "type": "array",
+              "description": "When this list is set, authorization response headers that have a correspondent match will be added to the client's response when the authorization response itself is successful, i.e. not failed or denied.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "pathPrefix": {
+              "title": "Path prefix",
+              "type": "string",
+              "description": "Sets a prefix to the value of authorization request header."
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "serviceRequestHeadersToAdd": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "title": "Headers to add",
+              "type": "array",
+              "description": "Sets a list of headers that will be included to the request to authorization service. Note that client request of the same key will be overridden.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "title": "Key",
+                    "type": "string"
+                  },
+                  "value": {
+                    "title": "Value",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key",
+                  "value"
+                ]
+              }
+            },
+            "serviceResponseUpstreamHeaders": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "title": "Service Response Upstream Headers",
+              "type": "array",
+              "description": "When this list is set, authorization response headers that have a correspondent match will be added to the original client request. Note that coexistent headers will be overridden.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "serviceResponseUpstreamHeadersToAppend": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "title": "Service Response Upstream Headers To Append",
+              "type": "array",
+              "description": "When this list is set, authorization response headers that have a correspondent match will be added to the original client request. Note that coexistent headers will be overridden.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "serviceResponseClientHeaders": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "title": "Service Response Client Headers",
+              "type": "array",
+              "description": "When this list is set, authorization response headers that have a correspondent match will be added to the client's response.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "serviceResponseClientHeadersOnSuccess": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "title": "Service Response Client Headers On Success",
+              "type": "array",
+              "description": "When this list is set, authorization response headers that have a correspondent match will be added to the client's response when the authorization response itself is successful, i.e. not failed or denied.",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "native-ext-authz",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

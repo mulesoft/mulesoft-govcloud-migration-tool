@@ -1,0 +1,163 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "google-model-armor-guardrails-policy",
+  "version": "1.0.0",
+  "name": "Google Model Armor Guardrails Policy",
+  "description": "Evaluates OpenAI- or Gemini-format LLM prompts and responses against a customer-managed Google Cloud Model Armor template (sanitizeUserPrompt/sanitizeModelResponse). Authenticates with a service-account OAuth token and enforces the verdict inline.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "google-model-armor-guardrails-policy-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "Google Model Armor Guardrails Policy",
+    "type": "object",
+    "$id": "google-model-armor-guardrails-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Evaluates OpenAI- or Gemini-format LLM prompts and responses against a customer-managed Google Cloud Model Armor template (sanitizeUserPrompt/sanitizeModelResponse). Authenticates with a service-account OAuth token and enforces the verdict inline.",
+    "properties": {
+      "modelArmorEndpoint": {
+        "type": "string",
+        "title": "Model Armor Endpoint",
+        "description": "Regional Model Armor API base URL, e.g. https://modelarmor.us-central1.rep.googleapis.com. Must match the region supplied in location."
+      },
+      "serviceAccountKey": {
+        "type": "string",
+        "title": "Service Account Key",
+        "description": "Google Cloud service-account key JSON used to mint an OAuth 2.0 access token for the Model Armor API. Supply via a secret/property reference.",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "project": {
+        "type": "string",
+        "title": "Project",
+        "description": "Google Cloud project ID that owns the Model Armor template. First segment of the template resource name projects/{project}/locations/{location}/templates/{template}."
+      },
+      "location": {
+        "type": "string",
+        "title": "Location",
+        "description": "Model Armor location — a region (e.g. europe-west2, us-central1) or a multi-region (us, eu). Scopes the template resource name projects/{project}/locations/{location}/templates/{template}. Must match the region of modelArmorEndpoint."
+      },
+      "template": {
+        "type": "string",
+        "title": "Template",
+        "description": "Model Armor template ID. Combined with project and location into the full resource name sent to both sanitize operations. Applies to both phases unless a per-phase override is set under advancedConfiguration."
+      },
+      "tokenEndpoint": {
+        "type": "string",
+        "title": "Google OAuth Token Endpoint",
+        "description": "Google OAuth 2.0 token endpoint used to mint the service-account access token for Model Armor. Normally https://oauth2.googleapis.com; only change this for a non-default OAuth host (e.g. a test double)."
+      },
+      "moderateRequest": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Request",
+        "description": "When true, the user prompt is evaluated via sanitizeUserPrompt before being forwarded to the upstream model."
+      },
+      "moderateResponse": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Response",
+        "description": "When true, the LLM completion is evaluated via sanitizeModelResponse before reaching the client. Streaming (text/event-stream) responses are also moderated: the full response body is buffered and the completion is reassembled from its chunk frames before evaluation, so the response is not streamed incrementally to the client while this is enabled. A MATCH_FOUND verdict on a streamed response is returned as a JSON 403; a de-identify (redact) verdict cannot be spliced into a stream and is therefore also enforced as a 403 (never a fail-open pass)."
+      },
+      "advancedConfiguration": {
+        "properties": {
+          "requestTemplate": {
+            "type": "string",
+            "title": "Request Template",
+            "description": "Per-phase template override for the request phase. When unset, the top-level template is used."
+          },
+          "responseTemplate": {
+            "type": "string",
+            "title": "Response Template",
+            "description": "Per-phase template override for the response phase. When unset, the top-level template is used."
+          },
+          "enableMultiLanguageDetection": {
+            "type": "boolean",
+            "default": false,
+            "title": "Enable Multi-Language Detection",
+            "description": "When true, sets Model Armor's multi-language detection flag on each sanitize call so non-English content is screened."
+          },
+          "deidentifyRequest": {
+            "type": "boolean",
+            "default": false,
+            "title": "De-identify Request",
+            "description": "When true and the request-phase template uses advanced SDP with a de-identify template, an SDP match returns the sanitized (redacted) prompt in place of the original rather than blocking."
+          },
+          "deidentifyResponse": {
+            "type": "boolean",
+            "default": false,
+            "title": "De-identify Response",
+            "description": "When true and the response-phase template uses advanced SDP with a de-identify template, an SDP match returns the sanitized (redacted) completion to the client instead of blocking. This applies to non-streaming responses only; on a streaming (text/event-stream) response the redacted text cannot be spliced back into the stream, so the match is enforced as a block."
+          },
+          "inspectOnly": {
+            "type": "boolean",
+            "default": false,
+            "title": "Inspect Only",
+            "description": "When true, verdicts are surfaced in signals but never block — the policy always continues."
+          },
+          "historyDepth": {
+            "type": "integer",
+            "default": 0,
+            "title": "History Depth",
+            "description": "Cap on the number of recent conversation messages included in the request-phase prompt sent to sanitizeUserPrompt. 0 scans the full conversation history as the LLM Proxy presents it (no cap) — a spec-chosen default; a positive N caps the scan to the last N messages. Model Armor's own hard constraint is a 4 MB text limit (content beyond it yields SKIP_DETECTION), so operators sending long conversations should cap this.",
+            "minimum": 0
+          },
+          "apiTimeoutMs": {
+            "type": "integer",
+            "default": 5000,
+            "title": "API Timeout (ms)",
+            "description": "Per-call timeout for each sanitize round trip and the token-mint round trip, in milliseconds. Out-of-range values are clamped.",
+            "minimum": 1000,
+            "maximum": 30000
+          },
+          "failOpen": {
+            "type": "boolean",
+            "default": false,
+            "title": "Fail Open",
+            "description": "When false (default), a Model Armor error or timeout rejects with HTTP 503. When true, traffic continues unmoderated but the service_unavailable signal is still emitted."
+          }
+        },
+        "required": [],
+        "type": "object",
+        "title": "Advanced Configuration",
+        "description": "Optional tuning. All sub-properties are optional."
+      }
+    },
+    "required": [
+      "serviceAccountKey",
+      "project",
+      "location",
+      "template",
+      "modelArmorEndpoint",
+      "tokenEndpoint"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}
