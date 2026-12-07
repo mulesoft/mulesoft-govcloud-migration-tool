@@ -1,0 +1,64 @@
+# Copyright (c) 2026, Salesforce, Inc.
+# SPDX-License-Identifier: Apache-2.0
+# For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
+
+# The pre-merge checks (same as `npm run premerge`; see .claude/skills/premerge-checks):
+# typecheck, the whole test suite under Electron's Node, the secret scan, and
+# that every commit on the PR branch carries a GPG signature.
+name: premerge
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: premerge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: typecheck and tests
+    runs-on: [self-hosted, linux, govcloud-ci]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the PR's own commits, not GitHub's unsigned merge commit, and enough
+          # history to find origin/main for the signature check
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests, secret scan, signed commits
+        # The timing tests run in the next job: they depend on the machine, and
+        # shared runners are too noisy to block a merge on.
+        run: npm run test:db -- --exclude 'src/main/db/__tests__/perf*.test.ts'
+        env:
+          REQUIRE_SIGNED_COMMITS: '1'
+
+  perf:
+    name: timing budgets (informational)
+    runs-on: [self-hosted, linux, govcloud-ci]
+    timeout-minutes: 20
+    # Reported, not required: a miss here on a shared runner is a prompt to run
+    # `npm run premerge` on a quiet machine, not proof of a regression.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:db -- src/main/db/__tests__/perf.test.ts src/main/db/__tests__/perfRepositories.test.ts
