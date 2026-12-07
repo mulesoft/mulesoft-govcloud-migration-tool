@@ -26,6 +26,8 @@ This runs `scripts/premerge.sh`, which runs every step even if one fails, then p
 | `npm run typecheck` | `tsc` for the node and web projects |
 | `REQUIRE_SIGNED_COMMITS=1 npm run test:db` | the whole vitest suite under Electron's Node, including `src/main/security` (secret scan, and that every commit on the branch is GPG-signed) |
 
+CI (`.github/workflows/premerge.yml`) runs the same checks on every PR to `main`. There the timing tests run in a separate, informational job (shared runners are too noisy to block on), so a green PR check does not replace running `npm run premerge` on a quiet machine when perf code changed.
+
 Run `test:db`, not plain `npx vitest`: `runtime.test.ts` asserts it runs inside Electron and fails under plain Node.
 
 ## 3. If something fails
