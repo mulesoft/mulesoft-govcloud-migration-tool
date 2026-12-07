@@ -3,7 +3,8 @@
 # For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
 title: GovCloud Plus Migration Tool
 description: Developer guide and demos for the GovCloud Plus Migration Tool, a desktop application that migrates MuleSoft Anypoint Platform orgs from Gov Cloud to Gov Cloud Plus.
-baseurl: /mulesoft-govcloud-migration-tool
+# Links in the layout are relative, so the site works at any host and path (private and public Pages differ).
+baseurl: ""
 markdown: kramdown
 kramdown:
   input: GFM
