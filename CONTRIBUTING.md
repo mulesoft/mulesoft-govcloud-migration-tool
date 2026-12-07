@@ -46,6 +46,7 @@ Issues labelled `good first contribution`.
   - Comments on complex blocks of code or algorithms (include references to sources).
 - [x] Tests
   - The test suite must be complete and pass (`npm run typecheck` and `npm run test:db`).
+  - Run `npm run premerge` before merging: it runs both, plus the secret scan and the check that every commit on the branch is GPG-signed. Claude Code users can run the `premerge-checks` skill (`.claude/skills/premerge-checks`).
   - Increase code coverage, not versa.
 - [x] Dependencies
   - Minimize number of dependencies.
