@@ -1,6 +1,6 @@
 {
   "name": "govcloud-migration-tool",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Desktop tool for migrating MuleSoft Anypoint Platform organizations to GovCloud Plus",
   "main": "./out/main/index.js",
   "author": "Salesforce, Inc.",
