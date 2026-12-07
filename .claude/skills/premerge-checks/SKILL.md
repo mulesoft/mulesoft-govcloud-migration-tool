@@ -48,8 +48,12 @@ Run `test:db`, not plain `npx vitest`: `runtime.test.ts` asserts it runs inside 
 - New source files carry the Apache-2.0 license header (copy it from any existing file).
 - New or changed behaviour has tests next to the source in `__tests__/`, and a new test directory is listed in `vitest.config.ts`.
 - No internal hostnames, ticket links to private systems, or customer data in code, tests, or fixtures.
-- The commit message starts with the work item number (for example `W-25184893 ...`).
+- The commit message starts with the work item number (for example `W-123456 ...`).
 
-## 5. Report
+## 5. Review the diff
+
+Run the `code-review` skill (or the `code-reviewer` agent) on the branch diff and resolve or consciously accept every Blocking and Should-fix finding. The automated checks above cannot see logic errors or broken safety rules.
+
+## 6. Report
 
 Give a short table: each step, pass or fail, and for failures the first error. State what was not run (for example, no `main` ref fetched, so only the tip commit's signature was checked). Say "ready to merge" only if every step passed.
