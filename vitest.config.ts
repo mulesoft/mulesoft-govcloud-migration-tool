@@ -22,6 +22,7 @@ export default defineConfig({
       'src/main/runtime/**/*.test.ts',
       'src/main/transform/**/*.test.ts',
       'src/main/apiManager/**/*.test.ts',
+      'src/main/security/**/*.test.ts',
       'src/shared/**/*.test.ts',
       'src/renderer/src/help/**/*.test.ts'
     ],
