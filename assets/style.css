@@ -1,0 +1,33 @@
+/*
+ * Copyright (c) 2026, Salesforce, Inc.
+ * SPDX-License-Identifier: Apache-2.0
+ * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
+ */
+:root { --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --accent: #0969da; --bg-soft: #f6f8fa; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--fg); background: #fff; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+a { color: var(--accent); }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #1f2328; }
+.top a { color: #fff; text-decoration: none; }
+.brand { font-weight: 600; }
+.wrap { display: flex; max-width: 1200px; margin: 0 auto; }
+.side { flex: 0 0 230px; padding: 24px 16px; border-right: 1px solid var(--line); }
+.side ul { list-style: none; margin: 0; padding: 0; position: sticky; top: 16px; }
+.side li { margin: 2px 0; }
+.side a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--fg); text-decoration: none; }
+.side a:hover { background: var(--bg-soft); }
+.side a.current { background: #ddf4ff; color: var(--accent); font-weight: 600; }
+main { flex: 1; min-width: 0; padding: 24px 32px 64px; }
+h1 { margin-top: 0; font-size: 2rem; border-bottom: 1px solid var(--line); padding-bottom: .3em; }
+h2 { margin-top: 2em; border-bottom: 1px solid var(--line); padding-bottom: .25em; }
+h3 { margin-top: 1.6em; }
+table { border-collapse: collapse; display: block; overflow-x: auto; margin: 1em 0; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; vertical-align: top; text-align: left; }
+th { background: var(--bg-soft); }
+code { background: var(--bg-soft); padding: .15em .35em; border-radius: 4px; font-size: 90%; }
+pre { background: var(--bg-soft); padding: 12px; overflow-x: auto; border-radius: 6px; }
+figure.diagram { margin: 1.5em 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+figure.diagram figcaption { font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+.mermaid { text-align: center; }
+footer { margin-top: 3em; padding-top: 1em; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+@media (max-width: 800px) { .wrap { flex-direction: column; } .side { flex-basis: auto; border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 16px; } }

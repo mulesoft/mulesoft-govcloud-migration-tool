@@ -1,0 +1,51 @@
+<!--
+  Copyright (c) 2026, Salesforce, Inc.
+  SPDX-License-Identifier: Apache-2.0
+  For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
+-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.url != "/" %}{{ page.title }} | {% endif %}{{ site.title }}</title>
+  <meta name="description" content="{{ page.description | default: site.description }}">
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+    <a class="repo" href="{{ site.repo_url }}">GitHub</a>
+  </header>
+  <div class="wrap">
+    <nav class="side" aria-label="Guide">
+      <ul>
+        <li><a href="{{ '/' | relative_url }}"{% if page.url == "/" %} class="current"{% endif %}>Overview</a></li>
+        {% assign pages = site.pages | where_exp: "p", "p.nav_order" | sort: "nav_order" %}
+        {% for p in pages %}
+        <li><a href="{{ p.url | relative_url }}"{% if page.url == p.url %} class="current"{% endif %}>{{ p.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+    <main>
+      <h1>{{ page.title }}</h1>
+      {{ content }}
+      <footer>
+        <p>Provided as is under the <a href="{{ site.repo_url }}/blob/main/LICENSE.txt">Apache 2.0 license</a>. Not a supported MuleSoft product. Source and issues: <a href="{{ site.repo_url }}">{{ site.repo_url | remove: "https://github.com/" }}</a>.</p>
+      </footer>
+    </main>
+  </div>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.esm.min.mjs';
+    // kramdown + rouge wraps a fenced block in div.language-mermaid; without rouge it is pre > code.language-mermaid.
+    document.querySelectorAll('div.language-mermaid, pre > code.language-mermaid').forEach(function (el) {
+      var div = document.createElement('div');
+      div.className = 'mermaid';
+      div.textContent = el.textContent;
+      (el.tagName === 'CODE' ? el.parentElement : el).replaceWith(div);
+    });
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'neutral' });
+    mermaid.run({ querySelector: '.mermaid' });
+  </script>
+</body>
+</html>
