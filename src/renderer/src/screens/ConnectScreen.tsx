@@ -21,6 +21,9 @@ interface Props {
 
 type LoginResult = Awaited<ReturnType<typeof window.api.login>>
 
+// The drop-down's "type your own control plane" choice.
+const OTHER_PLANE = 'other'
+
 // Main waits this long for the browser sign-in (browserLogin.ts).
 const SIGN_IN_WAIT_MS = 10 * 60 * 1000
 
@@ -142,6 +145,7 @@ function OrgConnectionForm({
 
   const browser = conn.method === 'browser'
   const offered = browserLoginOffered(conn.baseUrl)
+  const knownPlane = CONTROL_PLANE_HOSTS.map((h) => `https://${h}`).find((u) => u === conn.baseUrl.trim().replace(/\/+$/, ''))
   const waiting = waitingSince !== null
   const portal = Boolean(conn.ssoPortalUrl?.trim())
   const portalInvalid = portal && !checkSsoPortalUrl(conn.ssoPortalUrl ?? '')
@@ -184,15 +188,30 @@ function OrgConnectionForm({
       <label htmlFor={`${conn.label}-control-plane`}>
         Anypoint control plane
         <HelpButton page="connect" section="methods" />
-        <input
+        {/* A real drop-down: a datalist only lists options matching the text already in the field. */}
+        <select
           id={`${conn.label}-control-plane`}
-          type="text"
-          list="control-planes"
-          placeholder={DEFAULT_CONTROL_PLANE}
-          value={conn.baseUrl}
+          value={knownPlane ?? OTHER_PLANE}
           disabled={waiting}
-          onChange={(e) => onChange({ baseUrl: e.target.value })}
-        />
+          onChange={(e) => onChange({ baseUrl: e.target.value === OTHER_PLANE ? '' : e.target.value })}
+        >
+          {CONTROL_PLANE_HOSTS.map((h) => (
+            <option key={h} value={`https://${h}`}>
+              {`https://${h}`}
+            </option>
+          ))}
+          <option value={OTHER_PLANE}>Other…</option>
+        </select>
+        {!knownPlane && (
+          <input
+            type="text"
+            aria-label="Anypoint control plane URL"
+            placeholder={DEFAULT_CONTROL_PLANE}
+            value={conn.baseUrl}
+            disabled={waiting}
+            onChange={(e) => onChange({ baseUrl: e.target.value })}
+          />
+        )}
       </label>
 
       <label htmlFor={`${conn.label}-client-id`}>
@@ -409,11 +428,6 @@ export default function ConnectScreen({ source, target, onChange, onContinue }: 
           onChange={(patch) => onChange('target', patch)}
         />
       </div>
-      <datalist id="control-planes">
-        {CONTROL_PLANE_HOSTS.map((h) => (
-          <option key={h} value={`https://${h}`} />
-        ))}
-      </datalist>
 
       {sameOrg && (
         <p className="status-error">
