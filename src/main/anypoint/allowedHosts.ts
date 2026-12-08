@@ -8,7 +8,7 @@
 // additional Anypoint Platform region or GovCloud domain your org needs here.
 export const ALLOWED_ANYPOINT_HOSTS: string[] = [
   'anypoint.mulesoft.com',
-  'grpod1.platform.mulesoft.com',
+  'gprod1.platform.mulesoft.com',
   'grpod1.platform.mulesoft.mil',
   'gov.anypoint.mulesoft.com',
   'eu1.anypoint.mulesoft.com',

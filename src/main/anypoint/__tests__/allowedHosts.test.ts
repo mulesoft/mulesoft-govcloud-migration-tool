@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { BROWSER_LOGIN_HOSTS, DEFAULT_CONTROL_PLANE } from '../../../shared/loginHosts'
+import { BROWSER_LOGIN_HOSTS, CONTROL_PLANE_HOSTS, DEFAULT_CONTROL_PLANE } from '../../../shared/loginHosts'
 import { ALLOWED_ANYPOINT_HOSTS, BROWSER_LOGIN_HOSTS as REEXPORTED } from '../allowedHosts'
 
 describe('login hosts', () => {
@@ -16,6 +16,11 @@ describe('login hosts', () => {
 
   it('only offers browser sign-in on hosts that main will send credentials to', () => {
     for (const host of BROWSER_LOGIN_HOSTS) expect(ALLOWED_ANYPOINT_HOSTS, host).toContain(host)
+  })
+
+  it('suggests GovCloud Plus in the drop-down, and only hosts main will send credentials to', () => {
+    expect(CONTROL_PLANE_HOSTS).toContain('gprod1.platform.mulesoft.com')
+    for (const host of CONTROL_PLANE_HOSTS) expect(ALLOWED_ANYPOINT_HOSTS, host).toContain(host)
   })
 
   it('re-exports the same browser-login list from main', () => {

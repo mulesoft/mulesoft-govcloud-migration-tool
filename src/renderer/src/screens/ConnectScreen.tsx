@@ -10,7 +10,7 @@ import { DEV_DEFAULTS } from '../devDefaults'
 import { ipcError } from '../ipcError'
 import HelpButton from '../help/HelpButton'
 import { useHelpPage } from '../help/HelpContext'
-import { BROWSER_LOGIN_HOSTS, DEFAULT_CONTROL_PLANE, checkSsoPortalUrl } from '../../../shared/loginHosts'
+import { BROWSER_LOGIN_HOSTS, CONTROL_PLANE_HOSTS, DEFAULT_CONTROL_PLANE, checkSsoPortalUrl } from '../../../shared/loginHosts'
 
 interface Props {
   source: OrgConnection
@@ -410,7 +410,7 @@ export default function ConnectScreen({ source, target, onChange, onContinue }: 
         />
       </div>
       <datalist id="control-planes">
-        {BROWSER_LOGIN_HOSTS.map((h) => (
+        {CONTROL_PLANE_HOSTS.map((h) => (
           <option key={h} value={`https://${h}`} />
         ))}
       </datalist>
