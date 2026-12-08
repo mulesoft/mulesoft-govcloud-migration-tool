@@ -9,7 +9,7 @@
 export const ALLOWED_ANYPOINT_HOSTS: string[] = [
   'anypoint.mulesoft.com',
   'gprod1.platform.mulesoft.com',
-  'grpod1.platform.mulesoft.mil',
+  'gprod1.platform.mulesoft.mil',
   'gov.anypoint.mulesoft.com',
   'eu1.anypoint.mulesoft.com',
   'ca1.platform.mulesoft.com',
