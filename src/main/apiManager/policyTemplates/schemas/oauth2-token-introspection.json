@@ -63,7 +63,7 @@
       "authorizationValue": {
         "title": "Authorization Value",
         "type": "string",
-        "description": "The value to set as the Authorization header when querying the introspection endpoint, including the authorization schema e.g. 'Basic am9obkBleGFtcGxlLmNvbToxMjM0NTY='.",
+        "description": "The value to set as the Authorization header when querying the introspection endpoint, including the authorization schema e.g. 'Basic <base64-encoded username:password>'.",
         "@context": {
           "@characteristics": [
             "security:sensitive"
