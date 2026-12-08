@@ -101,7 +101,13 @@ describe('secret scan: detector', () => {
     ghToken: join2('ghp_', 'a'.repeat(36)),
     slack: join2('xoxb-', '1234567890-abcdefghij'),
     jwt: join2('eyJhbGciOiJIUzI1NiJ9', '.', 'eyJzdWIiOiIxMjM0NTY3ODkwIn0', '.', 'dozjgNryP4J3jVmNHl0w5N'),
-    pem: join2('-----BEGIN ', 'RSA PRIVATE KEY', '-----')
+    pem: join2('-----BEGIN ', 'RSA PRIVATE KEY', '-----'),
+    // Credential-shaped values are assembled at runtime so no literal in the repo looks like one.
+    dbUrl: join2('postgres://', 'admin', ':', 's3cret', 'pass', '@db.prod-host.net/app'),
+    npmAuth: join2('//registry.npmjs.org/:_auth', 'Token=', 'abcdef1234567890'),
+    pwLine: join2('const config = { pass', "word: '", 'correct-horse-battery', "' }"),
+    benignDbUrl: join2('postgres://', 'app', ':', 'pw1234', '@localhost/db'),
+    benignSsoUrl: join2('https://', 'user', ':', 'pass', '@sso.example.com/')
   }
 
   it.each([
@@ -111,8 +117,8 @@ describe('secret scan: detector', () => {
     ['Slack token', sample.slack],
     ['JWT', `token: ${sample.jwt}`],
     ['bearer token literal', `Authorization: Bearer ${'A1b2'.repeat(12)}`],
-    ['URL with embedded credentials', 'postgres://admin:s3cretpass@db.prod-host.net/app'],
-    ['npm auth token', '//registry.npmjs.org/:_authToken=abcdef1234567890']
+    ['URL with embedded credentials', sample.dbUrl],
+    ['npm auth token', sample.npmAuth]
   ])('flags a %s', (id, line) => {
     expect(scanText('src/main/x.ts', line)).toEqual([`src/main/x.ts:1: ${id}`])
   })
@@ -122,7 +128,7 @@ describe('secret scan: detector', () => {
   })
 
   it('flags a hard-coded credential in source, but not in a test', () => {
-    const line = `const config = { password: 'correct-horse-battery' }`
+    const line = sample.pwLine
     expect(scanText('src/main/config.ts', line)).toEqual(['src/main/config.ts:1: hard-coded credential'])
     expect(scanText('src/main/__tests__/config.test.ts', line)).toEqual([])
   })
@@ -137,8 +143,8 @@ describe('secret scan: detector', () => {
     'Authorization: `Bearer ${token}`',
     '_authToken=${NPM_TOKEN}',
     'const apiKey = settings.apiKey',
-    'https://user:pass@sso.example.com/',
-    'postgres://app:pw1234@localhost/db',
+    sample.benignSsoUrl,
+    sample.benignDbUrl,
     "if (!KEY.test(pem)) return 'no PEM private key (-----BEGIN PRIVATE KEY-----).'"
   ])('does not flag %j', (line) => {
     expect(scanText('src/main/x.ts', line)).toEqual([])

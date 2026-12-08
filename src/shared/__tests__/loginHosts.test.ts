@@ -18,7 +18,7 @@ describe('checkSsoPortalUrl', () => {
 
   it.each([
     ['plain http', 'http://sso.example.com/'],
-    ['embedded user info', 'https://user:pass@sso.example.com/'],
+    ['embedded user info', ['https://user', ':', 'pass', '@sso.example.com/'].join('')],
     ['embedded username only', 'https://user@sso.example.com/'],
     ['javascript scheme', 'javascript:alert(1)'],
     ['file scheme', 'file:///etc/passwd'],
