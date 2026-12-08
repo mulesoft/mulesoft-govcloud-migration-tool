@@ -20,7 +20,7 @@ The source code, build steps and issue tracker are in the [GitHub repository](ht
 |---|---|
 | Deciding whether to use it | This page, [Security and safety](security-and-safety), [Audit and limits](audit-and-limits) |
 | Planning a migration | [Operating model](operating-model), [Rollout playbook](rollout) |
-| Running a migration | [What each module migrates](modules), [Operating model](operating-model), [Demo videos](demos) |
+| Running a migration | [What each module migrates](modules), [Operating model](operating-model), [Demo videos](demos) (work in progress) |
 | Reviewing the design | [Context and design](context), [Architecture](architecture), [Security and safety](security-and-safety) |
 
 ## Summary

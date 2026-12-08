@@ -1,7 +1,7 @@
 ---
 layout: default
-title: "Demo videos"
-nav_order: 1
+title: "Demo videos (work in progress)"
+nav_order: 10
 description: "Short demo videos for the GovCloud Plus Migration Tool."
 ---
 <!--
@@ -11,6 +11,8 @@ description: "Short demo videos for the GovCloud Plus Migration Tool."
 -->
 
 {% raw %}
+> **Work in progress.** The demo videos are still being prepared and are not yet available on this site. The list below shows what is planned.
+
 Short videos that show the tool in use, in the order you would use it.
 
 | # | Video | What it covers |
@@ -23,5 +25,5 @@ Short videos that show the tool in use, in the order you would use it.
 | 06 | API Manager | Migrating API instances, policies, SLA tiers, contracts and client apps. |
 | 07 | Checking logs | Finding why a step failed with the session log and API call log. |
 
-_Video files are being prepared for this site. Until then they are in a shared Google Drive folder that is open only to people with access._
+_Video links will be added here when the files are ready._
 {% endraw %}
