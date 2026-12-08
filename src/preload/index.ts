@@ -369,10 +369,6 @@ const api = {
   }): Promise<LogEntryPage> => ipcRenderer.invoke('logs:entries', args),
   exportLog: (args: { logRunId: number; format: 'jsonl' | 'csv' }): Promise<{ fileName: string; body: string }> =>
     ipcRenderer.invoke('logs:export', args),
-  connectDefaults: (): Promise<{
-    source: { baseUrl: string; clientId: string; clientSecret: string }
-    target: { baseUrl: string; clientId: string; clientSecret: string }
-  }> => ipcRenderer.invoke('config:connectDefaults'),
   // A workspace screen was opened: main logs it with the state it shows.
   logView: (args: { waveId: number; module?: WorkspaceModule; stage?: 'discover' | 'plan' | 'execute' | 'report' }): Promise<void> =>
     ipcRenderer.invoke('logs:view', args),

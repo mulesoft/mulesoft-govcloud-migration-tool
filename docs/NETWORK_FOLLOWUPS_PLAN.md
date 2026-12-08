@@ -1,6 +1,6 @@
 # Network follow-ups: what the tool creates, what it hands to the user (plan, 2026-11-30)
 
-Every item of the CH1 → GovCloud Plus map (`../../Runtime manager/NETWORK_REFERENCE.md` §1, rows 1–28, plus the CH2-only
+Every item of the CH1 → GovCloud Plus map (`network-current/NETWORK_REFERENCE.md` §1, rows 1–28, plus the CH2-only
 objects), with: what the tool does, whether it raises a follow-up, which source details the follow-up must read, and
 the steps the user gets. Ends with how far this is from the tool today.
 
@@ -267,9 +267,9 @@ this plan become the main output of the Network tab.
 | What | Why it matters | How |
 |---|---|---|
 | GovCloud Plus regions | Region option, TGW same-region rule | Open Create Private Space in the target and read the region list (user) |
-| DLB GET response | Rows 16–23 field names; rules per SSL endpoint | Seed a DLB on staging (`NETWORK_PLAN_V2.md` NT57). Risk: Gov Cloud says "self-signed certificates are not supported" (about Mule runtimes; may or may not apply to the DLB) |
-| `/tgws` on staging | Row 13 read | One GET on staging root |
-| VPN detail: routing type, remote ASN field names | Row 11 | GET on a source VPN (none on staging yet) |
+| DLB GET response | Rows 16–23 field names; rules per SSL endpoint | Seed a DLB on a test org (`NETWORK_PLAN_V2.md` NT57). Risk: Gov Cloud says "self-signed certificates are not supported" (about Mule runtimes; may or may not apply to the DLB) |
+| `/tgws` on a test org | Row 13 read | One GET on the test org root |
+| VPN detail: routing type, remote ASN field names | Row 11 | GET on a source VPN (none on the test org yet) |
 | GovCloud Plus default firewall and egress rules on a new space | Row 18 "public ranges not sent"; egress follow-up | Read a new space in the target (needs entitlement) |
 | Space advanced-settings payload | HTTP mode and timeout carried over | HAR when that step is built |
 | Inbound PrivateLink in GovCloud Plus | Client path in row 16 | Ask the GovCloud Plus team |
