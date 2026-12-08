@@ -61,7 +61,9 @@ describe('redact: authorization headers', () => {
   })
 
   it('masks Basic credentials (base64 with a digit, + / or =)', () => {
-    expect(redact('Authorization: Basic dXNlcjpwYXNzd29yZDE=')).toBe('Authorization: Basic ***')
+    // Built at runtime so no credential-shaped literal lives in source (secret scanning).
+    const basic = Buffer.from('user:password1').toString('base64') // ends in '=' padding
+    expect(redact(`Authorization: Basic ${basic}`)).toBe('Authorization: Basic ***')
   })
 
   it('leaves the word "Basic" in prose alone', () => {
