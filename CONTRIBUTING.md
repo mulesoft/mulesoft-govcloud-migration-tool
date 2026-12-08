@@ -53,6 +53,7 @@ Issues labelled `good first contribution`.
   - Prefer Apache 2.0, BSD3, MIT, ISC and MPL licenses.
 - [x] Reviews
   - Changes must be approved via peer code review
+  - Claude Code users can get a first-pass review with the `code-review` skill or the `code-reviewer` agent (`.claude/`). It checks this project's safety rules (credential handling, redaction, idempotent writes, Electron hardening). It does not replace peer review.
 - [x] Open-source requirements
   - Every change must meet [OPEN_SOURCE_REQUIREMENTS.md](OPEN_SOURCE_REQUIREMENTS.md) (license headers, no internal identifiers or secrets, public APIs only, dependency licenses) and pass its checks.
 

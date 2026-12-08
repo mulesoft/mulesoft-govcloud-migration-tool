@@ -1,0 +1,14 @@
+node_modules
+out
+dist
+dist-electron
+*.log
+.DS_Store
+*.tsbuildinfo
+
+# Local dev-only login defaults: real credentials, never committed.
+src/renderer/src/devDefaults.local.ts
+# Local environment values (.env.example, if added, is the committed template).
+.env
+.env.*
+!.env.example
