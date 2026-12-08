@@ -1,0 +1,50 @@
+# Builds the desktop installers (macOS and Windows) from the electron-vite output in out/.
+# Run `npm run dist:mac` or `npm run dist:win`; see "Installers" in README.md.
+#
+# The installers are NOT code-signed or notarized: signing needs a MuleSoft/Salesforce
+# certificate, which this repo does not hold. macOS Gatekeeper and Windows SmartScreen will
+# warn on first launch; README.md says how to open the app anyway.
+appId: com.mulesoft.govcloud-migration-tool
+productName: GovCloud Migration Tool
+copyright: Copyright (c) 2026, Salesforce, Inc.
+
+directories:
+  output: dist
+  buildResources: build
+
+# Only the built app and its production dependencies go in the package.
+files:
+  - out/**
+  - package.json
+  - LICENSE.txt
+
+artifactName: govcloud-migration-tool-${version}-${os}-${arch}.${ext}
+
+# Never publish from a build: releases are uploaded by hand.
+publish: null
+
+mac:
+  category: public.app-category.developer-tools
+  # Ad-hoc signature ("-"), no certificate. Apple Silicon refuses to run an app whose signature
+  # is invalid ("is damaged"); rebranding Electron invalidates its own, so the bundle is re-signed.
+  # This is not a Developer ID signature, so Gatekeeper still asks the user to approve the app.
+  identity: '-'
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: zip
+      arch: [x64]
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true

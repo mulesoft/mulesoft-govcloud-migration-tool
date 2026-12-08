@@ -75,7 +75,31 @@ before you run Execute.
      the `password` grant instead.
 - Nothing else: the local database is built in (§5).
 
-### Install & launch
+### Install the desktop app (no Node.js needed)
+
+Download the installer for your computer from the
+[Releases page](https://github.com/mulesoft/mulesoft-govcloud-migration-tool/releases):
+
+| Computer | File |
+|---|---|
+| Mac, Apple Silicon (M1 or later) | `govcloud-migration-tool-<version>-mac-arm64.dmg` |
+| Mac, Intel | `govcloud-migration-tool-<version>-mac-x64.dmg` |
+| Windows 64-bit | `govcloud-migration-tool-<version>-win-x64.exe` (installer) |
+
+Each also comes as a `.zip` that needs no install (unzip and run the app inside).
+
+The installers are **not code-signed**, because this repository holds no signing certificate. Your
+computer warns the first time you open the app. It is safe to continue if you downloaded the file
+from this repository's Releases page:
+
+- **macOS:** open the `.dmg`, drag the app to Applications, then right-click the app and choose
+  **Open**, then **Open** again. If macOS says the app can't be opened, go to **System Settings →
+  Privacy & Security** and choose **Open Anyway**. If it still says the app is damaged, run
+  `xattr -dr com.apple.quarantine "/Applications/GovCloud Migration Tool.app"` once.
+- **Windows:** run the `.exe`. When SmartScreen shows "Windows protected your PC", choose
+  **More info**, then **Run anyway**.
+
+### Install & launch (from source)
 
 ```bash
 git clone https://github.com/mulesoft/mulesoft-govcloud-migration-tool.git
@@ -434,6 +458,8 @@ each `pom.xml` you pick beside the original, plus a report of what changed.
 npm run typecheck   # tsc --noEmit against both the main/preload and renderer configs
 npm run build       # typecheck + production build (out/ directory)
 npm run preview     # run the built app without the dev server
+npm run dist:mac    # installers for macOS (.dmg and .zip, Apple Silicon and Intel) in dist/
+npm run dist:win    # installers for Windows (.exe installer and .zip, x64) in dist/
 npm run test:db     # unit tests (see Testing below)
 DEV_SESSION_TTL_SECONDS=120 npm run dev   # dev only: sessions lapse after 2 min, to try the sign-in pause
 ```
