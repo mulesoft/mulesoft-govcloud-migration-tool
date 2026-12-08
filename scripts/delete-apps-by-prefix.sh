@@ -11,7 +11,7 @@
 #
 # Usage:
 #   ANYPOINT_TOKEN=<bearer token> ./scripts/delete-apps-by-prefix.sh \
-#     --org <orgId> --env <envId> [--host stgx.anypoint.mulesoft.com] \
+#     --org <orgId> --env <envId> [--host eu1.anypoint.mulesoft.com] \
 #     [--prefix slt --prefix pbo] [--yes]
 #
 # The token is read from the environment (never a flag, so it stays out of shell history

@@ -5,11 +5,10 @@
  */
 
 // Hosts where browser sign-in (OAuth authorization code, BROWSER_LOGIN_PLAN.md
-// §4.9) is offered: US commercial, plus the gstg and gstage1 staging control
-// planes (§10). Any other host signs in
+// §4.9) is offered: US commercial and Gov Cloud. Any other host signs in
 // with the client secret, username and password. Shared so the Connect screen
 // offers the button only where main will accept it.
-export const BROWSER_LOGIN_HOSTS: string[] = ['anypoint.mulesoft.com', 'gstg.anypoint.mulesoft.com', 'gstage1.platform.mulesoft.com','gov.anypoint.mulesoft.com']
+export const BROWSER_LOGIN_HOSTS: string[] = ['anypoint.mulesoft.com', 'gov.anypoint.mulesoft.com']
 
 export const DEFAULT_CONTROL_PLANE = 'https://anypoint.mulesoft.com'
 

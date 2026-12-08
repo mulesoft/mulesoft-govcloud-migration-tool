@@ -1,6 +1,6 @@
 # CloudHub 1.0 → 2.0 network: what migrates to what (reference)
 
-Working reference for the GovCloud migration tool's Network tab and the gstg seed. Built up as sources are checked.
+Working reference for the GovCloud migration tool's Network tab. Built up as sources are checked.
 Status: in progress, 2026-11-26. "Tool" = govcloud-migration-tool as of this date (`src/shared/networkTypes.ts`,
 `src/main/anypoint/networkConfig.ts`, `src/main/network/vpcToPrivateSpace.ts`, `docs/guide/14-network-configurations.md`).
 "Upgrade" = MuleSoft's own in-org VPC upgrade tool; the migration tool can't use it (it copies org → org), so the
@@ -27,46 +27,46 @@ DH 14–21. Lifetimes as in [S13].
 
 ### VPC and its settings
 
-| # | CH1 source | Becomes in CH2 | MuleSoft upgrade | Tool today | gstg seed |
-|---|---|---|---|---|---|
-| 1 | VPC | Private Space | Cloned into a new space [S1] | **L1** creates the space (`network_isolation`) | 6 VPCs |
-| 2 | Default VPC flag | none (a space is never default) | Not supported; turn off default first [S1] | Warning on the VPC row | root `test` |
-| 3 | CIDR block | Space CIDR (can't change later) | Same block kept, compatibility checked [S1] | **L1**, copied as is | varied |
-| 4 | Region | Space region (can't change later) | Same region | Copied; warns if not `us-gov-*` | all `us-gov-west-1` (no warning case yet) |
-| 5 | Environment associations | Space environments (CH2: one env can use many spaces; CH1: one VPC per env per region) | Kept in sync; bulk association can detach envs from other VPCs [S1] | **L1**, but uses the plan option (All / Sandbox / Production), not the VPC's own env list | root default VPC only |
-| 6 | Business group sharing (`sharedWith`) | Space business groups | Not documented | **L1** when the share rows are ticked; blocked if the BG isn't in the target | none |
-| 7 | Inbound firewall rules | Space inbound firewall rules | Copied, **but rules for ports other than 80, 443, 30500–32500 are dropped** (so 8081/8082/8091/8092 go) [S4] | **L1**, copied as inbound rules (port semantics not translated: see §3) | varied |
-| 8 | Internal DNS servers and special domains | Space internal DNS | Not migrated as such; verify resolution after [S1] | **L1**; error on MuleSoft domains (`mulesoft.com`, `cloudhub.io`, `anypointdns.net`) | 4 VPCs with DNS; no bad-domain case |
-| 9 | Static routes (`vpcRoutes` other than Local / Internet Gateway) | Space reserved CIDRs, or VPN static routes | Not documented | Read as reserved CIDRs; static routes themselves are an L3 follow-up | none (come with a VPN) |
+| # | CH1 source | Becomes in CH2 | MuleSoft upgrade | Tool today |
+|---|---|---|---|---|
+| 1 | VPC | Private Space | Cloned into a new space [S1] | **L1** creates the space (`network_isolation`) |
+| 2 | Default VPC flag | none (a space is never default) | Not supported; turn off default first [S1] | Warning on the VPC row |
+| 3 | CIDR block | Space CIDR (can't change later) | Same block kept, compatibility checked [S1] | **L1**, copied as is |
+| 4 | Region | Space region (can't change later) | Same region | Copied; warns if not `us-gov-*` |
+| 5 | Environment associations | Space environments (CH2: one env can use many spaces; CH1: one VPC per env per region) | Kept in sync; bulk association can detach envs from other VPCs [S1] | **L1**, but uses the plan option (All / Sandbox / Production), not the VPC's own env list |
+| 6 | Business group sharing (`sharedWith`) | Space business groups | Not documented | **L1** when the share rows are ticked; blocked if the BG isn't in the target |
+| 7 | Inbound firewall rules | Space inbound firewall rules | Copied, **but rules for ports other than 80, 443, 30500–32500 are dropped** (so 8081/8082/8091/8092 go) [S4] | **L1**, copied as inbound rules (port semantics not translated: see §3) |
+| 8 | Internal DNS servers and special domains | Space internal DNS | Not migrated as such; verify resolution after [S1] | **L1**; error on MuleSoft domains (`mulesoft.com`, `cloudhub.io`, `anypointdns.net`) |
+| 9 | Static routes (`vpcRoutes` other than Local / Internet Gateway) | Space reserved CIDRs, or VPN static routes | Not documented | Read as reserved CIDRs; static routes themselves are an L3 follow-up |
 
 ### Connectivity
 
-| # | CH1 source | Becomes in CH2 | MuleSoft upgrade | Tool today | gstg seed |
-|---|---|---|---|---|---|
-| 10 | IPsec VPN (per VPC, `/vpcs/{id}/ipsec`; up to 10 per VPC [S13]) | VPN connection on the space | Transfers [S1] | **L2**: creates it on the new space when the source has remote IP + ASN; new tunnel keys, so the remote device is a follow-up | none (Child Group VPN entitlement 0) |
-| 11 | BGP / ASN, tunnel settings | Same, on the space VPN | Transfers with the VPN | Local ASN and remote IP sent on create | none |
-| 12 | Legacy IPsec VPN (`/legacyipsec`) | none: recreate as a current VPN | Makes the VPC ineligible [S1] | Read; blocks the space step | not creatable |
-| 13 | Transit Gateway attachment | Space TGW attachment | Transfers on upgrade; a manually created space inherits none, re-attach; route tables need both CIDRs [S4] | **Not read**: one placeholder row, L3 "create by hand" | AWS SCP denies TGW in account 250967748352 |
-| 14 | VPC peering | **No CH2 equivalent**: move to TGW or VPN | Ineligible [S1][S3] | L3 follow-up; blocks the space step | not creatable (SCP deny) |
-| 15 | AWS Direct Connect | **No CH2 equivalent**: move to TGW or VPN | Ineligible [S1][S3] | L3 follow-up; blocks the space step | not creatable |
+| # | CH1 source | Becomes in CH2 | MuleSoft upgrade | Tool today |
+|---|---|---|---|---|
+| 10 | IPsec VPN (per VPC, `/vpcs/{id}/ipsec`; up to 10 per VPC [S13]) | VPN connection on the space | Transfers [S1] | **L2**: creates it on the new space when the source has remote IP + ASN; new tunnel keys, so the remote device is a follow-up |
+| 11 | BGP / ASN, tunnel settings | Same, on the space VPN | Transfers with the VPN | Local ASN and remote IP sent on create |
+| 12 | Legacy IPsec VPN (`/legacyipsec`) | none: recreate as a current VPN | Makes the VPC ineligible [S1] | Read; blocks the space step |
+| 13 | Transit Gateway attachment | Space TGW attachment | Transfers on upgrade; a manually created space inherits none, re-attach; route tables need both CIDRs [S4] | **Not read**: one placeholder row, L3 "create by hand" |
+| 14 | VPC peering | **No CH2 equivalent**: move to TGW or VPN | Ineligible [S1][S3] | L3 follow-up; blocks the space step |
+| 15 | AWS Direct Connect | **No CH2 equivalent**: move to TGW or VPN | Ineligible [S1][S3] | L3 follow-up; blocks the space step |
 
 ### Load balancers, TLS and addresses
 
-| # | CH1 source | Becomes in CH2 | MuleSoft upgrade | Tool today | gstg seed |
-|---|---|---|---|---|---|
-| 16 | Dedicated load balancer (DLB) | Space ingress (built in; no separate LB object) | DLB configs checked; custom domains become TLS certs [S1] | **L2** row; cutover (DNS, DLB failover) is a follow-up | none (needs HAR) |
-| 17 | DLB mapping (proxy) rules | Per-app ingress endpoint, path and path rewrite (Ingress tab / `publicUrl`) [S4] | Not migrated | L2 follow-up "recreate" | none |
-| 18 | DLB allowlist | One inbound firewall rule per CIDR [S4] | n/a | Added as inbound HTTPS (443) rules when the LB row is ticked | none |
-| 19 | DLB denylist | **No equivalent** (CH2 rules are allow-only; use WAF / Flex Gateway) [S4] | n/a | Not handled (to check) | none |
-| 20 | DLB custom domains + certificates (SSL endpoints) | Custom TLS context on the space | Best effort; add missing ones under Domains & TLS [S1] | **Not migrated**: TLS context row, certificate content not read, manual | none |
-| 21 | DLB two-way SSL (client certs) | TLS context truststore (mTLS); "Forward SSL Session" for cert headers [S4] | Best effort | Manual (part of TLS context) | none |
-| 22 | DLB TLS 1.0/1.1, cipher suites | TLS 1.2/1.3 only; ciphers only on custom TLS contexts; 4 SHA1 ciphers can't carry over [S1][S3] | Blocks upgrade if those ciphers are used | **Not checked** | none |
-| 23 | DLB static IPs (inbound, 2 per DLB worker) | Space inbound static IPs, shared by all apps in the space [S4] | Not documented | L3 follow-up (`network_static_ips`) | none |
-| 24 | App static IPs (outbound, per app; limit 2 × prod vCores) | Space outbound static IPs, shared by all apps; per-app IPs need separate spaces [S4] | Not documented; upgraded space may not show all IPs, ask Support [S4] | L3 follow-up, read through the applications API | staticIps entitlement 0 |
-| 25 | Shared load balancer `<app>.<region>.cloudhub.io` (80→8081, 443→8082) | Space default endpoint or shared space `cloudhub.io`; MuleSoft says avoid the default domain during migration [S5][S6] | n/a | Not a network row; Runtime tab pom transform (`cloudHubDeployment` → `cloudhub2Deployment`, `publicUrl`) | apps deployed |
-| 26 | `mule-worker-*` / `mule-worker-internal-*` DNS, ports 8091/8092 | CH2 internal endpoints; re-check app-to-app calls [S4][S6] | Rules for these ports dropped [S4] | Not handled | n/a |
-| 27 | Shared workers (no VPC) | Shared space: no static IPs, VPN/TGW, vanity domains or custom certs [S7] | n/a | n/a (no network objects) | n/a |
-| 28 | Hybrid servers, server groups, clusters | Hybrid in the target (no Anypoint-managed network) | n/a | Not a network row (Runtime Manager) | root 1 server; EC2 i-0134e6cffa56c763d ready |
+| # | CH1 source | Becomes in CH2 | MuleSoft upgrade | Tool today |
+|---|---|---|---|---|
+| 16 | Dedicated load balancer (DLB) | Space ingress (built in; no separate LB object) | DLB configs checked; custom domains become TLS certs [S1] | **L2** row; cutover (DNS, DLB failover) is a follow-up |
+| 17 | DLB mapping (proxy) rules | Per-app ingress endpoint, path and path rewrite (Ingress tab / `publicUrl`) [S4] | Not migrated | L2 follow-up "recreate" |
+| 18 | DLB allowlist | One inbound firewall rule per CIDR [S4] | n/a | Added as inbound HTTPS (443) rules when the LB row is ticked |
+| 19 | DLB denylist | **No equivalent** (CH2 rules are allow-only; use WAF / Flex Gateway) [S4] | n/a | Not handled (to check) |
+| 20 | DLB custom domains + certificates (SSL endpoints) | Custom TLS context on the space | Best effort; add missing ones under Domains & TLS [S1] | **Not migrated**: TLS context row, certificate content not read, manual |
+| 21 | DLB two-way SSL (client certs) | TLS context truststore (mTLS); "Forward SSL Session" for cert headers [S4] | Best effort | Manual (part of TLS context) |
+| 22 | DLB TLS 1.0/1.1, cipher suites | TLS 1.2/1.3 only; ciphers only on custom TLS contexts; 4 SHA1 ciphers can't carry over [S1][S3] | Blocks upgrade if those ciphers are used | **Not checked** |
+| 23 | DLB static IPs (inbound, 2 per DLB worker) | Space inbound static IPs, shared by all apps in the space [S4] | Not documented | L3 follow-up (`network_static_ips`) |
+| 24 | App static IPs (outbound, per app; limit 2 × prod vCores) | Space outbound static IPs, shared by all apps; per-app IPs need separate spaces [S4] | Not documented; upgraded space may not show all IPs, ask Support [S4] | L3 follow-up, read through the applications API |
+| 25 | Shared load balancer `<app>.<region>.cloudhub.io` (80→8081, 443→8082) | Space default endpoint or shared space `cloudhub.io`; MuleSoft says avoid the default domain during migration [S5][S6] | n/a | Not a network row; Runtime tab pom transform (`cloudHubDeployment` → `cloudhub2Deployment`, `publicUrl`) |
+| 26 | `mule-worker-*` / `mule-worker-internal-*` DNS, ports 8091/8092 | CH2 internal endpoints; re-check app-to-app calls [S4][S6] | Rules for these ports dropped [S4] | Not handled |
+| 27 | Shared workers (no VPC) | Shared space: no static IPs, VPN/TGW, vanity domains or custom certs [S7] | n/a | n/a (no network objects) |
+| 28 | Hybrid servers, server groups, clusters | Hybrid in the target (no Anypoint-managed network) | n/a | Not a network row (Runtime Manager) |
 
 ## 2. CH2-only objects (no CH1 source)
 
@@ -91,23 +91,23 @@ DH 14–21. Lifetimes as in [S13].
 - DLB: name globally unique; up to 4 units (8 workers); 2 static IPs per worker, half active at a time; default timeout 300 s [S9].
 - VPN (CH1): 2 tunnels per connection to one remote public IP; up to 10 VPN connections per VPC (entitlement-bound);
   1.25 Gbps shared; max 95 route entries per VPC; no 0.0.0.0/0 advertisement; static or BGP routing [S13].
-- Base VPC subscription: 2 VPCs [S10]. gstg entitlements: see `NETWORK_SEED_PLAN.md`; Private Spaces are None on every gstg org, so Execute can't create a space on gstg.
+- Base VPC subscription: 2 VPCs [S10].
 - Plan double entitlements while CH1 and CH2 run side by side [S4].
-- Gov Cloud domains: `<app>.usg-w1.gov.cloudhub.io` (prod Gov) [S5]; gstg uses `usg-w1.gstg.cloudhub.io`.
+- Gov Cloud domains: `<app>.usg-w1.gov.cloudhub.io` (prod Gov) [S5].
 
 ## 4. API endpoints seen
 
-Source (CH1), from the tool's code and the gstg seed:
+Source (CH1), from the tool's code:
 
 | Call | Path | Confirmed |
 |---|---|---|
-| VPC list / detail / create | `GET/POST /cloudhub/api/organizations/{org}/vpcs[/{vpcId}]` | live, gstg (create 201, 2026-11-25) |
+| VPC list / detail / create | `GET/POST /cloudhub/api/organizations/{org}/vpcs[/{vpcId}]` | live (create 201) |
 | Env associations | `GET /cloudhub/api/organizations/{owner}/vpcs/associated-environments` | tool code |
 | VPN list / detail / configs | `GET /cloudhub/api/organizations/{owner}/vpcs/{vpcId}/ipsec[/{id}|/configs]` | tool code (Runtime Manager HAR) |
 | Legacy IPsec | `GET /cloudhub/api/organizations/{org}/legacyipsec` | tool code |
-| Load balancers | `GET /cloudhub/api/organizations/{org}/vpcs/{vpcId}/loadbalancers` | tool code (live org); org-level `/loadbalancers` also 200 on gstg |
+| Load balancers | `GET /cloudhub/api/organizations/{org}/vpcs/{vpcId}/loadbalancers` | tool code (live org); org-level `/loadbalancers` also 200 |
 | Apps (static IPs) | `GET /cloudhub/api/applications`, `/cloudhub/api/v2/applications/{domain}` | tool code |
-| Hybrid | `GET /hybrid/api/v1/servers|serverGroups|clusters` + `X-ANYPNT-ORG-ID`, `X-ANYPNT-ENV-ID` | live, gstg |
+| Hybrid | `GET /hybrid/api/v1/servers|serverGroups|clusters` + `X-ANYPNT-ORG-ID`, `X-ANYPNT-ENV-ID` | live |
 | Transit Gateway | not known | `/vpns`, `/transitGateways`, `/tgw` → 404 |
 
 Target (CH2), tool code: `runtimefabric/api/organizations/{org}/privatespaces` (list / create),

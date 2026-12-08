@@ -54,10 +54,10 @@ describe('login settings', () => {
   })
 
   it('keeps a valid SSO portal link and drops one that is not https', () => {
-    saveLogin('source', { baseUrl: 'https://gstg.anypoint.mulesoft.com', clientId: 'abc', method: 'browser', ssoPortalUrl: 'https://example.okta.com/home/app_1/0oa1/aln1' })
+    saveLogin('source', { baseUrl: 'https://eu1.anypoint.mulesoft.com', clientId: 'abc', method: 'browser', ssoPortalUrl: 'https://example.okta.com/home/app_1/0oa1/aln1' })
     saveLogin('target', { baseUrl: 'https://anypoint.mulesoft.com', clientId: 'def', method: 'browser', ssoPortalUrl: 'http://x.example.com' })
     expect(getLoginSettings()).toEqual({
-      source: { baseUrl: 'https://gstg.anypoint.mulesoft.com', clientId: 'abc', method: 'browser', ssoPortalUrl: 'https://example.okta.com/home/app_1/0oa1/aln1' },
+      source: { baseUrl: 'https://eu1.anypoint.mulesoft.com', clientId: 'abc', method: 'browser', ssoPortalUrl: 'https://example.okta.com/home/app_1/0oa1/aln1' },
       target: { baseUrl: 'https://anypoint.mulesoft.com', clientId: 'def', method: 'browser' }
     })
   })

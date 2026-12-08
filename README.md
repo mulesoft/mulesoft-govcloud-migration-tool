@@ -123,7 +123,7 @@ Design: [BROWSER_LOGIN_PLAN.md](BROWSER_LOGIN_PLAN.md).
 
 1. On the **Connect** screen, each org card asks for the control plane URL, the Connected App
    client ID and the client secret. The secret is never saved and is entered each session.
-2. **Sign in with browser** (the default; `anypoint.mulesoft.com`, `gstg.anypoint.mulesoft.com` and `gstage1.platform.mulesoft.com` for now)
+2. **Sign in with browser** (the default; `anypoint.mulesoft.com` and `gov.anypoint.mulesoft.com`)
    calls `window.api.browserLogin(...)`. Main opens Anypoint's sign-in page in the system browser
    (OAuth 2.0 authorization code with PKCE, `prompt=login`) and waits on
    `http://127.0.0.1:53682/callback` (or `:53683`) for up to 10 minutes. SSO and MFA happen in the
@@ -468,7 +468,7 @@ that is on each OS). What can be changed, and where:
 | Setting | Where | Notes |
 |---|---|---|
 | Hosts the app may send credentials to | `ALLOWED_ANYPOINT_HOSTS` in `src/main/anypoint/allowedHosts.ts` | A control plane URL whose host is not on this list is rejected. Add your region or GovCloud domain here and rebuild. Only `https:` is accepted. |
-| Hosts that offer **Sign in with browser** | `BROWSER_LOGIN_HOSTS` in `src/shared/loginHosts.ts` | `anypoint.mulesoft.com`, `gstg.anypoint.mulesoft.com`, `gstage1.platform.mulesoft.com`, `gov.anypoint.mulesoft.com`. Any other allowed host signs in with client secret, username and password. |
+| Hosts that offer **Sign in with browser** | `BROWSER_LOGIN_HOSTS` in `src/shared/loginHosts.ts` | `anypoint.mulesoft.com`, `gov.anypoint.mulesoft.com`. Any other allowed host signs in with client secret, username and password. |
 | Control plane pre-filled on the Connect screen | `DEFAULT_CONTROL_PLANE` in `src/shared/loginHosts.ts` | `https://anypoint.mulesoft.com` |
 
 Both lists are compiled into the app, so a change needs `npm run build` (or a restart of `npm run dev`).
