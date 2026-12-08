@@ -80,11 +80,15 @@ before you run Execute.
 Download the installer for your computer from the
 [Releases page](https://github.com/mulesoft/mulesoft-govcloud-migration-tool/releases):
 
-| Computer | File |
-|---|---|
-| Mac, Apple Silicon (M1 or later) | `govcloud-migration-tool-<version>-mac-arm64.dmg` |
-| Mac, Intel | `govcloud-migration-tool-<version>-mac-x64.dmg` |
-| Windows 64-bit | `govcloud-migration-tool-<version>-win-x64.exe` (installer) |
+| Computer | Minimum version | File |
+|---|---|---|
+| Mac, Apple Silicon (M1 or later) | macOS 13 Ventura or later | `govcloud-migration-tool-<version>-mac-arm64.dmg` |
+| Mac, Intel | macOS 13 Ventura or later | `govcloud-migration-tool-<version>-mac-x64.dmg` |
+| Windows, 64-bit Intel or AMD | Windows 10 or later | `govcloud-migration-tool-<version>-win-x64.exe` (installer) |
+
+The minimum versions come from the Electron release the app is built on (Electron 44). Older macOS
+(12 and earlier) and Windows 7, 8 and 8.1 are not supported. On a Mac, check your version under
+the Apple menu → **About This Mac**.
 
 Each also comes as a `.zip` that needs no install (unzip and run the app inside).
 
