@@ -22,7 +22,7 @@ concurrency:
 jobs:
   checks:
     name: typecheck and tests
-    runs-on: [self-hosted, linux, govcloud-ci]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,7 +47,7 @@ jobs:
 
   perf:
     name: timing budgets (informational)
-    runs-on: [self-hosted, linux, govcloud-ci]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     # Reported, not required: a miss here on a shared runner is a prompt to run
     # `npm run premerge` on a quiet machine, not proof of a regression.

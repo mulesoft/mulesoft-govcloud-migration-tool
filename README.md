@@ -535,7 +535,7 @@ credentials: never commit it, and never paste it into an issue or pull request.
 | `electron.vite.config.ts` | Build and dev server for the main, preload and renderer bundles |
 | `vitest.config.ts` | Test runner. Test globs are per module, so a new top-level module under `src/main` needs its glob added to `include` |
 | `tsconfig.json`, `tsconfig.node.json`, `tsconfig.web.json` | TypeScript, `strict`: main and preload (`node`), renderer (`web`) |
-| `.github/workflows/premerge.yml` | Pull request checks. Runs on the self-hosted `govcloud-ci` runner |
+| `.github/workflows/premerge.yml` | Pull request checks. Runs on GitHub-hosted runners |
 
 ## Maintainers
 

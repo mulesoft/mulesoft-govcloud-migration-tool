@@ -33,7 +33,7 @@ and review each Plan before you run Execute. See [README.md](README.md).
   helpers; plus repository checks for secrets in tracked files, license headers and Salesforce-internal
   references, and GPG-signed commits on a branch.
 - **Pre-merge checks**: `npm run premerge` (typecheck, tests, secret scan, signed commits) and a
-  GitHub Actions workflow for pull requests. The workflow targets the `govcloud-ci` self-hosted runner, because the organization's IP allow list blocks GitHub-hosted runners.
+  GitHub Actions workflow for pull requests. The workflow runs on GitHub-hosted runners.
 - **Claude Code support**: `CLAUDE.md`, a `code-review` skill, a `premerge-checks` skill and a
   read-only `code-reviewer` agent under `.claude/`.
 - A `.gitignore` that keeps `node_modules`, build output, `.env*` and the local dev login defaults
