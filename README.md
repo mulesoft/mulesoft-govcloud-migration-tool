@@ -457,6 +457,86 @@ New behaviour should come with a test in the nearest `__tests__/` folder. Change
 Anypoint APIs should also be checked by hand against non-production source and target orgs; say in
 the pull request what you ran.
 
+## 10. Configuration
+
+The app has no config file to edit for normal use: you enter the control plane URL and Connected
+App client ID on the Connect screen, and everything else is kept in `<userData>` (see §5 for where
+that is on each OS). What can be changed, and where:
+
+### Sign-in hosts (source code)
+
+| Setting | Where | Notes |
+|---|---|---|
+| Hosts the app may send credentials to | `ALLOWED_ANYPOINT_HOSTS` in `src/main/anypoint/allowedHosts.ts` | A control plane URL whose host is not on this list is rejected. Add your region or GovCloud domain here and rebuild. Only `https:` is accepted. |
+| Hosts that offer **Sign in with browser** | `BROWSER_LOGIN_HOSTS` in `src/shared/loginHosts.ts` | `anypoint.mulesoft.com`, `gstg.anypoint.mulesoft.com`, `gstage1.platform.mulesoft.com`, `gov.anypoint.mulesoft.com`. Any other allowed host signs in with client secret, username and password. |
+| Control plane pre-filled on the Connect screen | `DEFAULT_CONTROL_PLANE` in `src/shared/loginHosts.ts` | `https://anypoint.mulesoft.com` |
+
+Both lists are compiled into the app, so a change needs `npm run build` (or a restart of `npm run dev`).
+Keep them short: credentials are only ever sent to hosts on `ALLOWED_ANYPOINT_HOSTS`.
+
+### Connected App
+
+Browser sign-in uses the OAuth 2.0 authorization code flow with PKCE and a loopback redirect.
+Anypoint matches the redirect URI exactly, port included, so register **both** of these on the
+Connected App in each org:
+
+```
+http://127.0.0.1:53682/callback
+http://127.0.0.1:53683/callback
+```
+
+The app tries the first port and falls back to the second if it is busy. The requested scope is
+`full offline_access`. The client secret is only used by the advanced password sign-in, and is never
+saved.
+
+### Saved login settings
+
+The Connect screen remembers each side (`source`, `target`) in `<userData>/login-settings.json`,
+written atomically with file mode `0600`:
+
+| Field | Meaning |
+|---|---|
+| `baseUrl` | Control plane URL. Must be `https` and its host must be in `ALLOWED_ANYPOINT_HOSTS`. |
+| `clientId` | Connected App client ID. Letters, digits, `_` and `-`, 1 to 128 characters. |
+| `method` | `browser` or `password`. |
+| `ssoPortalUrl` | Optional SSO portal link. `https`, no user name or password in the URL, at most 2048 characters. |
+
+No secret, token or user name is stored. An entry that fails validation is ignored (an invalid SSO
+portal link is dropped on its own). Delete the file to forget the saved values.
+
+### Environment variables
+
+| Variable | Effect |
+|---|---|
+| `MIGRATION_DB_PATH` | Use this SQLite file instead of `<userData>/migration.db`. For tests and development. |
+| `DEV_SESSION_TTL_SECONDS` | Dev builds only: sessions lapse after this many seconds, with no refresh, to try the sign-in pause. |
+| `ELECTRON_RENDERER_URL` | Set by `electron-vite` in dev to point the window at the dev server. Do not set it yourself. |
+
+### Files the app writes under `<userData>`
+
+| Path | What it is |
+|---|---|
+| `migration.db`, `-wal`, `-shm`, `migration.db.v<N>.bak` | The local database and its upgrade backups (§5). |
+| `login-settings.json` | Saved login settings, above. |
+| `network-raw/<name>.json` | Raw Network Configurations responses, overwritten on each Discover. |
+| `runtime-artifacts/` | Runtime application JARs downloaded for migration. |
+
+### Local development defaults
+
+To skip retyping credentials while developing, copy `src/renderer/src/devDefaults.example.ts` to
+`src/renderer/src/devDefaults.local.ts` and fill it in. The file is in `.gitignore`, is loaded only
+in dev builds, and only when you click **Fill dev defaults** on the Connect screen. It holds real
+credentials: never commit it, and never paste it into an issue or pull request.
+
+### Tool configuration
+
+| File | Configures |
+|---|---|
+| `electron.vite.config.ts` | Build and dev server for the main, preload and renderer bundles |
+| `vitest.config.ts` | Test runner. Test globs are per module, so a new top-level module under `src/main` needs its glob added to `include` |
+| `tsconfig.json`, `tsconfig.node.json`, `tsconfig.web.json` | TypeScript, `strict`: main and preload (`node`), renderer (`web`) |
+| `.github/workflows/premerge.yml` | Pull request checks. Runs on the self-hosted `govcloud-ci` runner |
+
 ## Maintainers
 
 Maintainers triage issues and pull requests and cut releases. The owning team is MS SPARQ AI Gov
