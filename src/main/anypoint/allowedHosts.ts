@@ -10,17 +10,10 @@ export const ALLOWED_ANYPOINT_HOSTS: string[] = [
   'anypoint.mulesoft.com',
   'grpod1.platform.mulesoft.com',
   'grpod1.platform.mulesoft.mil',
-  'staging-2.example.invalid',
-  'staging1.platform.mulesoft.mil',
   'gov.anypoint.mulesoft.com',
-  'staging-1.example.invalid',
   'eu1.anypoint.mulesoft.com',
   'ca1.platform.mulesoft.com',
-  'jp1.platform.mulesoft.com',
-  'staging-3.example.invalid',
-  'staging-4.example.invalid',
-  'staging-1.example.invalid',
-  'staging-2.example.invalid'
+  'jp1.platform.mulesoft.com'
 ]
 
 // Hosts where browser sign-in is offered (shared with the Connect screen).

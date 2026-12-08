@@ -48,7 +48,7 @@ Run `test:db`, not plain `npx vitest`: `runtime.test.ts` asserts it runs inside 
 - New source files carry the Apache-2.0 license header (copy it from any existing file).
 - New or changed behaviour has tests next to the source in `__tests__/`, and a new test directory is listed in `vitest.config.ts`.
 - No internal hostnames, ticket links to private systems, or customer data in code, tests, or fixtures.
-- The commit message starts with the work item number (for example `W-123456 ...`).
+- The commit message is short and says what changed and why.
 
 ## 5. Review the diff
 
