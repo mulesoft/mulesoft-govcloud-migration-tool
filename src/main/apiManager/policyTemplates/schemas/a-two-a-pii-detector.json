@@ -1,0 +1,94 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "a-two-a-pii-detector",
+  "version": "1.0.2",
+  "name": "A2A PII Detector",
+  "description": "Detects personally identifiable information (PII) in requests sent to the agent",
+  "type": "policy",
+  "category": "A2A",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "a-two-a-pii-detector-flex",
+      "version": "1.1.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.2"
+    }
+  ],
+  "configuration": {
+    "title": "A2A PII Detector",
+    "type": "object",
+    "$id": "a-two-a-pii-detector",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Detects sensitive data that is being sent through the agents",
+    "properties": {
+      "entities": {
+        "type": "array",
+        "title": "PII types",
+        "description": "Select the types of PII you want to detect",
+        "items": {
+          "type": "string",
+          "enum": [
+            "Email",
+            "US SSN",
+            "Credit Card",
+            "Phone Number"
+          ]
+        }
+      },
+      "customPatterns": {
+        "type": "array",
+        "title": "Custom PII Patterns",
+        "description": "Optional custom regex patterns for detecting additional PII types beyond the built-in ones",
+        "items": {
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Pattern Name",
+              "description": "A descriptive name to identify this PII pattern in detection results"
+            },
+            "pattern": {
+              "type": "string",
+              "title": "Regex Pattern",
+              "description": "A regular expression pattern to match sensitive data"
+            }
+          },
+          "required": [
+            "name",
+            "pattern"
+          ],
+          "type": "object"
+        }
+      },
+      "action": {
+        "type": "string",
+        "default": "Log",
+        "title": "Action",
+        "description": "Action to take if PII data is detected.",
+        "enum": [
+          "Reject",
+          "Log",
+          "Log and mask"
+        ]
+      }
+    },
+    "required": [
+      "entities"
+    ]
+  }
+}

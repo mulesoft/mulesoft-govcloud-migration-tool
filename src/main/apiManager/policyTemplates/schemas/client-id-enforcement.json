@@ -1,0 +1,141 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "client-id-enforcement",
+  "version": "1.3.4",
+  "name": "Client ID Enforcement",
+  "description": "All calls to the API must include a client ID and client secret for an application that is registered to use the API.\n\nThis policy will require updates to the RAML/OAS definition in order to function.\nYou can obtain the RAML/OAS snippet and learn more [here](https://docs.mulesoft.com/anypoint-platform-for-apis/client-id-based-policies).\n",
+  "type": "policy",
+  "category": "Compliance",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null,
+    "8",
+    "11",
+    "17"
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Client ID required"
+  ],
+  "violationCategory": "authentication",
+  "encryptionSupported": true,
+  "splitAssetModel": true,
+  "interfaceTransformation": [
+    {
+      "language": "ramlSnippet",
+      "transformation": "Client ID based policies by default expect to obtain the client ID and secret as headers. To enforce this in the API definition a trait can be defined in RAML as shown below.\n\n```\ntraits:\n  - client-id-required:\n      headers:\n        client_id:\n          type: string\n        client_secret:\n          type: string\n      responses:\n        401:\n          description: Unauthorized or invalid client application credentials\n        500:\n          description: Bad response from authorization server, or WSDL SOAP Fault error\n```\n\nThis trait must then be applied to the resource or methods using the `is` RAML attribute.\n\n```\n/products:\n  get:\n    is: [client-id-required]\n    description: Gets a list of all the inventory products.\n```\n\nPlease read [Applying Resource Types and Traits](https://github.com/raml-org/raml-spec/blob/master/versions/raml-08/raml-08.md#resource-types-and-traits) section on RAML documention for more information.\n"
+    },
+    {
+      "language": "ramlV1Snippet",
+      "transformation": "Client ID based policies by default expect to obtain the client ID and secret as headers. To enforce this in the API definition a trait can be defined in RAML as shown below.\n\n```\ntraits:\n  client-id-required:\n    headers:\n      client_id:\n        type: string\n      client_secret:\n        type: string\n    responses:\n      401:\n        description: Unauthorized or invalid client application credentials\n      500:\n        description: Bad response from authorization server, or WSDL SOAP Fault error\n```\n\nThis trait must then be applied to the resource or methods using the `is` RAML attribute.\n\n```\n/products:\n  get:\n    is: [client-id-required]\n    description: Gets a list of all the inventory products.\n```\n\nPlease read [Applying Resource Types and Traits](https://github.com/raml-org/raml-spec/blob/master/versions/raml-10/raml-10.md#applying-resource-types-and-traits) section on RAML documention for more information.\n"
+    },
+    {
+      "language": "oasV2Snippet",
+      "transformation": "Client ID based policies by default expect to obtain the client ID and secret as headers. To enforce this in the API definition parameters can be defined in OAS as shown below.\n```\n\"parameters\": {\n  \"client_id\": {\n    \"type\": \"string\",\n    \"in\": \"header\",\n    \"name\": \"client_id\",\n    \"required\": true\n  },\n  \"client_secret\": {\n    \"type\": \"string\",\n    \"in\": \"header\",\n    \"name\": \"client_secret\",\n    \"required\": true\n  }\n},\n\"responses\": {\n \"trait:client-id-required:401\": {\n   \"description\": \"Unauthorized or invalid client application credentials\"\n },\n \"trait:client-id-required:500\": {\n   \"description\": \"Bad response from authorization server, or WSDL SOAP Fault error\"\n }\n}\n```\nRelative reference must then be applied to the paths that require client id authentication.\n```\n\"paths\": {\n  \"/products\": {\n    \"get\": {\n      \"description\": \"Gets a list of all the inventory products.\",\n      \"operationId\": \"GET_products\",\n      \"responses\": {\n        \"default\": {\n          \"description\": \"\"\n        },\n        \"401\": {\n          \"$ref\": \"#/responses/trait:client-id-required:401\"\n        },\n        \"500\": {\n          \"$ref\": \"#/responses/trait:client-id-required:500\"\n        }\n      },\n      \"parameters\": [\n        {\n          \"$ref\": \"#/parameters/client_id\"\n        },\n        {\n          \"$ref\": \"#/parameters/client_secret\"\n        }\n      ]\n    }\n  }\n}\n```\nPlease read [Open Api Specification for more information](https://swagger.io/specification/v2/).\n"
+    },
+    {
+      "language": "oasV3Snippet",
+      "transformation": "Client ID based policies by default expect to obtain the client ID and secret as headers. To enforce this in the API definition parameters can be defined to the components object in OAS as shown below.\n```\n\"components\": {\n  \"parameters\": {\n    \"client_id\": {\n      \"in\": \"header\",\n      \"name\": \"client_id\",\n      \"required\": true,\n      \"schema\": {\n        \"type\": \"string\"\n      }\n    },\n    \"client_secret\": {\n      \"in\": \"header\",\n      \"name\": \"client_secret\",\n      \"required\": true,\n      \"schema\": {\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"responses\": {\n   \"trait_client-id-required_401\": {\n     \"description\": \"Unauthorized or invalid client application credentials\"\n   },\n   \"trait_client-id-required_500\": {\n     \"description\": \"Bad response from authorization server, or WSDL SOAP Fault error\"\n   }\n  }\n}\n```\nRelative reference must then be applied to the paths that require client id authentication.\n```\n\"paths\": {\n  \"/products\": {\n    \"get\": {\n      \"description\": \"Gets a list of all the inventory products.\",\n      \"operationId\": \"GET_products\",\n      \"responses\": {\n        \"default\": {\n          \"description\": \"\"\n        },\n        \"401\": {\n          \"$ref\": \"#/components/responses/trait_client-id-required_401\"\n        },\n        \"500\": {\n          \"$ref\": \"#/components/responses/trait_client-id-required_500\"\n        }\n      },\n      \"parameters\": [\n        {\n          \"$ref\": \"#/components/parameters/client_id\"\n        },\n        {\n          \"$ref\": \"#/components/parameters/client_secret\"\n        }\n      ]\n    }\n  }\n}\n```\nPlease read [Open Api Specification for more information](https://swagger.io/docs/specification/about/).\n"
+    }
+  ],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "client-id-enforcement-flex",
+      "version": "1.2.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.3.2"
+    },
+    {
+      "assetId": "client-id-enforcement-mule",
+      "version": "1.5.0",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.3.2"
+    }
+  ],
+  "configuration": {
+    "title": "Client ID Enforcement",
+    "type": "object",
+    "description": "All calls to the API must include a client ID and client secret for an application that is registered to use the API.\n\nThis policy will require updates to the RAML/OAS definition in order to function.\nYou can obtain the RAML/OAS snippet and learn more [here](https://docs.mulesoft.com/anypoint-platform-for-apis/client-id-based-policies).\n",
+    "properties": {
+      "credentialsOriginHasHttpBasicAuthenticationHeader": {
+        "title": "Credentials origin",
+        "type": "string",
+        "description": "Origin of the Client ID and Client Secret credentials.",
+        "default": "customExpression",
+        "oneOf": [
+          {
+            "title": "HTTP Basic Authentication Header",
+            "const": "httpBasicAuthenticationHeader"
+          },
+          {
+            "title": "Custom Expression",
+            "const": "customExpression"
+          }
+        ]
+      }
+    },
+    "required": [
+      "credentialsOriginHasHttpBasicAuthenticationHeader",
+      "clientIdExpression"
+    ],
+    "unevaluatedProperties": true,
+    "if": {
+      "properties": {
+        "credentialsOriginHasHttpBasicAuthenticationHeader": {
+          "const": "customExpression"
+        }
+      },
+      "required": [
+        "credentialsOriginHasHttpBasicAuthenticationHeader"
+      ]
+    },
+    "then": {
+      "properties": {
+        "clientIdExpression": {
+          "title": "Client ID Expression",
+          "type": "string",
+          "format": "dataweaveExpression",
+          "description": "DataWeave Expression to be used to extract the Client ID from API requests",
+          "default": "#[attributes.headers['client_id']]"
+        },
+        "clientSecretExpression": {
+          "title": "Client Secret Expression",
+          "type": "string",
+          "format": "dataweaveExpression",
+          "description": "DataWeave Expression to be used to extract the Client Secret from API requests",
+          "default": "#[attributes.headers['client_secret']]"
+        }
+      }
+    },
+    "else": {
+      "properties": {
+        "clientIdExpression": {
+          "@context": {
+            "@characteristics": [
+              "config:defaultAsConst",
+              "config:hidden"
+            ]
+          },
+          "default": "#[attributes.headers['client_id']]",
+          "format": "dataweaveExpression",
+          "title": "Client ID Expression",
+          "type": "string",
+          "description": "DataWeave Expression to be used to extract the Client ID from API requests"
+        }
+      }
+    },
+    "@context": {
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "client-id-enforcement",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

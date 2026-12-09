@@ -1,0 +1,82 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "dataweave-body-transformation",
+  "version": "1.0.0",
+  "name": "DataWeave Body Transformation",
+  "description": "Transforms the body of request or response traffic with DW script.",
+  "type": "policy",
+  "category": "Transformation",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "DataWeave Body Transformation"
+  ],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "dataweave-body-transformation-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "@context": {
+      "@vocab": "anypoint://vocabulary/policy.yaml#",
+      "security": "anypoint://vocabulary/policy.yaml#",
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "title": "DataWeave Body Transformation",
+    "type": "object",
+    "description": "Transforms the body of request or response traffic with DW script.",
+    "unevaluatedProperties": false,
+    "properties": {
+      "script": {
+        "title": "Script",
+        "description": "The script to transform the body. Test your script at: https://dataweave.mulesoft.com/learn/",
+        "type": "string",
+        "default": "%dw 2.0\noutput application/json\n---\npayload",
+        "@context": {
+          "@characteristics": [
+            "config:longText"
+          ]
+        }
+      },
+      "requestFlow": {
+        "title": "Request Flow",
+        "description": "When the script should be executed.",
+        "type": "string",
+        "default": "onRequest",
+        "oneOf": [
+          {
+            "title": "On Request",
+            "const": "onRequest"
+          },
+          {
+            "title": "On Response",
+            "const": "onResponse"
+          }
+        ]
+      }
+    },
+    "required": [
+      "script",
+      "requestFlow"
+    ],
+    "$id": "dataweave-body-transformation",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

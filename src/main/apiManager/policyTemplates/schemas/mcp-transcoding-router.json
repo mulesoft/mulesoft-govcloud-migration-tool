@@ -1,0 +1,92 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "mcp-transcoding-router",
+  "version": "1.0.1",
+  "name": "MCP Transcoding Router",
+  "description": "Routes to a given upstream based on the mcp component that is being invoked.",
+  "type": "policy",
+  "category": "MCP",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "mcp-transcoding-router-flex",
+      "version": "1.0.7",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "MCP Transcoding Router",
+    "type": "object",
+    "$id": "mcp-transcoding-router",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Routes to a given upstream based on the mcp component that is being invoked.",
+    "properties": {
+      "transcodingPath": {
+        "type": "string",
+        "default": "/",
+        "title": "Transcoding Path",
+        "description": "Path segment appended to the API base path to form the MCP endpoint path. For example, with base path \"/api/\" and transcodingPath \"/mcp\", the MCP endpoint path is /api/mcp/."
+      },
+      "routes": {
+        "type": "array",
+        "title": "Routes",
+        "description": "The list of routes where to route",
+        "items": {
+          "properties": {
+            "upstreamName": {
+              "type": "string",
+              "title": "Upstream Name"
+            },
+            "tools": {
+              "type": "array",
+              "title": "Tools",
+              "description": "The list of tools that will be route to this upstream",
+              "items": {
+                "type": "string"
+              }
+            },
+            "resources": {
+              "type": "array",
+              "title": "Resources",
+              "description": "The list of resources that will be route to this upstream",
+              "items": {
+                "type": "string"
+              }
+            },
+            "prompts": {
+              "type": "array",
+              "title": "Prompts",
+              "description": "The list of prompts that will be route to this upstream",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "upstreamName"
+          ],
+          "type": "object"
+        }
+      }
+    },
+    "required": [
+      "routes"
+    ]
+  }
+}

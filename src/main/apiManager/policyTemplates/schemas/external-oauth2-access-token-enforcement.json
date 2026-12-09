@@ -1,0 +1,120 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "external-oauth2-access-token-enforcement",
+  "version": "1.6.1",
+  "name": "OAuth 2.0 Access Token Enforcement using Mule OAuth Provider",
+  "description": "Enforces use of an OAuth 2.0 access token issued through an Mule OAuth provider.\n\nThis policy will require updates to the RAML/OAS definition in order to function.\nYou can obtain the RAML snippet and learn more [here](https://github.com/raml-org/raml-spec/blob/master/versions/raml-08/raml-08.md#security).\nYou can obtain OAS snippet and learn more [here](https://swagger.io/specification/v2/#securityRequirementObject).\n",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    "8",
+    "11",
+    "17"
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "OAuth 2.0 protected"
+  ],
+  "violationCategory": "authentication",
+  "encryptionSupported": true,
+  "splitAssetModel": true,
+  "interfaceTransformation": [
+    {
+      "language": "ramlSnippet",
+      "transformation": "OAuth based token enforcement policies require a security scheme to be defined in RAML. The snippet below is a sample that allows all OAuth grant types and uses the Authorization URI and the Access Token URI from your configuration.\n\n```\nsecuritySchemes:\n  - oauth_2_0:\n      description: |\n        This API supports OAuth 2.0 for authenticating all API requests.\n      type: OAuth 2.0\n      describedBy:\n        queryParameters:\n          access_token:\n            description: |\n               Used to send a valid OAuth 2 access token.\n            type: string\n        responses:\n          400:\n            description: Invalid token.\n          401:\n            description: |\n              Unauthorized or Connection error when connecting to the authorization server.\n          403:\n            description: |\n              Forbidden, invalid client application credentials.\n          500:\n            description: |\n              Bad response from authorization server, or WSDL SOAP Fault error.\n      settings:\n        authorizationUri: {{authorizationUri}}\n        accessTokenUri: {{accessTokenUri}}\n        authorizationGrants: {{authorizationGrants}}\n```\n\nTo enforce this security scheme the API definition must use the `securedBy` RAML attribute as well.\n\n```\n/users:\n  get:\n    securedBy: [oauth_2_0]\n```\n\nPlease read [Security](https://github.com/raml-org/raml-spec/blob/master/versions/raml-08/raml-08.md#security) section on RAML documention for more information.\n"
+    },
+    {
+      "language": "ramlV1Snippet",
+      "transformation": "OAuth based token enforcement policies require a security scheme to be defined in RAML. The snippet below is a sample that allows all OAuth grant types and uses the Authorization URI and the Access Token URI from your configuration.\n\n```\nsecuritySchemes:\n  oauth_2_0:\n    description: |\n      This API supports OAuth 2.0 for authenticating all API requests.\n    type: OAuth 2.0\n    describedBy:\n      queryParameters:\n        access_token:\n          description: |\n             Used to send a valid OAuth 2 access token.\n          type: string\n      responses:\n        400:\n          description: Invalid token.\n        401:\n          description: |\n            Unauthorized or Connection error when connecting to the authorization server.\n        403:\n          description: |\n            Forbidden, invalid client application credentials.\n        500:\n          description: |\n            Bad response from authorization server, or WSDL SOAP Fault error.\n    settings:\n      authorizationUri: {{authorizationUri}}\n      accessTokenUri: {{accessTokenUri}}\n      authorizationGrants: {{authorizationGrants}}\n```\n\nTo enforce this security scheme the API definition must use the `securedBy` RAML attribute as well.\n\n```\n/users:\n  get:\n    securedBy: [oauth_2_0]\n```\n\nPlease read [Security Schemes](https://github.com/raml-org/raml-spec/blob/master/versions/raml-10/raml-10.md#security-schemes) section on RAML documention for more information.\n"
+    },
+    {
+      "language": "oasV2Snippet",
+      "transformation": "OAuth based token enforcement policies require a security scheme to be defined in OAS. The snippet below is a sample that allows all OAuth grant types and uses the Authorization URI and the Access Token URI from your configuration.\n```\n\"securityDefinitions\": {\n  \"oauth_2_0\": {\n    \"type\": \"oauth2\",\n    \"description\": \"This API supports OAuth 2.0 for authenticating all API requests.\",\n    \"in\": \"header\",\n    \"name\": \"authorization\",\n    \"flow\": \"{{authorizationGrants}}\",\n    \"authorizationUrl\": \"{{authorizationUri}}\",\n    \"tokenUrl\": \"{{accessTokenUri}}\",\n    \"scopes\": {\n      \"write:scope\": \"write scope for resource\"\n    }\n  }\n},\n\"responses\": {\n  \"securedBy:oauth_2_0:400\" : {\n    \"description\": \"Invalid token.\"\n  },\n  \"securedBy:oauth_2_0:401\" : {\n    \"description\": \"Unauthorized or Connection error when connecting to the authorization server.\"\n  },\n  \"securedBy:oauth_2_0:403\" : {\n    \"description\" : \"Forbidden, invalid client application credentials.\"\n  }\n  \"securedBy:oauth_2_0:500\" : {\n    \"description\": \"Bad response from authorization server, or WSDL SOAP Fault error.\"\n  }\n}\n```\n\nTo enforce this security scheme the API definition must use the `security` OAS path property as well.\n\n```\n\"paths\": {\n  \"/products\": {\n    \"get\": {\n      \"security\": [\n        {\n          \"oauth_2_0\": [\"write:scope\"]\n        }\n      ],\n      \"description\": \"Gets a list of all the inventory products.\",\n      \"operationId\": \"GET_products\",\n      \"responses\": {\n        \"default\": {\n          \"description\": \"\"\n        },\n        \"400\": {\n          \"$ref\": \"#/responses/securedBy:oauth_2_0:400\"\n        },\n        \"401\": {\n          \"$ref\": \"#/responses/securedBy:oauth_2_0:401\"\n        },\n        \"403\": {\n          \"$ref\": \"#/responses/securedBy:oauth_2_0:403\"\n        },\n        \"500\": {\n          \"$ref\": \"#/responses/securedBy:oauth_2_0:500\"\n        }\n      }\n    }\n  }\n}\n```\n\nPlease read [Security Definitions Object](https://swagger.io/specification/v2/#securityDefinitionsObject) section on OAS doc for more information.\n"
+    },
+    {
+      "language": "oasV3Snippet",
+      "transformation": "OAuth based token enforcement policies require a security scheme to be defined in the components object in OAS. The snippet below is a sample that allows all OAuth grant types and uses the Authorization URI and the Access Token URI from your configuration.\n```\n\"components\": {\n  \"securitySchemes\": {\n    \"oauth_2_0\": {\n      \"type\": \"oauth2\",\n      \"description\": \"This API supports OAuth 2.0 for authenticating all API requests.\",\n      \"flows\": {\n        \"{{authorizationGrants}}\": {\n          \"authorizationUrl\": \"{{authorizationUri}}\",\n          \"tokenUrl\": \"{{accessTokenUri}}\",\n          \"scopes\": {\n            \"write:scope\": \"write scope for resource\"\n          }\n        }\n      }\n    }\n  },\n  \"responses\": {\n    \"securedBy_oauth_2_0_400\" : {\n      \"description\": \"Invalid token.\"\n    },\n    \"securedBy_oauth_2_0_401\" : {\n      \"description\": \"Unauthorized or Connection error when connecting to the authorization server.\"\n    },\n    \"securedBy_oauth_2_0_403\" : {\n      \"description\" : \"Forbidden, invalid client application credentials.\"\n    },\n    \"securedBy_oauth_2_0_500\" : {\n      \"description\": \"Bad response from authorization server, or WSDL SOAP Fault error.\"\n    }\n  }\n}\n```\n\nTo enforce this security scheme the API definition must use the `security` OAS path property as well.\n\n```\n\"paths\": {\n  \"/products\": {\n    \"get\": {\n      \"security\": [\n        {\n          \"oauth_2_0\": [\"write:scope\"]\n        }\n      ],\n      \"description\": \"Gets a list of all the inventory products.\",\n      \"operationId\": \"GET_products\",\n      \"responses\": {\n        \"default\": {\n          \"description\": \"\"\n        },\n        \"400\": {\n          \"$ref\": \"#/components/responses/securedBy_oauth_2_0_400\"\n        },\n        \"401\": {\n          \"$ref\": \"#/components/responses/securedBy_oauth_2_0_401\"\n        },\n        \"403\": {\n          \"$ref\": \"#/components/responses/securedBy_oauth_2_0_403\"\n        },\n        \"500\": {\n          \"$ref\": \"#/components/responses/securedBy_oauth_2_0_500\"\n        }\n      }\n    }\n  }\n}\n```\n\nPlease read [OAuth 2.0](https://swagger.io/docs/specification/authentication/oauth2/) section on OAS doc for more information.\n"
+    }
+  ],
+  "technologies": [
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "external-oauth2-access-token-enforcement-mule",
+      "version": "1.7.2",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.6.0"
+    }
+  ],
+  "configuration": {
+    "title": "OAuth 2.0 Access Token Enforcement using Mule OAuth Provider",
+    "type": "object",
+    "description": "Enforces use of an OAuth 2.0 access token issued through an Mule OAuth provider.\n\nThis policy will require updates to the RAML/OAS definition in order to function.\nYou can obtain the RAML snippet and learn more [here](https://github.com/raml-org/raml-spec/blob/master/versions/raml-08/raml-08.md#security).\nYou can obtain OAS snippet and learn more [here](https://swagger.io/specification/v2/#securityRequirementObject).\n",
+    "properties": {
+      "scopes": {
+        "title": "Scopes",
+        "type": "string",
+        "description": "A space-separated list of supported scopes."
+      },
+      "scopeValidationCriteria": {
+        "title": "Scope Validation Criteria",
+        "type": "string",
+        "description": "Determines if the token must contain all defined scopes or just one.",
+        "default": "AND",
+        "oneOf": [
+          {
+            "title": "Contains all scopes",
+            "const": "AND"
+          },
+          {
+            "title": "Contains any scope",
+            "const": "OR"
+          }
+        ]
+      },
+      "tokenUrl": {
+        "title": "Access Token validation endpoint url",
+        "type": "string",
+        "description": "The url of the Access Token validation endpoint of the External OAuth2 Provider."
+      },
+      "secureTrustStore": {
+        "title": "Validate TLS Certificate",
+        "type": "boolean",
+        "description": "Enable third-party authentication server TLS validation. See policy documentation for installing self-signed certificates.",
+        "default": false
+      },
+      "exposeHeaders": {
+        "title": "Expose Headers",
+        "type": "boolean",
+        "description": "In a proxy scenario, defines if headers should be exposed in the request to the backend. The headers that may be sent are the user properties returned by the federation server when validating the access token with a 'X-AGW-' prefix.",
+        "default": false
+      },
+      "skipClientIdValidation": {
+        "title": "Skip Client Id Validation",
+        "type": "boolean",
+        "description": "Skips client application's API contract validation.",
+        "default": false
+      },
+      "authenticationTimeout": {
+        "title": "Authentication request timeout",
+        "type": "integer",
+        "description": "Sets the maximum time, in milliseconds, to wait for a response when authenticating with the Access Token validation endpoint",
+        "default": 10000,
+        "maximum": 300000,
+        "minimum": 1
+      }
+    },
+    "required": [
+      "tokenUrl"
+    ],
+    "unevaluatedProperties": true,
+    "$id": "external-oauth2-access-token-enforcement",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}

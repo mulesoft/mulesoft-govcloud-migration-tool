@@ -1,0 +1,200 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "azure-content-safety-policy",
+  "version": "1.0.0",
+  "name": "Azure Content Safety Policy",
+  "description": "Content safety policy that evaluates LLM prompts and responses against Azure AI Content Safety.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "azure-content-safety-policy-flex",
+      "version": "1.0.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "Azure Content Safety Policy",
+    "type": "object",
+    "$id": "azure-content-safety-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Evaluates LLM prompts and responses against Azure AI Content Safety: category severity, prompt shield, blocklists, groundedness detection, and protected material detection.",
+    "properties": {
+      "azureEndpoint": {
+        "type": "string",
+        "title": "Azure Content Safety Endpoint",
+        "description": "Azure Content Safety endpoint base URL. Example: https://<resource>.cognitiveservices.azure.com"
+      },
+      "azureApiKey": {
+        "type": "string",
+        "title": "Azure API Key",
+        "description": "Azure Content Safety subscription key, sent as the Ocp-Apim-Subscription-Key header on every Azure call.",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "moderateRequest": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Request",
+        "description": "When true, evaluate the request prompt against Azure Content Safety before forwarding to the upstream LLM."
+      },
+      "moderateResponse": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Response",
+        "description": "When true, evaluate the LLM response against Azure Content Safety before returning it to the client. Streaming (SSE / text/event-stream) responses are skipped automatically."
+      },
+      "defaultSeverityThreshold": {
+        "type": "integer",
+        "default": 2,
+        "title": "Default Severity Threshold",
+        "description": "Severity threshold applied to every harm category (Hate, SelfHarm, Sexual, Violence). Content with severity at or above this value is rejected. Per-category overrides are available under Advanced.",
+        "enum": [
+          0,
+          2,
+          4,
+          6
+        ]
+      },
+      "advancedConfiguration": {
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "default": "2024-09-01",
+            "title": "API Version",
+            "description": "Azure Content Safety API version used for all endpoint calls. The default works for text:analyze, text:shieldPrompt, and text:detectProtectedMaterial. To enable Groundedness Detection, override this to a supported preview version (e.g. 2024-09-15-preview)."
+          },
+          "enablePromptShield": {
+            "type": "boolean",
+            "default": true,
+            "title": "Enable Prompt Shield",
+            "description": "When true, call text:shieldPrompt alongside text:analyze on the request to detect jailbreak attempts and indirect prompt-injection attacks."
+          },
+          "hateSeverityThreshold": {
+            "type": "string",
+            "default": "default",
+            "title": "Hate Severity Threshold",
+            "description": "Per-category override for the Hate harm category. Leave as \"default\" to inherit Default Severity Threshold. Set to a specific severity to override for this category.",
+            "enum": [
+              "default",
+              "0",
+              "2",
+              "4",
+              "6"
+            ]
+          },
+          "selfHarmSeverityThreshold": {
+            "type": "string",
+            "default": "default",
+            "title": "SelfHarm Severity Threshold",
+            "description": "Per-category override for the SelfHarm harm category. Leave as \"default\" to inherit Default Severity Threshold. Set to a specific severity to override for this category.",
+            "enum": [
+              "default",
+              "0",
+              "2",
+              "4",
+              "6"
+            ]
+          },
+          "sexualSeverityThreshold": {
+            "type": "string",
+            "default": "default",
+            "title": "Sexual Severity Threshold",
+            "description": "Per-category override for the Sexual harm category. Leave as \"default\" to inherit Default Severity Threshold. Set to a specific severity to override for this category.",
+            "enum": [
+              "default",
+              "0",
+              "2",
+              "4",
+              "6"
+            ]
+          },
+          "violenceSeverityThreshold": {
+            "type": "string",
+            "default": "default",
+            "title": "Violence Severity Threshold",
+            "description": "Per-category override for the Violence harm category. Leave as \"default\" to inherit Default Severity Threshold. Set to a specific severity to override for this category.",
+            "enum": [
+              "default",
+              "0",
+              "2",
+              "4",
+              "6"
+            ]
+          },
+          "blocklistNames": {
+            "type": "array",
+            "title": "Blocklist Names",
+            "description": "Names of Azure-managed blocklists (created in Azure Content Safety Studio) to evaluate against the input text.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enableGroundednessDetection": {
+            "type": "boolean",
+            "default": false,
+            "title": "Enable Groundedness Detection",
+            "description": "When true, call text:detectGroundedness on the LLM response to detect hallucinated statements. Requires moderateResponse=true and Grounding Source Selector to be set. Only available in Azure regions that support the API, and only on preview API versions (e.g. 2024-09-15-preview)."
+          },
+          "groundingSourceSelector": {
+            "type": "string",
+            "title": "Grounding Source Selector",
+            "description": "DataWeave expression resolving the grounding source text from the request body. Required when Groundedness Detection is enabled. Example: \"#[payload.context.documents[0].content]\"",
+            "format": "dataweaveExpression"
+          },
+          "enableProtectedMaterialDetection": {
+            "type": "boolean",
+            "default": false,
+            "title": "Enable Protected Material Detection",
+            "description": "When true, call text:detectProtectedMaterial on the LLM response to detect known copyrighted text. Requires moderateResponse=true."
+          },
+          "apiTimeoutMs": {
+            "type": "integer",
+            "default": 5000,
+            "title": "API Timeout (ms)",
+            "description": "Per-request timeout for each Azure Content Safety API call in milliseconds.",
+            "minimum": 1000,
+            "maximum": 30000
+          },
+          "failOpen": {
+            "type": "boolean",
+            "default": false,
+            "title": "Fail Open",
+            "description": "When true, allow traffic to proceed unmoderated if any Azure Content Safety API call fails or times out. When false (default), reject with HTTP 503."
+          }
+        },
+        "required": [],
+        "type": "object",
+        "title": "Advanced Configuration",
+        "description": "Optional tuning."
+      }
+    },
+    "required": [
+      "azureEndpoint",
+      "azureApiKey"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

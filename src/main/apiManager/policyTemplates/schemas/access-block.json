@@ -1,0 +1,42 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "access-block",
+  "version": "1.0.1",
+  "name": "Access Block",
+  "description": "Blocks the access to the api",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "access-block-flex",
+      "version": "1.0.1",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.1"
+    }
+  ],
+  "configuration": {
+    "title": "Access Block",
+    "type": "object",
+    "$id": "access-block",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Blocks the access to the api.",
+    "properties": {},
+    "required": []
+  }
+}

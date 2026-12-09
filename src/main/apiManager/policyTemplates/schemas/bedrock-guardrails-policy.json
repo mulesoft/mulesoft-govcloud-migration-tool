@@ -1,0 +1,159 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "bedrock-guardrails-policy",
+  "version": "1.0.0",
+  "name": "Amazon Bedrock Guardrails Policy",
+  "description": "Content safety policy that evaluates LLM prompts and responses against an Amazon Bedrock guardrail (content filters, denied topics, word filters, PII detection, contextual grounding) via the ApplyGuardrail API.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "bedrock-guardrails-policy-flex",
+      "version": "1.0.2",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "Amazon Bedrock Guardrails Policy",
+    "type": "object",
+    "$id": "bedrock-guardrails-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Evaluates LLM prompts and responses against an Amazon Bedrock guardrail (content filters, denied topics, word filters, PII detection, contextual grounding) via the ApplyGuardrail API.",
+    "properties": {
+      "bedrockEndpoint": {
+        "type": "string",
+        "title": "Bedrock Runtime Endpoint",
+        "description": "Amazon Bedrock Runtime endpoint URL. Example: https://bedrock-runtime.us-east-1.amazonaws.com"
+      },
+      "awsCredentials": {
+        "properties": {
+          "accessKeyId": {
+            "type": "string",
+            "title": "Access Key ID",
+            "description": "AWS access key ID.",
+            "@context": {
+              "@characteristics": [
+                "security:sensitive"
+              ]
+            }
+          },
+          "secretAccessKey": {
+            "type": "string",
+            "title": "Secret Access Key",
+            "description": "AWS secret access key.",
+            "@context": {
+              "@characteristics": [
+                "security:sensitive"
+              ]
+            }
+          },
+          "sessionToken": {
+            "type": "string",
+            "title": "Session Token",
+            "description": "Required when using STS or SSO temporary credentials. Leave empty for long-lived IAM user credentials.",
+            "@context": {
+              "@characteristics": [
+                "security:sensitive"
+              ]
+            }
+          },
+          "region": {
+            "type": "string",
+            "title": "Region",
+            "description": "AWS region of the Bedrock Runtime endpoint (e.g., us-east-1). Must match the region in bedrockEndpoint."
+          }
+        },
+        "required": [
+          "accessKeyId",
+          "secretAccessKey",
+          "region"
+        ],
+        "type": "object",
+        "title": "AWS Credentials",
+        "description": "AWS credentials and region used for SigV4 request signing."
+      },
+      "guardrailIdentifier": {
+        "type": "string",
+        "title": "Guardrail Identifier",
+        "description": "The unique ID of the Bedrock guardrail to apply (e.g., abc123def456). Find this in AWS Console → Bedrock → Guardrails."
+      },
+      "guardrailVersion": {
+        "type": "string",
+        "default": "DRAFT",
+        "title": "Guardrail Version",
+        "description": "Guardrail version to apply. Use DRAFT for the working draft or pin to a numeric version (e.g., \"1\", \"2\") for production deployments."
+      },
+      "moderateRequest": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Request",
+        "description": "When true, evaluate the request prompt against the guardrail before forwarding to the upstream LLM."
+      },
+      "moderateResponse": {
+        "type": "boolean",
+        "default": true,
+        "title": "Moderate Response",
+        "description": "When true, evaluate the LLM response against the guardrail before returning it to the client. Streaming (SSE / text/event-stream) responses are skipped in this case."
+      },
+      "advancedConfiguration": {
+        "properties": {
+          "groundingSourceSelector": {
+            "type": "string",
+            "title": "Grounding Source Selector",
+            "description": "DataWeave expression resolving the grounding source text from the request body. Required only when contextual grounding is enabled on the guardrail. Must be set together with groundingQuerySelector — Bedrock requires both query and grounding_source qualifiers; configuring only one causes ApplyGuardrail to fail with HTTP 400. Example: \"#[payload.messages[0].content]\"",
+            "format": "dataweaveExpression"
+          },
+          "groundingQuerySelector": {
+            "type": "string",
+            "title": "Grounding Query Selector",
+            "description": "DataWeave expression resolving the user query text from the request body. Required only when contextual grounding is enabled on the guardrail. Must be set together with groundingSourceSelector (see that field for details). Example: \"#[payload.messages[1].content]\"",
+            "format": "dataweaveExpression"
+          },
+          "apiTimeoutMs": {
+            "type": "integer",
+            "default": 5000,
+            "title": "API Timeout (ms)",
+            "description": "Bedrock ApplyGuardrail call timeout in milliseconds.",
+            "minimum": 1000,
+            "maximum": 30000
+          },
+          "failOpen": {
+            "type": "boolean",
+            "default": false,
+            "title": "Fail Open",
+            "description": "When true, allow traffic to proceed unmoderated if the Bedrock API call fails or times out. When false, reject with HTTP 503."
+          }
+        },
+        "required": [],
+        "type": "object",
+        "title": "Advanced Configuration",
+        "description": "Optional tuning."
+      }
+    },
+    "required": [
+      "bedrockEndpoint",
+      "awsCredentials",
+      "guardrailIdentifier"
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#"
+    }
+  }
+}

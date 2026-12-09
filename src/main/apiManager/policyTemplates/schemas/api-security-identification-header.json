@@ -1,0 +1,52 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "api-security-identification-header",
+  "version": "1.0.1",
+  "name": "API Security-Identification Header",
+  "description": "Adds API instance identifiers as response headers for external security platform correlation",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    "8",
+    "11",
+    "17",
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "api-security-identification-header-flex",
+      "version": "1.0.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    },
+    {
+      "assetId": "api-security-identification-header-mule",
+      "version": "1.0.0",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "API Security-Identification Header",
+    "type": "object",
+    "$id": "api-security-identification-header",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Adds API instance identifiers as response headers for external security platform correlation",
+    "properties": {},
+    "required": []
+  }
+}

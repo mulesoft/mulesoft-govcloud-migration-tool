@@ -1,0 +1,70 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "regex-prompt-guard-policy",
+  "version": "1.0.0",
+  "name": "Regex Prompt Guard Policy",
+  "description": "Blocks LLM requests containing content matching deny-listed regex patterns. Protects against prompt injection and other text-based attacks.",
+  "type": "policy",
+  "category": "LLM",
+  "interfaceScope": [
+    "api"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": null,
+  "providedCharacteristics": [],
+  "violationCategory": null,
+  "encryptionSupported": null,
+  "splitAssetModel": true,
+  "interfaceTransformation": null,
+  "technologies": [
+    "flexGateway"
+  ],
+  "implementations": [
+    {
+      "assetId": "regex-prompt-guard-policy-flex",
+      "version": "1.0.2",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.0.0"
+    }
+  ],
+  "configuration": {
+    "title": "Regex Prompt Guard Policy",
+    "type": "object",
+    "$id": "regex-prompt-guard-policy",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "description": "Blocks LLM requests containing content matching deny-listed regex patterns. Protects against prompt injection and other text-based attacks.",
+    "properties": {
+      "denyPatterns": {
+        "type": "array",
+        "title": "Deny Patterns",
+        "description": "List of regex patterns to block. If any pattern matches the prompt content, the request is denied.",
+        "minItems": 1,
+        "items": {
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "Pattern Name",
+              "description": "Human-readable name for the pattern (e.g., \"prompt-injection\", \"jailbreak\")"
+            },
+            "pattern": {
+              "type": "string",
+              "title": "Regex Pattern",
+              "description": "PCRE-compatible regex. Use (?i) for case-insensitive. Use .* for any characters (avoid backslash-s as it may not parse).   Example: (?i)ignore.*(all.*)?(previous|above|prior).*instructions"
+            }
+          },
+          "required": [
+            "name",
+            "pattern"
+          ],
+          "type": "object"
+        }
+      }
+    },
+    "required": [
+      "denyPatterns"
+    ]
+  }
+}

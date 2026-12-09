@@ -1,0 +1,160 @@
+{
+  "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+  "assetId": "ldap-authentication",
+  "version": "1.5.0",
+  "name": "Basic Authentication - LDAP",
+  "description": "Enforces HTTP Basic authentication against the specified LDAP server. Organizations often use LDAP as a central repository for user information and as an authentication API.",
+  "type": "policy",
+  "category": "Security",
+  "interfaceScope": [
+    "api",
+    "resource"
+  ],
+  "minMuleVersion": null,
+  "supportedJavaVersions": [
+    null
+  ],
+  "requiredCharacteristics": [],
+  "providedCharacteristics": [
+    "Security manager"
+  ],
+  "violationCategory": "authentication",
+  "encryptionSupported": true,
+  "splitAssetModel": true,
+  "interfaceTransformation": [],
+  "technologies": [
+    "flexGateway",
+    "mule4"
+  ],
+  "implementations": [
+    {
+      "assetId": "ldap-authentication-flex",
+      "version": "1.3.0",
+      "technology": "flexGateway",
+      "forDefinitionVersion": "1.5.0"
+    },
+    {
+      "assetId": "ldap-authentication-mule",
+      "version": "1.4.2",
+      "technology": "mule4",
+      "forDefinitionVersion": "1.4.0"
+    }
+  ],
+  "configuration": {
+    "title": "Basic Authentication - LDAP",
+    "type": "object",
+    "description": "Enforces HTTP Basic authentication against the specified LDAP server. Organizations often use LDAP as a central repository for user information and as an authentication API.",
+    "properties": {
+      "authorizationOrigin": {
+        "title": "Authorization token origin",
+        "type": "string",
+        "description": "Origin of the Authorization token.",
+        "default": "httpBasicAuthenticationHeader",
+        "oneOf": [
+          {
+            "title": "HTTP Basic Authentication Header",
+            "const": "httpBasicAuthenticationHeader"
+          },
+          {
+            "title": "Custom Expression",
+            "const": "customExpression"
+          }
+        ]
+      },
+      "ldapServerURL": {
+        "title": "LDAP server URL",
+        "description": "URL and port for the LDAP server",
+        "type": "string",
+        "format": "uri"
+      },
+      "ldapServerUserDn": {
+        "title": "LDAP user DN",
+        "description": "The name of the user or user group with access to the LDAP",
+        "type": "string"
+      },
+      "ldapServerUserPassword": {
+        "title": "LDAP user password",
+        "description": "User password or user group",
+        "type": "string",
+        "@context": {
+          "@characteristics": [
+            "security:sensitive"
+          ]
+        }
+      },
+      "ldapSearchBase": {
+        "title": "LDAP search base",
+        "description": "Starting point for search in the directory tree",
+        "type": "string",
+        "default": "ou=People,dc=acme,dc=org"
+      },
+      "ldapSearchFilter": {
+        "title": "LDAP search filter",
+        "description": "Filtering criteria",
+        "type": "string",
+        "default": "(uid={0})"
+      },
+      "ldapSearchInSubtree": {
+        "title": "LDAP search in subtree",
+        "description": "Enable this checkbox to examine the subtree below the base DN and include the base DN level. Performance will be affected by this. Otherwise, the one-level scope will be used, examining only the level immediately below the base DN.",
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "required": [
+      "ldapServerURL",
+      "authorizationOrigin",
+      "authorizationExpression",
+      "ldapServerUserDn",
+      "ldapServerUserPassword",
+      "ldapSearchBase",
+      "ldapSearchFilter"
+    ],
+    "unevaluatedProperties": true,
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "authorizationOrigin": {
+              "const": "customExpression"
+            }
+          },
+          "required": [
+            "authorizationOrigin"
+          ]
+        },
+        "then": {
+          "properties": {
+            "authorizationExpression": {
+              "title": "Token Expression",
+              "type": "string",
+              "format": "dataweaveExpression",
+              "description": "DataWeave Expression to be used to extract the Authorization from API requests",
+              "default": "#[attributes.headers['token']]"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "authorizationExpression": {
+              "@context": {
+                "@characteristics": [
+                  "config:hidden"
+                ]
+              },
+              "const": "#[attributes.headers['token']]",
+              "title": "Token Expression",
+              "description": "DataWeave Expression to be used to extract the Authorization from API requests"
+            }
+          }
+        }
+      }
+    ],
+    "@context": {
+      "security": "anypoint://vocabulary/policy.yaml#",
+      "config": "anypoint://vocabulary/policyConfigurationsForUI.yaml#"
+    },
+    "$id": "ldap-authentication",
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  }
+}
