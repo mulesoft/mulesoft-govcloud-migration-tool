@@ -4,6 +4,22 @@ All notable changes to the GovCloud Plus Migration Tool are recorded here. The f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-09
+
+### Added
+
+- **GovCloud Plus in the Connect screen**: the control plane is a drop-down listing
+  `https://gprod1.platform.mulesoft.com` (the default), `https://gov.anypoint.mulesoft.com` and
+  `https://anypoint.mulesoft.com`, with **Other…** for any other allowed host.
+
+### Changed
+
+- Browser sign-in is offered on every host on the allow list.
+- Corrected `gprod1` spelling in the credentials allow list for the `.com` and `.mil` hosts. The `.mil`
+  host name is not verified against a live control plane.
+- Removed internal environment details and test data from the source, docs and git history; the
+  history was squashed to a single commit.
+
 ## [1.0.0] - 2026-12-07
 
 First public release.
