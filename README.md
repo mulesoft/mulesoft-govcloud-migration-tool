@@ -1,8 +1,10 @@
 # GovCloud Plus Migration Tool
 
-A desktop application for migrating MuleSoft/Anypoint Platform control-plane objects from a
-source org (**MS Gov Cloud** — CloudHub 1.0 / Hybrid Standalone, FedRAMP Moderate) to a target
-org (**GovCloud Plus** — CloudHub 2.0 / Runtime Fabric / HSA, FedRAMP High / IL5).
+A desktop application for customers to migrate their MuleSoft/Anypoint Platform control-plane objects
+from one Control Plane to another. Use it to move from **MS Gov Cloud** to **GIA2H**, or from one
+Control Plane to another within Commercial. For the Gov Cloud move, the source org is MS Gov Cloud
+(CloudHub 1.0 / Hybrid Standalone, FedRAMP Moderate) and the target is GovCloud Plus (CloudHub 2.0 /
+Runtime Fabric / HSA, FedRAMP High / IL5).
 
 ## Why this project exists
 
@@ -49,12 +51,11 @@ before you run Execute.
 
 | Document | What it covers |
 |---|---|
-| [CONNECTED_APP_SETUP.md](CONNECTED_APP_SETUP.md) | Creating the Connected App each org needs for browser sign-in |
-| [RUNTIME_APPLICATION_MIGRATION.md](RUNTIME_APPLICATION_MIGRATION.md) | How CloudHub applications are migrated, and what each control does |
-| [ADDING_A_NEW_OBJECT.md](ADDING_A_NEW_OBJECT.md) | Developer guide: adding a new migration object end to end |
-| [OPEN_SOURCE_REQUIREMENTS.md](OPEN_SOURCE_REQUIREMENTS.md) | Rules and checks every change must meet to keep the repo releasable as open source |
-| [docs/guide/](docs/guide/README.md) | The user guide shown in the app's guide panel, one chapter per page and module tab |
-| `*_PLAN.md` and the other design notes in the repo root | Design notes for each feature (cited from code comments by file name) |
+| [docs/guide/](docs/guide/README.md) | The user guide shown in the app's guide panel, one chapter per page and module tab. Sign-in and Connected App setup are in [01-connect.md](docs/guide/01-connect.md) |
+| [Developer guide](https://github.com/mulesoft/mulesoft-govcloud-migration-tool/tree/gh-pages) | Context, architecture, modules, security and safety, and the operating model (the `gh-pages` branch) |
+| [docs/network-current/](docs/network-current/README.md) | Network Configurations design, reference and plan |
+| [docs/leadership/](docs/leadership/LEADERSHIP_OVERVIEW.md) | Leadership overview and diagrams |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Rules and checks every change must meet, including license headers and no internal identifiers or secrets |
 
 ---
 
@@ -69,7 +70,7 @@ before you run Execute.
      they have access to both). With browser sign-in you sign in on Anypoint's page (SSO and MFA
      work as usual).
   2. **A Connected App (client ID + client secret) in each org**, set up for browser sign-in as
-     described in [CONNECTED_APP_SETUP.md](CONNECTED_APP_SETUP.md): acts on behalf of a user,
+     described in [the Connect chapter of the user guide](docs/guide/01-connect.md): acts on behalf of a user,
      Authorization Code + Refresh Token, redirect URIs `http://127.0.0.1:53682/callback` and
      `http://127.0.0.1:53683/callback`. The Advanced (password) sign-in needs an app that allows
      the `password` grant instead.
@@ -91,7 +92,7 @@ itself. The local database is created on first launch (§5).
 
 ### Set up the Connected App
 
-See [CONNECTED_APP_SETUP.md](CONNECTED_APP_SETUP.md).
+See [the Connect chapter of the user guide](docs/guide/01-connect.md).
 
 ### Using the app
 
@@ -118,8 +119,7 @@ See [CONNECTED_APP_SETUP.md](CONNECTED_APP_SETUP.md).
 ## 2. How source and target are connected
 
 Both orgs are authenticated **independently**. Each has its own session and its own Connected App
-(client ID and secret). Setup for admins: [CONNECTED_APP_SETUP.md](CONNECTED_APP_SETUP.md).
-Design: [BROWSER_LOGIN_PLAN.md](BROWSER_LOGIN_PLAN.md).
+(client ID and secret). Setup for admins: [the Connect chapter of the user guide](docs/guide/01-connect.md).
 
 1. On the **Connect** screen, each org card asks for the control plane URL, the Connected App
    client ID and the client secret. The secret is never saved and is entered each session.
@@ -148,7 +148,7 @@ Design: [BROWSER_LOGIN_PLAN.md](BROWSER_LOGIN_PLAN.md).
 that user needs permission in each org for every module you migrate (Access Management, Exchange,
 API Manager, Anypoint MQ, Runtime Manager, CloudHub networking). Missing permissions show up as
 `HTTP 401`/`403` on that module's calls; this is an Anypoint setting, not something the app can
-work around in code. See [CONNECTED_APP_SETUP.md](CONNECTED_APP_SETUP.md) for the app's scopes.
+work around in code. See [the Connect chapter of the user guide](docs/guide/01-connect.md) for the app's scopes.
 
 ---
 
@@ -171,7 +171,7 @@ work around in code. See [CONNECTED_APP_SETUP.md](CONNECTED_APP_SETUP.md) for th
   log in again.
 - **Browser sign-in problems** (an Anypoint error after sign-in, a rejected secret, no silent
   refresh, busy ports) — see the troubleshooting table in
-  [CONNECTED_APP_SETUP.md](CONNECTED_APP_SETUP.md#4-troubleshooting).
+  [the Connect chapter of the user guide](docs/guide/01-connect.md).
 - **`HTTP 400` on password login** — double-check the base URL is the correct regional/gov Anypoint control
   plane URL for that org, and that client ID/secret belong to a Connected App that allows the
   `password` grant.
@@ -250,7 +250,7 @@ There is intentionally **no backend server and no persisted local storage in the
 state is in-memory-only; logging in again is required each launch.
 
 **Local database.** The main process keeps the catalog snapshot, waves, plans, runs and run logs in
-one SQLite file ([design](SQLITE_MIGRATION_PLAN.md)). It is created on first launch and upgraded in place
+one SQLite file. It is created on first launch and upgraded in place
 when a new version of the app changes the schema (the previous file is kept as
 `migration.db.v<N>.bak`, newest two only). Nothing needs installing or starting.
 
@@ -412,10 +412,10 @@ reads. Those become **follow-ups** in the Report, each saying what to do by hand
 |---|---|---|
 | Access Management | Business groups (parents first), environments, teams, custom role groups (roles and members), users (invited by email, with their teams and role groups), connected apps (best-effort, see §7), trusted domains | Built-in role groups (the target provisions its own), connected app secrets (the target issues new ones), identity providers (SAML/OIDC federation is set up by hand) |
 | Exchange | Asset versions of the selected assets (RAML fragments, REST, SOAP and HTTP APIs, custom assets, extensions, connectors, policies, templates, examples), dependencies first | API groups (migrated by API Manager instead) |
-| API Manager ([design](API_MANAGER_PLAN.md), [test guide](API_MANAGER_TEST_GUIDE.md)) | Automated policies, API instances, SLA tiers, policies, API groups and their tiers, client apps (with new client IDs) and contracts. Source → target instance IDs are recorded so Runtime Manager deploys can use them | Proxies are configured, not deployed. What can't be copied is listed per item |
+| API Manager | Automated policies, API instances, SLA tiers, policies, API groups and their tiers, client apps (with new client IDs) and contracts. Source → target instance IDs are recorded so Runtime Manager deploys can use them | Proxies are configured, not deployed. What can't be copied is listed per item |
 | Anypoint MQ | Queues, dead-letter queues, exchanges and bindings, in the matching target region. Settings that differ are updated | Messages. MQ client apps (each target environment that got destinations gets a follow-up). FIFO or encryption differences, which MQ can't change after creation |
-| Network Configurations ([design](NETWORK_MIGRATION_PLAN.md)) | For each CloudHub 1.0 VPC, a CloudHub 2.0 Private Space with its CIDR, reserved CIDRs, internal DNS, firewall rules, environment associations and load balancer allowlist. VPNs on the new space. TLS contexts from certificate and key files you choose | VPN tunnel keys are new, so the remote device must be reconfigured. Transit Gateways (need the AWS side), peering and Direct Connect, static IPs, and certificates the tool doesn't have. **Export network blueprint** writes the full target design to a file |
-| Runtime Manager ([guide](RUNTIME_APPLICATION_MIGRATION.md)) | Applications, one at a time: the JAR is downloaded from the source, published to the target Exchange and deployed to the CloudHub 2.0 space, Runtime Fabric or Hybrid server picked in Plan. Properties get the target's values (control plane, environment client ID and secret, business group, migrated API instance IDs) | Protected property values aren't read from the source: you enter them in Plan, and they are held in memory only. An app is blocked until the API instances, MQ destinations and private Exchange assets it uses are migrated |
+| Network Configurations ([design](docs/network-current/NETWORK_MIGRATION_PLAN.md)) | For each CloudHub 1.0 VPC, a CloudHub 2.0 Private Space with its CIDR, reserved CIDRs, internal DNS, firewall rules, environment associations and load balancer allowlist. VPNs on the new space. TLS contexts from certificate and key files you choose | VPN tunnel keys are new, so the remote device must be reconfigured. Transit Gateways (need the AWS side), peering and Direct Connect, static IPs, and certificates the tool doesn't have. **Export network blueprint** writes the full target design to a file |
+| Runtime Manager | Applications, one at a time: the JAR is downloaded from the source, published to the target Exchange and deployed to the CloudHub 2.0 space, Runtime Fabric or Hybrid server picked in Plan. Properties get the target's values (control plane, environment client ID and secret, business group, migrated API instance IDs) | Protected property values aren't read from the source: you enter them in Plan, and they are held in memory only. An app is blocked until the API instances, MQ destinations and private Exchange assets it uses are migrated |
 
 Each module's plan lists, per step, whether it is a create, an update, a skip (already in the target),
 blocked (something it depends on isn't migrated yet, usually in an earlier module) or manual. A run

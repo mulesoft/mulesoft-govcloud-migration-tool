@@ -1,7 +1,7 @@
 # The in-app user guide
 
 These files are the user guide shown in the tool's guide panel (the **◨** button on each page). Edit them like any
-Markdown file; the tool picks them up on its next build. See [IN_APP_HELP_PLAN.md](../../IN_APP_HELP_PLAN.md).
+Markdown file; the tool picks them up on its next build.
 
 ## Files
 
