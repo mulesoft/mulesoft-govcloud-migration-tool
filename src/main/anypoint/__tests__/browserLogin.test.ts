@@ -204,10 +204,13 @@ describe('browserLogin', () => {
     }
   })
 
-  it('is not offered outside BROWSER_LOGIN_HOSTS, and needs the client secret', async () => {
-    await expect(browserLogin({ ...ARGS, baseUrl: 'https://eu1.anypoint.mulesoft.com' })).rejects.toThrow(
-      /browser sign-in isn't available for eu1\.anypoint\.mulesoft\.com/
-    )
+  it('is offered on any approved host, never an unapproved one, and needs the client secret', async () => {
+    const pending = browserLogin({ ...ARGS, baseUrl: 'https://eu1.anypoint.mulesoft.com' })
+    expect((await authorizeUrl()).origin).toBe('https://eu1.anypoint.mulesoft.com')
+    cancelBrowserLogin()
+    await expect(pending).rejects.toThrow()
+    opened.length = 0
+
     await expect(browserLogin({ ...ARGS, baseUrl: 'https://evil.example.com' })).rejects.toThrow(/not an approved/)
     await expect(browserLogin({ ...ARGS, clientSecret: ' ' })).rejects.toThrow(/client secret are all required/)
     expect(opened).toHaveLength(0)

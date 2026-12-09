@@ -7,7 +7,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { createHash, randomBytes } from 'node:crypto'
 import { shell } from 'electron'
-import { BROWSER_LOGIN_HOSTS } from './allowedHosts'
 import { checkSsoPortalUrl } from '../../shared/loginHosts'
 import {
   checkBaseUrl,
@@ -95,13 +94,10 @@ export async function browserLogin(args: BrowserLoginArgs, opts: ReauthOptions =
       throw new Error(`${label}: control plane URL, client ID and client secret are all required`)
     }
     // Only the origin is used: any path or query the user pasted is dropped (§4.10).
+    // Browser sign-in is offered on every approved host: checkBaseUrl still
+    // refuses any host outside ALLOWED_ANYPOINT_HOSTS, so the client secret
+    // only goes where the password sign-in would send it.
     const base = checkBaseUrl(label, args.baseUrl.trim())
-    if (!BROWSER_LOGIN_HOSTS.includes(base.hostname)) {
-      logError(`browser sign-in isn't available for ${base.hostname} yet`, label)
-      throw new Error(
-        `${label}: browser sign-in isn't available for ${base.hostname} yet — sign in with the client secret, username and password`
-      )
-    }
     const origin = base.origin
     const portalUrl = args.ssoPortalUrl?.trim() ? checkSsoPortalUrl(args.ssoPortalUrl) : undefined
     if (args.ssoPortalUrl?.trim() && !portalUrl) {

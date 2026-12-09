@@ -4,7 +4,6 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { BROWSER_LOGIN_HOSTS } from '../../../shared/loginHosts'
 import type { WorkspaceModule } from '../../../shared/workspaceTypes'
 import { ASSET_STATUS_LABELS, MODULE_CATEGORIES, NETWORK_UNSELECTABLE, PLAN_SECTION_LABELS } from '../workspace/workspaceView'
 import { GuideValue, HelpPage, parseGuide } from './parseGuide'
@@ -36,7 +35,6 @@ function moduleOf(arg: string): WorkspaceModule | undefined {
 
 // The {{placeholders}} the files can use (docs/guide/README.md), filled from the code.
 const VALUES: Record<string, GuideValue> = {
-  browserLoginHosts: BROWSER_LOGIN_HOSTS.map((h) => `- \`https://${h}\``).join('\n'),
   // The asset table's statuses, as their chips show them.
   assetStatuses: Object.values(ASSET_STATUS_LABELS)
     .map((label) => `**${label}**`)

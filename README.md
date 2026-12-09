@@ -468,7 +468,8 @@ that is on each OS). What can be changed, and where:
 | Setting | Where | Notes |
 |---|---|---|
 | Hosts the app may send credentials to | `ALLOWED_ANYPOINT_HOSTS` in `src/main/anypoint/allowedHosts.ts` | A control plane URL whose host is not on this list is rejected. Add your region or GovCloud domain here and rebuild. Only `https:` is accepted. |
-| Hosts that offer **Sign in with browser** | `BROWSER_LOGIN_HOSTS` in `src/shared/loginHosts.ts` | `anypoint.mulesoft.com`, `gov.anypoint.mulesoft.com`. Any other allowed host signs in with client secret, username and password. |
+| Hosts that offer **Sign in with browser** | — | Every host in `ALLOWED_ANYPOINT_HOSTS`. |
+| Control planes in the Connect screen's drop-down | `CONTROL_PLANE_HOSTS` in `src/shared/loginHosts.ts` | Suggestions only; **Other** accepts any allowed host. Each must be in `ALLOWED_ANYPOINT_HOSTS`. |
 | Control plane pre-filled on the Connect screen | `DEFAULT_CONTROL_PLANE` in `src/shared/loginHosts.ts` | `https://anypoint.mulesoft.com` |
 
 Both lists are compiled into the app, so a change needs `npm run build` (or a restart of `npm run dev`).

@@ -15,6 +15,3 @@ export const ALLOWED_ANYPOINT_HOSTS: string[] = [
   'ca1.platform.mulesoft.com',
   'jp1.platform.mulesoft.com'
 ]
-
-// Hosts where browser sign-in is offered (shared with the Connect screen).
-export { BROWSER_LOGIN_HOSTS } from '../../shared/loginHosts'

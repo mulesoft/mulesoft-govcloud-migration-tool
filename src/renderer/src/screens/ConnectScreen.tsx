@@ -10,7 +10,7 @@ import { DEV_DEFAULTS } from '../devDefaults'
 import { ipcError } from '../ipcError'
 import HelpButton from '../help/HelpButton'
 import { useHelpPage } from '../help/HelpContext'
-import { BROWSER_LOGIN_HOSTS, CONTROL_PLANE_HOSTS, DEFAULT_CONTROL_PLANE, checkSsoPortalUrl } from '../../../shared/loginHosts'
+import { CONTROL_PLANE_HOSTS, DEFAULT_CONTROL_PLANE, checkSsoPortalUrl } from '../../../shared/loginHosts'
 
 interface Props {
   source: OrgConnection
@@ -26,14 +26,6 @@ const OTHER_PLANE = 'other'
 
 // Main waits this long for the browser sign-in (browserLogin.ts).
 const SIGN_IN_WAIT_MS = 10 * 60 * 1000
-
-function browserLoginOffered(baseUrl: string): boolean {
-  try {
-    return BROWSER_LOGIN_HOSTS.includes(new URL(baseUrl.trim()).hostname)
-  } catch {
-    return false
-  }
-}
 
 function timeLeft(startedAt: number, now: number): string {
   const s = Math.max(0, Math.ceil((startedAt + SIGN_IN_WAIT_MS - now) / 1000))
@@ -144,7 +136,6 @@ function OrgConnectionForm({
   }
 
   const browser = conn.method === 'browser'
-  const offered = browserLoginOffered(conn.baseUrl)
   const knownPlane = CONTROL_PLANE_HOSTS.map((h) => `https://${h}`).find((u) => u === conn.baseUrl.trim().replace(/\/+$/, ''))
   const waiting = waitingSince !== null
   const portal = Boolean(conn.ssoPortalUrl?.trim())
@@ -281,13 +272,6 @@ function OrgConnectionForm({
         </>
       )}
 
-      {browser && !offered && (
-        <p className="status-warn">
-          Browser sign-in isn&apos;t available for this control plane yet — use the client secret, username and password
-          sign-in below.
-        </p>
-      )}
-
       <div className="row">
         {browser ? (
           waiting && portal ? (
@@ -316,7 +300,7 @@ function OrgConnectionForm({
           ) : (
             <button
               onClick={handleBrowserLogin}
-              disabled={!offered || otherWaiting || portalInvalid}
+              disabled={otherWaiting || portalInvalid}
               title={otherWaiting ? 'Finish or cancel the other sign-in first' : undefined}
             >
               {portal ? 'Sign in from the SSO portal' : 'Sign in with browser'}

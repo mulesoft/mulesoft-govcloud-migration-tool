@@ -122,7 +122,7 @@ See [Waves](#workspace/waves).         ← a section of another chapter
 > [!NOTE]                              ← callouts: NOTE, TIP, IMPORTANT, WARNING, CAUTION
 > Text of the callout.
 
-{{browserLoginHosts}}                  ← a value filled in from the code
+{{assetStatuses}}                      ← a value filled in from the code
 ```
 
 Rules:
@@ -135,7 +135,6 @@ Rules:
 
 | Placeholder | Filled with |
 |---|---|
-| `{{browserLoginHosts}}` | The control planes that offer browser sign-in, as a list |
 | `{{assetStatuses}}` | The asset table's statuses, as the chips show them |
 | `{{categories:<tab>}}` | A tab's Discover categories in table order, as a list, marked *org-level* or *not selectable*. `<tab>` is the chapter id, e.g. `{{categories:exchange}}` |
 | `{{planSections:<tab>}}` | A tab's Plan sections that aren't Discover categories (API Manager, Anypoint MQ) |

@@ -23,16 +23,12 @@ written to disk.
 
 | Method | Use it when | You enter | Connected App |
 |---|---|---|---|
-| **Sign in with browser** (default) | The control plane offers browser sign-in (list below). SSO and MFA work as they do in Anypoint | Client ID, client secret | Browser app |
+| **Sign in with browser** (default) | Most orgs. SSO and MFA work as they do in Anypoint | Client ID, client secret | Browser app |
 | **Sign in from the SSO portal** | Your org signs in only from a portal tile, e.g. an Okta or Entra app | Client ID, client secret, SSO portal link | Browser app |
-| **Advanced: client secret, username and password** | The control plane doesn't offer browser sign-in, and your user has an Anypoint password | Client ID, client secret, username, password | **Password app** (a different app) |
+| **Advanced: client secret, username and password** | Your org has no browser Connected App, and your user has an Anypoint password | Client ID, client secret, username, password | **Password app** (a different app) |
 
-Browser sign-in is offered on these control planes:
-
-{{browserLoginHosts}}
-
-For any other control plane the card says browser sign-in isn't available: use **Advanced**. Each card can use a
-different method. To create the right app, see [The Connected Apps you need](#connected-apps).
+Browser sign-in is offered on every control plane the tool accepts. Each card can use a different method. To create
+the right app, see [The Connected Apps you need](#connected-apps).
 
 ## The Connected Apps you need {#connected-apps}
 
@@ -144,6 +140,6 @@ secret, a password or a token.
 | "cancelled or denied — access_denied" | Consent was denied in the browser, or you aren't allowed to use the app |
 | The tool keeps waiting after an SSO sign-in that ended on the Anypoint home page | Some SSO sign-ins lose the request. Select **Open sign-in page again**: the browser is signed in now, so it finishes at once |
 | "ports 53682 and 53683 on 127.0.0.1 are in use by another program" | Close the program using them, then try again |
-| Browser sign-in isn't available for this control plane | Use Advanced sign-in, with a password app |
+| "… is not an approved Anypoint Platform host" | The tool doesn't sign in to that control plane. Check the URL, or ask whoever builds the tool to add the host |
 | HTTP 403 later, on Sync or Execute | Your user lacks a permission in that org. Ask its admin |
 | "The local database couldn't be opened" | The tool's data file (`migration.db`) was made by a newer version of the tool, or is damaged. The app log names the file and the reason. Use the newer version, or quit and move the file aside to start from empty |
