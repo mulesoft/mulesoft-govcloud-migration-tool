@@ -9,8 +9,8 @@ import { CONTROL_PLANE_HOSTS, DEFAULT_CONTROL_PLANE } from '../../../shared/logi
 import { ALLOWED_ANYPOINT_HOSTS } from '../allowedHosts'
 
 describe('login hosts', () => {
-  it('uses the US commercial control plane by default, and suggests it in the drop-down', () => {
-    expect(DEFAULT_CONTROL_PLANE).toBe('https://anypoint.mulesoft.com')
+  it('pre-fills GovCloud Plus as the control plane, and suggests it in the drop-down', () => {
+    expect(DEFAULT_CONTROL_PLANE).toBe('https://gprod1.platform.mulesoft.com')
     expect(CONTROL_PLANE_HOSTS).toContain(new URL(DEFAULT_CONTROL_PLANE).hostname)
   })
 
