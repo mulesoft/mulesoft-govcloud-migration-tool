@@ -825,7 +825,8 @@ button.link {
 .drawer {
   position: fixed;
   top: 0;
-  right: 0;
+  /* Beside the guide panel when it's open (as .modal-backdrop), not over it. */
+  right: var(--help-width, 0px);
   bottom: 0;
   width: 440px;
   overflow-y: auto;
@@ -933,6 +934,15 @@ button.link {
 }
 .drawer-follow-ups button {
   margin-top: 4px;
+}
+/* The Target user panel's choices (UserMatchPanel.tsx). */
+.user-match-list {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+}
+.user-match-list li {
+  margin-bottom: 4px;
 }
 
 /* A run step's follow-up, called out inside its Details cell (Execute and Report). */

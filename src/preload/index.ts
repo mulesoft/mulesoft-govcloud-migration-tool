@@ -27,6 +27,8 @@ import type {
   RuntimePlanOptions,
   ScopeStructure,
   SelectionEntry,
+  IdentityProviderLinks,
+  UserMatchView,
   UserNotInTargetRow,
   Wave,
   WaveScopeEntry,
@@ -36,15 +38,6 @@ import type {
 } from '../shared/workspaceTypes'
 import type { NetworkPlanLookups, NetworkPlanOptions } from '../shared/networkTypes'
 import type { ExchangePlanOptions } from '../shared/exchangeTypes'
-
-export interface LoginArgs {
-  label: 'source' | 'target'
-  baseUrl: string
-  clientId: string
-  clientSecret: string
-  username: string
-  password: string
-}
 
 export interface LoginResult {
   ok: true
@@ -61,8 +54,6 @@ export interface ReloginRequest {
   runId: number
   label: 'source' | 'target'
   orgId: string
-  method: 'browser' | 'password'
-  needsSecret: boolean
   ssoPortal: boolean
   waiting: boolean
 }
@@ -76,14 +67,17 @@ export interface BrowserLoginArgs {
   clientSecret: string
   // The org signs in only from this SSO portal link (Okta/Entra app tile).
   ssoPortalUrl?: string
+  // Callback ports to listen on, in order (default 53682, 53683). Each must be a redirect URI on the Connected App.
+  loopbackPorts?: number[]
 }
 
 // Filled in on the Connect screen next time. Never a secret or a username.
 export interface SavedLogin {
   baseUrl: string
   clientId: string
-  method: 'browser' | 'password'
   ssoPortalUrl?: string
+  // Only when different from the defaults.
+  loopbackPorts?: number[]
 }
 
 export type InventoryCategoryKey =
@@ -210,7 +204,6 @@ export interface LogEntry {
 }
 
 const api = {
-  login: (args: LoginArgs): Promise<LoginResult> => ipcRenderer.invoke('anypoint:login', args),
   // Resolves when the user has signed in in the browser (up to 10 minutes).
   browserLogin: (args: BrowserLoginArgs): Promise<LoginResult> => ipcRenderer.invoke('anypoint:browserLogin', args),
   cancelBrowserLogin: (args: { label: 'source' | 'target' }): Promise<boolean> =>
@@ -220,14 +213,8 @@ const api = {
     ipcRenderer.invoke('anypoint:reopenBrowserLogin', args),
   // Revokes the tokens and drops the session. Refused while Execute is running.
   logout: (args: { label: 'source' | 'target' }): Promise<void> => ipcRenderer.invoke('anypoint:logout', args),
-  // Sign in again to the same org while Execute waits. Browser: no fields;
-  // password: the password (and the client secret if main asked for it).
-  reauthenticate: (args: {
-    label: 'source' | 'target'
-    username?: string
-    password?: string
-    clientSecret?: string
-  }): Promise<LoginResult> => ipcRenderer.invoke('anypoint:reauthenticate', args),
+  // Sign in again to the same org while Execute waits, with the same browser sign-in.
+  reauthenticate: (args: { label: 'source' | 'target' }): Promise<LoginResult> => ipcRenderer.invoke('anypoint:reauthenticate', args),
   getLoginSettings: (): Promise<Partial<Record<'source' | 'target', SavedLogin>>> => ipcRenderer.invoke('settings:getLogin'),
   getDbStatus: (): Promise<DbStatus> => ipcRenderer.invoke('db:status'),
   reconcilePhase: (args: ReconcilePhaseArgs): Promise<ReconcileCategoryResult[]> =>
@@ -321,6 +308,15 @@ const api = {
   exportNetworkBlueprint: (args: { waveId: number }): Promise<{ saved: boolean; path?: string }> =>
     ipcRenderer.invoke('workspace:exportNetworkBlueprint', args),
   usersNotInTarget: (args: { waveId: number }): Promise<UserNotInTargetRow[]> => ipcRenderer.invoke('workspace:usersNotInTarget', args),
+  identityProviderLinks: (args: { waveId: number }): Promise<IdentityProviderLinks> =>
+    ipcRenderer.invoke('workspace:identityProviderLinks', args),
+  // targetProviderId null = Not in target; 'auto' = back to the same-name link.
+  setIdentityProviderLink: (args: { waveId: number; sourceProviderId: string; targetProviderId: string | null }): Promise<void> =>
+    ipcRenderer.invoke('workspace:setIdentityProviderLink', args),
+  userMatch: (args: { waveId: number; sourceUserId: string }): Promise<UserMatchView> => ipcRenderer.invoke('workspace:userMatch', args),
+  // targetUserId null = None of these; 'clear' = back to the automatic match. Syncs Users again.
+  setUserTarget: (args: { waveId: number; sourceUserId: string; targetUserId: string | null }): Promise<void> =>
+    ipcRenderer.invoke('workspace:setUserTarget', args),
   networkPlanLookups: (args: { waveId: number }): Promise<NetworkPlanLookups> =>
     ipcRenderer.invoke('workspace:networkPlanLookups', args),
   runtimePlanLookups: (args: { waveId: number; refresh?: boolean }): Promise<RuntimePlanLookups> =>

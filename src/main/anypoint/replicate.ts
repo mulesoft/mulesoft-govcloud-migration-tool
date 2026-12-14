@@ -5,13 +5,18 @@
  */
 
 import { authedGet, authedPatch, authedPost, authedPut, httpStatusOf, paginate, requireSession } from './httpClient'
-import { fetchInventory, fetchOpenInvites, InventoryCategoryKey, InventoryItem, roleNames, type OpenInvite } from './inventory'
+import { ensureRoleNames, fetchInventory, fetchOpenInvites, InventoryCategoryKey, InventoryItem, roleNameOf, type OpenInvite } from './inventory'
 import { logInfo } from '../logging/logger'
 import { bgMap, describePlaces, envMap, recordCreatedBusinessGroup, recordCreatedEnvironment, structure, type OrgStructure } from '../catalog/structure'
 import { buildEntitlementsForCreate, getPath, isEntitlementsPermissionError } from './businessGroupEntitlements'
 import { getObjectMigrationMappingsForCategory, upsertObjectMigrationMapping } from '../db/repositories/objectMigrationMapping'
-import type { StepDetails, StepDetailSection } from '../../shared/workspaceTypes'
+import type { IdentityProvider, StepDetails, StepDetailSection } from '../../shared/workspaceTypes'
+import { getSavedLinks, resolveLinks } from '../db/repositories/identityProviders'
+import { getUserPicks } from '../db/repositories/userTargetPicks'
+import { compareUserAccess, type AccessContext } from '../db/userAccessDiff'
+import { accessContext } from '../db/userAccessContext'
 import { BG_CREATE_ENTITLEMENTS, type BgCreateOverrides } from '../../shared/businessGroupCreate'
+import { connectedAppUpdate } from './connectedAppUpdate'
 
 export interface ReplicateArgs {
   category: InventoryCategoryKey
@@ -63,20 +68,6 @@ export function placeName(s: OrgStructure, ref: { org?: string; envId?: string }
   return `${where} / ${s.environments.find((e) => e.id === ref.envId)?.name ?? `environment ${ref.envId}`}`
 }
 
-const roleName = (id: string): string => roleNames.get(id) ?? `role ${id}`
-
-// Role names come with role groups' roles (inventory). Teams carry only ids, so when no role group was read yet, try
-// the org's role list. Not confirmed via HAR: unreadable leaves "role <id>".
-async function ensureRoleNames(): Promise<void> {
-  if (roleNames.size > 0) return
-  try {
-    const roles = await paginate('source', `/accounts/api/organizations/${requireSession('source').orgId}/roles`, {}, 500)
-    for (const role of roles) if (role.role_id && role.name) roleNames.set(String(role.role_id), String(role.name))
-  } catch {
-    // keep the ids
-  }
-}
-
 // Entries grouped by where they apply: "Root › BG / Env: A, B". No org: "Not tied to a business group".
 function byPlace(entries: { name: string; ref: { org?: string; envId?: string } }[], s: OrgStructure): string[] {
   const groups = new Map<string, Set<string>>()
@@ -95,7 +86,7 @@ function section(title: string, kind: StepDetailSection['kind'], items: string[]
 
 // Role grants by place; `s` is the org whose ids the entries carry.
 function rolesSection(title: string, kind: StepDetailSection['kind'], entries: TeamRoleEntry[], s: OrgStructure, note?: string): StepDetailSection[] {
-  const items = byPlace(entries.map((e) => ({ name: roleName(e.role_id), ref: e.context_params })), s)
+  const items = byPlace(entries.map((e) => ({ name: roleNameOf(e.role_id), ref: e.context_params })), s)
   return section(title, kind, items, note, entries.length)
 }
 
@@ -563,6 +554,40 @@ export function mapTeamRoles(
   return mapRoleEntries(teamRoleEntries(raw), orgIdMapping, envIdMapping)
 }
 
+const ancestorTeamIds = (t: InventoryItem): string[] =>
+  Array.isArray(t.raw.ancestor_team_ids) ? (t.raw.ancestor_team_ids as unknown[]).map(String) : []
+
+// Source team id -> its target team. Two teams can share a name under different parents, so first by the path of
+// names from the top: the source's root team sits under the target's root team, as Execute creates it. Else by the
+// name, when only one team has it on each side.
+export function pairTeams(source: InventoryItem[], target: InventoryItem[]): Map<string, InventoryItem> {
+  const pathOf = (items: InventoryItem[], dropRoot: boolean): ((t: InventoryItem) => string) => {
+    const nameById = new Map(items.map((t) => [t.id, t.name.toLowerCase()]))
+    return (t) => {
+      const ids = [...ancestorTeamIds(t), t.id]
+      return (dropRoot ? ids.slice(1) : ids).map((id) => nameById.get(id) ?? id).join('/')
+    }
+  }
+  const countNames = (items: InventoryItem[]): Map<string, number> => {
+    const n = new Map<string, number>()
+    for (const t of items) n.set(t.name.toLowerCase(), (n.get(t.name.toLowerCase()) ?? 0) + 1)
+    return n
+  }
+  const sourcePath = pathOf(source, false)
+  const targetPath = pathOf(target, true)
+  const targetByPath = new Map(target.map((t) => [targetPath(t), t]))
+  const sourceNames = countNames(source)
+  const targetNames = countNames(target)
+  const targetByName = new Map(target.filter((t) => targetNames.get(t.name.toLowerCase()) === 1).map((t) => [t.name.toLowerCase(), t]))
+  const paired = new Map<string, InventoryItem>()
+  for (const t of source) {
+    const name = t.name.toLowerCase()
+    const match = targetByPath.get(sourcePath(t)) ?? (sourceNames.get(name) === 1 ? targetByName.get(name) : undefined)
+    if (match) paired.set(t.id, match)
+  }
+  return paired
+}
+
 // Assigns only the roles the target team doesn't already have, so re-runs
 // never re-post existing grants. Returns what was added, what couldn't be, and a detail note, if any.
 async function assignTeamRoles(
@@ -615,7 +640,7 @@ async function replicateTeams(only?: Only): Promise<ReplicateItemResult[]> {
   const sourceSession = requireSession('source')
   const targetSession = requireSession('target')
 
-  const existingByName = new Map(targetTeams.items.map((t) => [t.name.toLowerCase(), t.id]))
+  const paired = pairTeams(sourceTeams.items, targetTeams.items)
   // Every org has a root "organization" team that new teams nest under by
   // default — fall back to the first team returned if none is tagged as such.
   const rootTeam =
@@ -634,8 +659,8 @@ async function replicateTeams(only?: Only): Promise<ReplicateItemResult[]> {
       // GET .../teams returns each team's upward chain as ancestor_team_ids
       // (root-first, ending with the immediate parent) — there is no
       // parent_team_id field on the read side; only the create body uses that name.
-      const ancestorIds = Array.isArray(team.raw.ancestor_team_ids) ? (team.raw.ancestor_team_ids as unknown[]) : []
-      const sourceParentId = ancestorIds.length > 0 ? String(ancestorIds[ancestorIds.length - 1]) : undefined
+      const ancestorIds = ancestorTeamIds(team)
+      const sourceParentId = ancestorIds.length > 0 ? ancestorIds[ancestorIds.length - 1] : undefined
       if (sourceParentId && !idMap.has(sourceParentId)) continue
 
       const targetParentId = sourceParentId ? idMap.get(sourceParentId) : rootTeam?.id
@@ -643,7 +668,7 @@ async function replicateTeams(only?: Only): Promise<ReplicateItemResult[]> {
       progressed = true
       // Out of scope: untouched, but an existing one still parents in-scope children.
       if (outside(only, team.id)) {
-        const existing = existingByName.get(team.name.toLowerCase())
+        const existing = paired.get(team.id)?.id
         if (existing) idMap.set(team.id, existing)
         continue
       }
@@ -651,7 +676,7 @@ async function replicateTeams(only?: Only): Promise<ReplicateItemResult[]> {
       const sourceOrgId = String(team.raw.org_id ?? sourceSession.orgId)
       const targetOrgId = orgIdMapping.get(sourceOrgId) ?? targetSession.orgId
 
-      const existingId = existingByName.get(team.name.toLowerCase())
+      const existingId = paired.get(team.id)?.id
       if (existingId) {
         idMap.set(team.id, existingId)
         if (!needsSync(team.id)) {
@@ -717,14 +742,15 @@ interface InviteTeam {
 }
 
 // Source user's team memberships (GET .../users/{id}/teams, in raw.teams)
-// translated to target team ids by team name, in the invite body shape
+// translated to target team ids by the Teams sync's mapping (pairTeams: by
+// path, as the user's access is compared), in the invite body shape
 // confirmed via browser HAR: teams: [{ team_id, membership_type }].
-// Skipped: the root "organization" team (implicit for every member) and
+// Skipped: the root team (no ancestors; implicit for every member) and
 // memberships granted via IdP external-group mapping — those are re-derived
 // from the user's SSO groups, not set directly.
 function mapInviteTeams(
   user: InventoryItem,
-  targetTeamIdByName: Map<string, string>
+  teamTargets: Map<string, string | null>
 ): { teams: InviteTeam[]; unmapped: string[]; external: string[] } {
   const memberships = Array.isArray(user.raw.teams) ? (user.raw.teams as Record<string, unknown>[]) : []
   const teams = new Map<string, InviteTeam>()
@@ -732,12 +758,13 @@ function mapInviteTeams(
   const external: string[] = []
   for (const m of memberships) {
     const name = String(m.team_name ?? '')
-    if (!name || m.team_type === 'organization') continue
+    const isRoot = !Array.isArray(m.ancestor_team_ids) || m.ancestor_team_ids.length === 0
+    if (!name || m.team_type === 'organization' || isRoot) continue
     if (m.is_assigned_via_external_groups === true) {
       external.push(name)
       continue
     }
-    const targetTeamId = targetTeamIdByName.get(name.toLowerCase())
+    const targetTeamId = teamTargets.get(String(m.team_id ?? ''))
     if (!targetTeamId) {
       unmapped.push(name)
       continue
@@ -758,8 +785,11 @@ async function targetRoleGroupsByKey(): Promise<Map<string, InviteRoleGroup>> {
   const orgIds = (await structure('target')).businessGroups.map((g) => g.id)
 
   const byKey = new Map<string, InviteRoleGroup>()
-  for (const orgId of orgIds) {
-    const groups = await paginate('target', `/accounts/api/organizations/${orgId}/rolegroups`, { displayProviderId: true }, 500)
+  const lists = await Promise.all(
+    orgIds.map((orgId) => paginate('target', `/accounts/api/organizations/${orgId}/rolegroups`, { displayProviderId: true }, 500))
+  )
+  for (const [i, groups] of lists.entries()) {
+    const orgId = orgIds[i]
     for (const g of groups) {
       const name = String(g.name ?? '')
       const id = String(g.role_group_id ?? g.id ?? '')
@@ -835,44 +865,202 @@ function userDetails(
         : []),
       ...section(sent ? 'Teams in the invite' : 'Teams the invite would add', sent ? 'done' : 'info', teamItems),
       ...section(sent ? 'Role groups in the invite' : 'Role groups the invite would add', sent ? 'done' : 'info', byPlace(rgs.matchedIn, n.target), undefined, rgs.matchedIn.length),
-      ...section('Teams not in the target', 'manual', teamNames.unmapped, 'Migrate these teams first, then sync and add the user to them (or re-plan and run again before they accept).'),
-      ...section('Role groups not in the target', 'manual', byPlace(rgs.unmappedIn, n.source), 'Migrate these role groups first, then sync, re-plan and run Role Groups again; it adds the user once they are a member.', rgs.unmappedIn.length),
+      ...section('Teams not in the target', 'manual', teamNames.unmapped, 'Migrate these teams first. Once the user has accepted, sync Users, re-plan and run again: the Users step adds them.'),
+      ...section('Role groups not in the target', 'manual', byPlace(rgs.unmappedIn, n.source), 'Migrate these role groups first. Once the user has accepted, sync Users, re-plan and run again: the Users step adds them.', rgs.unmappedIn.length),
       ...section('Team memberships from identity provider groups', 'manual', teamNames.external, IDP_TEAMS_NOTE),
       ...(error ? errorSection([error], invitesOff ? INVITES_OFF_NOTE : undefined) : [])
     ]
   }
 }
 
+// Runs fn over the list, at most `limit` calls at a time.
+async function inParallel<T, R>(list: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(list.length)
+  let next = 0
+  const worker = async (): Promise<void> => {
+    for (let i = next++; i < list.length; i = next++) out[i] = await fn(list[i])
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker))
+  return out
+}
+
+const ADD_CONCURRENCY = 8
+
+// The SSO groups mapped on a source team (GET .../teams/{id}/groupmappings: data[]), by name. Unreadable: none.
+async function teamGroupNames(teamId: string): Promise<string[]> {
+  try {
+    const body = (await authedGet('source', `/accounts/api/organizations/${requireSession('source').orgId}/teams/${teamId}/groupmappings`)) as { data?: Record<string, unknown>[] }
+    return [...new Set((body.data ?? []).map((g) => String(g.external_group_name ?? g.name ?? '')).filter(Boolean))]
+  } catch {
+    return []
+  }
+}
+
+// A matched user (USER_ONBOARDING_PLAN.md P6): adds the teams, role groups and direct roles the target user hasn't
+// got, as the Users sync compares them, checked against this run's read of the target user (a second run adds
+// nothing). Calls seen in browser HARs:
+//   PATCH .../organizations/{root}/teams/{id}/members    [{ id, membership_type }]
+//   POST  .../organizations/{bg}/rolegroups/{id}/users   [userId]
+//   POST  .../organizations/{bg}/users/{id}/roles        { roleId: { org: bg, envId? } }, one role per call; the path
+//         is the role's own business group (the root org answers 400 for a child group's role)
+// Only adds, never removes. Memberships from an SSO group mapping, and access whose team, role group, business group
+// or environment isn't in the target, are left as follow-ups.
+async function addUserAccess(
+  n: Names,
+  user: InventoryItem,
+  targetUser: InventoryItem,
+  ctx: AccessContext,
+  groupNames: (teamId: string) => Promise<string[]>
+): Promise<ReplicateItemResult> {
+  const targetOrgId = requireSession('target').orgId
+  const email = String(user.raw.email ?? user.detail ?? user.name)
+  const { adds } = compareUserAccess(user.raw, targetUser.raw, ctx)
+  const userId = targetUser.id
+  const calls = [
+    ...adds.teams.map((t) => ({
+      kind: 'team' as const,
+      item: `${t.field.replace(/^Team /, '')}${t.membershipType === 'maintainer' ? ' (maintainer)' : ''}`,
+      run: () => authedPatch('target', `/accounts/api/organizations/${targetOrgId}/teams/${t.teamId}/members`, [{ id: userId, membership_type: t.membershipType }])
+    })),
+    ...adds.roleGroups.map((g) => ({
+      kind: 'roleGroup' as const,
+      item: g.field.replace(/^Role group /, ''),
+      run: () => authedPost('target', `/accounts/api/organizations/${g.orgId}/rolegroups/${g.roleGroupId}/users`, [userId])
+    })),
+    ...adds.roles.map((r) => ({
+      kind: 'role' as const,
+      item: r.field.replace(/^Role /, ''),
+      entry: r.entry,
+      run: () => authedPost('target', `/accounts/api/organizations/${r.entry.context_params.org}/users/${userId}/roles`, { [r.entry.role_id]: r.entry.context_params })
+    }))
+  ]
+  const [outcomes, idpItems] = await Promise.all([
+    inParallel(calls, ADD_CONCURRENCY, async (c) => {
+      try {
+        await c.run()
+        return undefined
+      } catch (err) {
+        return (err as Error).message
+      }
+    }),
+    Promise.all(
+      adds.idpTeams.map(async (t) => {
+        const groups = await groupNames(t.teamId)
+        return groups.length ? `${t.name}: add ${email} to ${groups.map((g) => `"${g}"`).join(' or ')} in your identity provider` : t.name
+      })
+    )
+  ])
+  const done = calls.filter((_, i) => outcomes[i] === undefined)
+  const errors = calls.flatMap((c, i) => (outcomes[i] === undefined ? [] : [`${c.item}: ${outcomes[i]}`]))
+  const rolesDone = done.flatMap((c) => (c.kind === 'role' ? [c.entry] : []))
+
+  const sections: StepDetailSection[] = [
+    ...section('Teams added', 'done', done.filter((c) => c.kind === 'team').map((c) => c.item)),
+    ...section('Role groups added', 'done', done.filter((c) => c.kind === 'roleGroup').map((c) => c.item)),
+    ...rolesSection('Roles added', 'done', rolesDone, n.target),
+    ...section(
+      "Can't add yet",
+      'manual',
+      adds.notYet,
+      'Migrate what they need first (the team, role group, business group or environment), then sync Users, re-plan and run again; these are added then.'
+    ),
+    ...section('Team memberships from identity provider groups', 'manual', idpItems, IDP_TEAMS_NOTE),
+    ...errorSection(errors)
+  ]
+  if (calls.length === 0 && sections.length === 0) sections.push(...section('Access', 'info', ['The target user already has every team, role group and direct role.']))
+  const details: StepDetails = {
+    source: `${placeName(n.source, {})} › user ${email}`,
+    target: `${placeName(n.target, {})} › user ${String(targetUser.raw.username ?? targetUser.name)}`,
+    sections
+  }
+
+  const counts = [
+    [done.filter((c) => c.kind === 'team').length, 'team(s)'],
+    [done.filter((c) => c.kind === 'roleGroup').length, 'role group(s)'],
+    [rolesDone.length, 'role(s)']
+  ]
+    .filter(([k]) => Number(k) > 0)
+    .map(([k, what]) => `${k} ${what}`)
+  const notes = [
+    counts.length ? `added ${counts.join(', ')}` : '',
+    errors.length ? `${errors.length} not added (the target refused them)` : '',
+    adds.notYet.length ? `${adds.notYet.length} can't be added yet` : '',
+    idpItems.length ? `${idpItems.length} team membership(s) via IdP group mapping, set manually` : ''
+  ].filter(Boolean)
+  const base = { sourceId: user.id, name: user.name, targetId: targetUser.id, details }
+  if (errors.length > 0) return { ...base, status: 'failed', detail: notes.join('; ') }
+  if (done.length > 0) return { ...base, status: 'updated', detail: notes.join('; ') }
+  if (notes.length > 0) return { ...base, status: 'skipped_unsupported', detail: `nothing added: ${notes.join('; ')}` }
+  return { ...base, status: 'skipped_exists', detail: 'in sync: the target user has all of it' }
+}
+
 async function replicateUsers(only?: Only): Promise<ReplicateItemResult[]> {
   const source = requireSession('source')
   const target = requireSession('target')
-  const [sourceUsers, targetUsers, targetTeams, needsSync, { orgIdMapping }, targetRoleGroups, openInvites] = await Promise.all([
+  const [sourceUsers, targetUsers, teamRows, userRows, needsSync, { orgIdMapping }, targetRoleGroups, openInvites, picks] = await Promise.all([
     fetchInventory({ label: 'source', category: 'users' }),
     fetchInventory({ label: 'target', category: 'users' }),
-    fetchInventory({ label: 'target', category: 'teams' }),
+    getObjectMigrationMappingsForCategory(source.orgId, target.orgId, 'teams'),
+    getObjectMigrationMappingsForCategory(source.orgId, target.orgId, 'users'),
     loadNeedsSync('users'),
     bgMap(),
     targetRoleGroupsByKey(),
     // Unreadable: the Discover sync's statuses still keep users with an open invite out of the run.
-    fetchOpenInvites('target').catch(() => new Map<string, OpenInvite>())
+    fetchOpenInvites('target').catch(() => new Map<string, OpenInvite>()),
+    getUserPicks(source.orgId, target.orgId)
   ])
-  const targetTeamIdByName = new Map(targetTeams.items.map((t) => [t.name.toLowerCase(), t.id]))
-  const teamNameById = new Map(targetTeams.items.map((t) => [t.id, t.name]))
-  const n = await names()
+  // Teams by the Teams sync's pairing (P6), as the user's access is compared.
+  const teamTargets = new Map(teamRows.map((r) => [r.sourceObjectId, r.targetObjectId ?? null]))
+  const teamNameById = new Map(teamRows.filter((r) => r.targetObjectId).map((r) => [r.targetObjectId!, r.targetObjectName ?? r.sourceObjectName ?? r.targetObjectId!]))
+
+  // Source users the Users sync matched to a target user (still in the target): Execute adds their missing access.
+  const targetById = new Map(targetUsers.items.map((u) => [u.id, u]))
+  const matchedTo = new Map(
+    userRows.flatMap((r) => {
+      const t = r.targetObjectId ? targetById.get(r.targetObjectId) : undefined
+      return t ? [[r.sourceObjectId, t] as const] : []
+    })
+  )
+  const matchedUsers = sourceUsers.items.filter((u) => !outside(only, u.id) && matchedTo.has(u.id))
+  const [n, access] = await Promise.all([
+    names(),
+    matchedUsers.length > 0 ? accessContext(source.orgId, target.orgId, matchedUsers) : undefined
+  ])
+  // One read per team, shared by the users in it.
+  const groupReads = new Map<string, Promise<string[]>>()
+  const groupNames = (teamId: string): Promise<string[]> => {
+    if (!groupReads.has(teamId)) groupReads.set(teamId, teamGroupNames(teamId))
+    return groupReads.get(teamId)!
+  }
 
   const existingEmails = new Set(
     targetUsers.items.map((u) => String(u.raw.email ?? u.detail ?? '').toLowerCase()).filter(Boolean)
   )
 
+  // One invite per email in a run: two source users with the same email (on different identity providers) would
+  // otherwise get two.
+  const invitedNow = new Map<string, string>()
   const results: ReplicateItemResult[] = []
   for (const user of sourceUsers.items) {
     if (outside(only, user.id)) continue
+    const targetUser = matchedTo.get(user.id)
+    if (targetUser && access) {
+      results.push(await addUserAccess(n, user, targetUser, access, groupNames))
+      continue
+    }
     const email = String(user.raw.email ?? user.detail ?? '')
     if (!email) {
       results.push({ sourceId: user.id, name: user.name, status: 'failed', detail: 'source user has no email to invite' })
       continue
     }
-    if (existingEmails.has(email.toLowerCase())) {
+    const firstInvited = invitedNow.get(email.toLowerCase())
+    if (firstInvited) {
+      results.push({ sourceId: user.id, name: user.name, status: 'skipped_exists', detail: `an invite to ${email} was just sent for source user ${firstInvited}` })
+      continue
+    }
+    // "None of these" chosen on Discover: the target users with this email are other people, so invite anyway.
+    const noneOfThese = picks.get(user.id)?.targetUserId === null
+    if (existingEmails.has(email.toLowerCase()) && !noneOfThese) {
       results.push({ sourceId: user.id, name: user.name, status: 'skipped_exists', detail: 'already a member of target org' })
       continue
     }
@@ -884,7 +1072,7 @@ async function replicateUsers(only?: Only): Promise<ReplicateItemResult[]> {
       results.push({ sourceId: user.id, name: user.name, status: 'skipped_exists', detail: 'in sync or invited (last reconcile)' })
       continue
     }
-    const teamMap = mapInviteTeams(user, targetTeamIdByName)
+    const teamMap = mapInviteTeams(user, teamTargets)
     const rgMap = mapInviteRoleGroups(user, orgIdMapping, targetRoleGroups)
     try {
       // Confirmed real body shape (Postman "Invite users") is an array —
@@ -904,6 +1092,7 @@ async function replicateUsers(only?: Only): Promise<ReplicateItemResult[]> {
       if (external.length > 0) notes.push(`via IdP group mapping, not set directly: ${external.join(', ')}`)
       const detail = notes.join('; ')
       results.push({ sourceId: user.id, name: user.name, status: 'invited', detail, details: userDetails(n, email, teamMap, teamNameById, rgMap, true) })
+      invitedNow.set(email.toLowerCase(), String(user.raw.username ?? user.name))
       // Persisted so reconcile counts the invite as done — the user won't be
       // in the target's member list until they accept.
       await upsertObjectMigrationMapping({
@@ -1073,6 +1262,7 @@ async function replicateConnectedApps(only?: Only): Promise<ReplicateItemResult[
     byPlace(entries.map((e) => ({ name: e.scope, ref: e.context_params ?? {} })), s)
 
   const existingByName = new Map(targetApps.items.map((a) => [a.name.toLowerCase(), a.id]))
+  const targetById = new Map(targetApps.items.map((a) => [a.id, a]))
   const results: ReplicateItemResult[] = []
 
   for (const app of sourceApps.items) {
@@ -1125,6 +1315,31 @@ async function replicateConnectedApps(only?: Only): Promise<ReplicateItemResult[
         ...section('Created', 'done', [`connected app ${app.name}`], 'The target made a new client ID and secret; update the apps that use this client.'),
         ...section('Scopes for acting on behalf of a user', 'done', sendableScopeNames(app.raw))
       )
+    }
+    // F112: an app already in the target gets the source's missing scopes and its grant types, redirect URIs,
+    // audience and enabled. The PATCH answers with the app record (secret included), which is dropped.
+    const current = existingId ? targetById.get(existingId) : undefined
+    if (current) {
+      const update = connectedAppUpdate(app.name, app.raw, current.raw, sendableScopeNames(app.raw))
+      if (update.body) {
+        try {
+          await authedPatch('target', `/accounts/api/organizations/${target.orgId}/connectedApplications/${current.id}`, update.body)
+          status = 'updated'
+          detail = [update.scopesAdded.length ? `${update.scopesAdded.length} scope(s) added` : '', ...update.changes].filter(Boolean).join('; ')
+          sections.push(
+            ...section('Scopes added for acting on behalf of a user', 'done', update.scopesAdded),
+            ...section('Updated', 'done', update.changes)
+          )
+        } catch (err) {
+          const message = (err as Error).message
+          const todo = [...update.scopesAdded.map((s) => `add scope ${s}`), ...update.changes]
+          sections.push(
+            ...section('Not updated', 'manual', todo, `The target refused the update: ${message}. Make these changes by hand in the target (Connected Apps › the app), and report the error to the tool's developers.`)
+          )
+          detail = `not updated (${message}), set manually in the target: ${todo.join('; ')}`
+        }
+      }
+      sections.push(...section('Scopes only in the target: kept', 'info', update.scopesKept))
     }
     const leftOut = flatScopeNames(app.raw).filter((x) => TARGET_UNAVAILABLE_SCOPES.has(x))
     if (targetId) {
@@ -1185,12 +1400,6 @@ export function roleGroupRoleEntries(raw: Record<string, unknown>): TeamRoleEntr
   return entries
 }
 
-// Lowercased emails of the users granted the group directly.
-export function roleGroupMemberEmails(raw: Record<string, unknown>): string[] {
-  const list = Array.isArray(raw.users) ? (raw.users as Record<string, unknown>[]) : []
-  return [...new Set(list.map((u) => String(u.email ?? u.username ?? '').toLowerCase()).filter(Boolean))]
-}
-
 // Role group names are only unique within a business group (built-ins repeat
 // in every BG), so matching is per target BG + name.
 export function roleGroupMatchKey(targetOrgId: string, name: string): string {
@@ -1199,18 +1408,6 @@ export function roleGroupMatchKey(targetOrgId: string, name: string): string {
 
 export function isBuiltInRoleGroup(raw: Record<string, unknown>): boolean {
   return raw.editable === false
-}
-
-// Light email -> id lookup of the target org's members (role group membership
-// needs target user ids). Invited-but-not-accepted users are not listed.
-async function targetUserIdByEmail(): Promise<Map<string, string>> {
-  const target = requireSession('target')
-  const users = await paginate('target', `/accounts/api/organizations/${target.orgId}/users`, {}, 500)
-  return new Map(
-    users
-      .map((u) => [String(u.email ?? '').toLowerCase(), String(u.id ?? '')] as [string, string])
-      .filter(([email, id]) => email && id)
-  )
 }
 
 // provider_id -> name of an org's identity providers (GET .../identityProviders: data[] { provider_id, name }).
@@ -1224,6 +1421,8 @@ async function identityProviderNames(label: 'source' | 'target'): Promise<Map<st
   }
 }
 
+const IDP_NOT_LINKED = 'not linked to a target provider yet'
+
 // Where to add a role group's IdP group mappings in the target, by name: the target org, the business group to switch
 // to, the role group, and (when a provider is missing) where to set it up first.
 function idpGroupsNote(target: OrgStructure, targetOrgId: string, roleGroup: string, providerMissing: boolean): string {
@@ -1231,10 +1430,10 @@ function idpGroupsNote(target: OrgStructure, targetOrgId: string, roleGroup: str
   const bg = placeName(target, { org: targetOrgId })
   return (
     `In the target org ${root}, ${bg === root ? '' : `switch to business group ${bg}, `}open Access Management › Role ` +
-    `groups › ${roleGroup} › External groups and add each group name above for its identity provider.` +
+    `groups › ${roleGroup} › External groups and add each group name above for the target identity provider shown next to it.` +
     (providerMissing
-      ? ` A provider marked "no provider with this name in the target yet" must be set up first: Access Management › ` +
-        `Identity providers in ${root}, then add the mapping.`
+      ? ` A provider marked "${IDP_NOT_LINKED}" must be set up first: Access Management › Identity providers in ` +
+        `${root}, then link it on Discover › Identity providers, then add the mapping.`
       : '') +
     " In the source, everyone in these SSO groups gets this role group when they sign in; the tool doesn't copy the mappings."
   )
@@ -1243,29 +1442,35 @@ function idpGroupsNote(target: OrgStructure, targetOrgId: string, roleGroup: str
 // Role groups live in every business group (confirmed via browser HAR):
 //   POST .../organizations/{bg}/rolegroups               { org_id, name, description }
 //   POST .../organizations/{bg}/rolegroups/{id}/roles    [{ role_id, context_params }]
-//   POST .../organizations/{bg}/rolegroups/{id}/users    [userId, ...]
-// Built-ins (editable: false) are platform-provisioned per BG — never
-// created or re-permissioned, only their members are topped up.
+// Members are added by the Users step (USER_ONBOARDING_PLAN.md P6), from each
+// user's role groups. Built-ins (editable: false) are platform-provisioned per
+// BG — never created or re-permissioned.
 // External IdP group mappings are manual (identity providers are out of scope).
 async function replicateRoleGroups(only?: Only): Promise<ReplicateItemResult[]> {
-  const [sourceGroups, targetGroups, { orgIdMapping }, envIdMapping, needsSync, userIdByEmail, n, sourceIdps, targetIdps] =
+  const [sourceGroups, targetGroups, { orgIdMapping }, envIdMapping, needsSync, n, sourceIdps, targetIdps] =
     await Promise.all([
       fetchInventory({ label: 'source', category: 'role_groups' }),
       fetchInventory({ label: 'target', category: 'role_groups' }),
       bgMap(),
       envMap(),
       loadNeedsSync('role_groups'),
-      targetUserIdByEmail(),
       names(),
       identityProviderNames('source'),
       identityProviderNames('target')
     ])
-  const targetIdpNames = new Set([...targetIdps.values()].map((name) => name.toLowerCase()))
+  // The target provider each source provider is linked to on Discover (same name, or set by the user).
+  const asList = (m: Map<string, string>): IdentityProvider[] => [...m].map(([id, name]) => ({ id, name, type: null }))
+  const idpLinks = new Map(
+    resolveLinks(asList(sourceIdps), asList(targetIdps), await getSavedLinks(requireSession('source').orgId, requireSession('target').orgId)).map(
+      (l) => [l.source.id, l.target?.name]
+    )
+  )
   const idpGroupItems = (raw: Record<string, unknown>): string[] =>
     (Array.isArray(raw.external_names) ? (raw.external_names as Record<string, unknown>[]) : []).map((e) => {
-      const provider = sourceIdps.get(String(e.provider_id ?? '')) ?? `identity provider ${String(e.provider_id ?? '')}`
-      const inTarget = targetIdpNames.has(provider.toLowerCase()) ? 'the target has a provider with this name' : 'no provider with this name in the target yet'
-      return `"${String(e.external_group_name ?? '')}" from ${provider} (${inTarget})`
+      const providerId = String(e.provider_id ?? '')
+      const provider = sourceIdps.get(providerId) ?? `identity provider ${providerId}`
+      const linked = idpLinks.get(providerId)
+      return `"${String(e.external_group_name ?? '')}" from ${provider} (${linked ? `in the target: ${linked}` : IDP_NOT_LINKED})`
     })
   const targetByKey = new Map(
     targetGroups.items.map((g) => [roleGroupMatchKey(String(g.raw.org_id ?? ''), g.name), g])
@@ -1304,7 +1509,7 @@ async function replicateRoleGroups(only?: Only): Promise<ReplicateItemResult[]> 
         name: label,
         status: 'skipped_unsupported',
         detail: 'built-in role group not provisioned in target business group',
-        details: { ...where, sections: section('Not available in the target', 'info', [group.name], "Anypoint makes built-in role groups itself; this business group in the target doesn't have this one, so the tool can't add it or its members.") }
+        details: { ...where, sections: section('Not available in the target', 'info', [group.name], "Anypoint makes built-in role groups itself; this business group in the target doesn't have this one, so the tool can't add it, and the Users step can't add anyone to it.") }
       })
       continue
     }
@@ -1330,7 +1535,7 @@ async function replicateRoleGroups(only?: Only): Promise<ReplicateItemResult[]> 
     const errors: string[] = []
     const sections: StepDetailSection[] = []
     if (!existing) sections.push(...section('Created', 'done', [`role group ${group.name}`]))
-    if (builtIn) sections.push(...section('Roles', 'info', ['Built-in role group: Anypoint sets its roles, so the tool only adds members.']))
+    if (builtIn) sections.push(...section('Roles', 'info', ['Built-in role group: Anypoint sets its roles. The Users step adds its members.']))
     if (!builtIn && targetId) {
       const { mapped, unmapped } = mapRoleEntries(roleGroupRoleEntries(group.raw), orgIdMapping, envIdMapping)
       const have = new Set((existing ? roleGroupRoleEntries(existing.raw) : []).map(teamRoleKey))
@@ -1353,37 +1558,6 @@ async function replicateRoleGroups(only?: Only): Promise<ReplicateItemResult[]> 
       }
     }
 
-    if (targetId) {
-      const have = new Set(existing ? roleGroupMemberEmails(existing.raw) : [])
-      const wanted = roleGroupMemberEmails(group.raw).filter((e) => !have.has(e))
-      const ids = wanted.map((e) => userIdByEmail.get(e)).filter((id): id is string => Boolean(id))
-      const notInTarget = wanted.filter((e) => !userIdByEmail.has(e))
-      try {
-        if (ids.length > 0) {
-          await authedPost('target', `/accounts/api/organizations/${targetOrgId}/rolegroups/${targetId}/users`, ids)
-          notes.push(`${ids.length} member(s) added`)
-        }
-        sections.push(...section('Members added', 'done', wanted.filter((e) => userIdByEmail.has(e))))
-      } catch (err) {
-        errors.push(`members not applied: ${(err as Error).message}`)
-        sections.push(...section('Members not added', 'manual', wanted.filter((e) => userIdByEmail.has(e)), `The target refused them: ${(err as Error).message}. Fix the cause, then re-plan and run again.`))
-      }
-      // Users not in the target org yet can't be added: a Manual follow-up until they are (closed by the run that adds them).
-      if (notInTarget.length > 0) notes.push(`${notInTarget.length} member(s) not in target org yet — assigned via the Users invite`)
-      const root = placeName(n.target, {})
-      sections.push(
-        ...section(
-          'Members not in the target org yet',
-          'manual',
-          notInTarget,
-          `These people aren't users in the target org ${root} yet, so they can't be added to ${group.name} now. Get them ` +
-            `into ${root} first: the Users step's invite (it includes this role group, so they get it when they accept), or ` +
-            "an SSO sign-in if the target doesn't allow invites. Then sync Discover, re-plan and run Role Groups again; it " +
-            'adds them and closes this follow-up.'
-        )
-      )
-    }
-
     const externalNames = Array.isArray(group.raw.external_names) ? group.raw.external_names.length : 0
     if (externalNames > 0) notes.push(`${externalNames} IdP group mapping(s) — set manually`)
     const idpItems = idpGroupItems(group.raw)
@@ -1392,7 +1566,7 @@ async function replicateRoleGroups(only?: Only): Promise<ReplicateItemResult[]> 
         'Identity provider group mappings to add by hand',
         'manual',
         idpItems,
-        idpGroupsNote(n.target, targetOrgId, group.name, idpItems.some((i) => i.endsWith('(no provider with this name in the target yet)')))
+        idpGroupsNote(n.target, targetOrgId, group.name, idpItems.some((i) => i.endsWith(`(${IDP_NOT_LINKED})`)))
       )
     )
     sections.push(...errorSection(errors))

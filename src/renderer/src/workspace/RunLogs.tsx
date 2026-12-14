@@ -15,6 +15,8 @@ import {
 } from '../../../shared/workspaceTypes'
 import HelpButton from '../help/HelpButton'
 import { TABS, ageText } from './workspaceView'
+import { download } from './reportExport'
+import CsvEncodingSelect from './CsvEncodingSelect'
 
 // Session logs on the wave page (RUN_LOGS_PLAN.md §2.6): one log per login session,
 // holding login, the screens used and every Discover / Plan / Execute started in it,
@@ -44,15 +46,6 @@ const stageLabel = (r: LogRunSummary): string => (r.kind === 'session' ? KIND_LA
 const statusText = (s: LogRunSummary['status']): string => (s === 'running' ? 'active' : s)
 const SESSION_PAGE = 10
 const LONG_MESSAGE = 400
-
-function download(name: string, type: string, body: string): void {
-  const url = URL.createObjectURL(new Blob([body], { type }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  URL.revokeObjectURL(url)
-}
 
 function durationText(ms: number | null): string {
   if (ms === null) return ''
@@ -188,6 +181,7 @@ function LogViewer({ log, initialSearch, onClose }: { log: LoginSession; initial
           <button type="button" disabled={exporting || log.entryCount === 0} onClick={() => void exportAs('csv')}>
             Export CSV
           </button>
+          <CsvEncodingSelect />
           <button type="button" onClick={onClose}>
             Close
           </button>

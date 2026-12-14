@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useCallback, useEffect, useMemo, useState, type JSX } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState, type JSX } from 'react'
 import {
   ASSET_STATUSES,
   type AssetFilters,
@@ -16,6 +16,7 @@ import {
 import AssetSync from './AssetSync'
 import AssetTable, { rowKey } from './AssetTable'
 import DetailsDrawer from './DetailsDrawer'
+import IdentityProvidersCard from './IdentityProvidersCard'
 import { invalidateCatalog, useCatalogQuery } from './useCatalogQuery'
 import { ASSET_STATUS_LABELS, MODULE_CATEGORIES, bgLabel, type DiscoverFocus } from './workspaceView'
 import StageTitle from './StageTitle'
@@ -199,16 +200,18 @@ export default function ModuleDiscover({ waveId, module, title, focus, onContinu
         </div>
 
         {categories.map((c) => (
-          <AssetTable
-            key={c.key}
-            waveId={waveId}
-            module={module}
-            category={c}
-            filters={filters}
-            openKey={open ? rowKey(open) : undefined}
-            onOpen={setOpen}
-            onPage={onPage}
-          />
+          <Fragment key={c.key}>
+            {module === 'access_management' && c.key === 'users' && <IdentityProvidersCard waveId={waveId} />}
+            <AssetTable
+              waveId={waveId}
+              module={module}
+              category={c}
+              filters={filters}
+              openKey={open ? rowKey(open) : undefined}
+              onOpen={setOpen}
+              onPage={onPage}
+            />
+          </Fragment>
         ))}
 
         {open && (

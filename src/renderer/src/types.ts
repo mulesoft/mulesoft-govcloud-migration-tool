@@ -6,15 +6,14 @@
 
 export interface OrgConnection {
   label: 'source' | 'target'
-  // Browser sign-in, or the client secret + username + password form.
-  method: 'browser' | 'password'
   // Browser sign-in that starts from an SSO portal link (Okta/Entra app tile).
   ssoPortalUrl?: string
+  // Callback ports as typed ("53682, 53683"); empty means the defaults.
+  callbackPorts?: string
   baseUrl: string
   clientId: string
   clientSecret: string
   username: string
-  password: string
   connected: boolean
   orgName?: string
   orgId?: string

@@ -59,6 +59,9 @@ export const EXPECTED_TABLES = [
   'migration_log_entry',
   'migration_follow_up_history',
   'migration_plan_options',
+  'identity_providers',
+  'identity_provider_link',
+  'user_target_pick',
   // a view
   'v_catalog'
 ] as const

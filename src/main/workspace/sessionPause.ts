@@ -5,7 +5,7 @@
  */
 
 import { BrowserWindow } from 'electron'
-import { reauthDetails, sessionExpired, type AuthMethod } from '../anypoint/authenticate'
+import { reauthDetails, sessionExpired } from '../anypoint/authenticate'
 import { logInfo } from '../logging/logger'
 import { requestStop, stopRequestedBy } from './runStop'
 
@@ -26,10 +26,6 @@ export interface ReloginRequest {
   runId: number
   label: 'source' | 'target'
   orgId: string
-  // How the side signed in; a password sign-in asks for the password again,
-  // and for the client secret when main didn't keep it (needsSecret).
-  method: AuthMethod
-  needsSecret: boolean
   // Browser sign-in that starts from an SSO portal: the dialog offers Finish sign-in.
   ssoPortal: boolean
   // False once the pause has ended (signed in, stopped or timed out).
@@ -58,8 +54,6 @@ export async function waitForSignIn(runId: number, keepAlive: () => Promise<unkn
     runId,
     label,
     orgId: s?.orgId ?? '',
-    method: s?.authMethod ?? 'browser',
-    needsSecret: !s?.clientSecret,
     ssoPortal: Boolean(s?.ssoPortalUrl)
   }
   logInfo(`Execute run #${runId} paused: waiting for ${label} sign-in — the ${label} session has expired`, label)

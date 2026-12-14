@@ -45,6 +45,12 @@ The files are named `<tab>-wave-<id>-report-<date>.json`, `<tab>-wave-<id>-steps
 > A cell that starts with `=`, `+`, `-` or `@` gets a leading `'` in the CSV files, so a spreadsheet shows it as text
 > instead of running it as a formula.
 
+The **CSV encoding** list next to the export buttons sets how CSV files are saved. **UTF-8 with BOM (Excel)** is the
+default: it starts the file with a small marker that tells Excel the file is UTF-8, so accents and non-Latin names (é,
+日本) show correctly when you open it by double-click, on Windows and macOS. Pick **UTF-8** for scripts and database
+imports that don't expect the marker. The choice is remembered, and the same list appears next to the Users CSV
+download and the session log's **Export CSV**. JSON and JSONL files are never changed.
+
 ## Consolidated report (current state) {#consolidated}
 
 A collapsed card under the buttons, on every tab. Open it to list every object Discover found in the wave's scope, selected or not, with its state as of its last sync and every plan step on it: the steps of the current

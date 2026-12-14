@@ -6,6 +6,7 @@
 
 import { authedGet, paginate, requireSession } from './httpClient'
 import { logInfo } from '../logging/logger'
+import type { IdentityProvider } from '../../shared/workspaceTypes'
 
 export type InventoryCategoryKey =
   | 'business_groups'
@@ -189,6 +190,7 @@ async function fetchTeams(label: 'source' | 'target'): Promise<FetchInventoryRes
         )
       ])
 
+      teamRolesRead.set(teamId, roles)
       const raw: Record<string, unknown> = { ...team, roles, members }
       if (limits) raw.limits = limits
 
@@ -244,6 +246,22 @@ async function fetchUsers(label: 'source' | 'target'): Promise<FetchInventoryRes
   )
 
   return { items, count: items.length }
+}
+
+// The root org's identity providers (GET .../identityProviders: data[] { provider_id, name, type { name, description } }).
+export async function fetchIdentityProviders(label: 'source' | 'target'): Promise<IdentityProvider[]> {
+  const session = requireSession(label)
+  const body = (await authedGet(label, `/accounts/api/organizations/${session.orgId}/identityProviders`)) as { data?: Record<string, unknown>[] }
+  return (body.data ?? [])
+    .filter((p) => p.provider_id)
+    .map((p) => {
+      const type = p.type as { name?: unknown; description?: unknown } | undefined
+      return {
+        id: String(p.provider_id),
+        name: String(p.name ?? p.provider_id),
+        type: type?.description ? String(type.description) : type?.name ? String(type.name) : null
+      }
+    })
 }
 
 export interface OpenInvite {
@@ -373,6 +391,7 @@ async function fetchRoleGroups(label: 'source' | 'target', orgIds?: ReadonlySet<
       ])
 
       for (const role of roles) if (role.role_id && role.name) roleNames.set(String(role.role_id), String(role.name))
+      roleGroupRolesRead.set(groupId, roles)
       const raw: Record<string, unknown> = { ...group, org_id: groupOrgId, orgName, roles, users }
 
       return {
@@ -390,6 +409,54 @@ async function fetchRoleGroups(label: 'source' | 'target', orgIds?: ReadonlySet<
 // Role id -> name, from every role group's roles read this session. Role ids are platform-wide, and team role
 // grants carry ids only, so an Execute step's details name a team's roles from here.
 export const roleNames = new Map<string, string>()
+
+export const roleNameOf = (id: string): string => roleNames.get(id) ?? `role ${id}`
+
+// Every role's name (GET /accounts/api/roles: data[] { role_id, name }, the same ids on both control planes), read
+// once per session. Unreadable: the names role groups gave, else "role <id>"; tried again next time.
+let allRoleNames: Promise<void> | undefined
+export function ensureRoleNames(): Promise<void> {
+  allRoleNames ??= paginate('source', '/accounts/api/roles', {}, 500)
+    .then((roles) => {
+      for (const role of roles) if (role.role_id && role.name) roleNames.set(String(role.role_id), String(role.name))
+    })
+    .catch(() => {
+      allRoleNames = undefined
+    })
+  return allRoleNames
+}
+
+// Team and role group role grants read this session (team or role group id -> GET .../roles), by the Teams and Role
+// groups syncs or on demand. A user's roles include those they get through their teams and role groups; the Users
+// sync takes these off to find the roles given to the user directly (USER_ONBOARDING_PLAN.md P5).
+const teamRolesRead = new Map<string, Record<string, unknown>[]>()
+const roleGroupRolesRead = new Map<string, Record<string, unknown>[]>()
+
+// The roles of these teams: as read this session, the rest read now, in parallel.
+export async function teamRoles(label: 'source' | 'target', teamIds: string[]): Promise<Map<string, Record<string, unknown>[]>> {
+  const session = requireSession(label)
+  const ids = [...new Set(teamIds)]
+  await Promise.all(
+    ids
+      .filter((id) => !teamRolesRead.has(id))
+      .map(async (id) => teamRolesRead.set(id, await tryPaginate(label, `/accounts/api/cs/organizations/${session.orgId}/teams/${id}/roles`, {}, 500)))
+  )
+  return new Map(ids.map((id) => [id, teamRolesRead.get(id) ?? []]))
+}
+
+// The roles of these role groups, the same way.
+export async function roleGroupRoles(
+  label: 'source' | 'target',
+  groups: { id: string; orgId: string }[]
+): Promise<Map<string, Record<string, unknown>[]>> {
+  const byId = new Map(groups.map((g) => [g.id, g.orgId]))
+  await Promise.all(
+    [...byId]
+      .filter(([id]) => !roleGroupRolesRead.has(id))
+      .map(async ([id, orgId]) => roleGroupRolesRead.set(id, await tryPaginate(label, `/accounts/api/organizations/${orgId}/rolegroups/${id}/roles`, {}, 100)))
+  )
+  return new Map([...byId.keys()].map((id) => [id, roleGroupRolesRead.get(id) ?? []]))
+}
 
 // API Console trusted domains (confirmed via browser HAR). The endpoint
 // returns a bare, unpaginated array, scoped to the root org.

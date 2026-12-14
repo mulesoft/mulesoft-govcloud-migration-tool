@@ -6,11 +6,11 @@
 
 import { useEffect, useState, type JSX } from 'react'
 import { OrgConnection } from '../types'
-import { DEV_DEFAULTS } from '../devDefaults'
 import { ipcError } from '../ipcError'
 import HelpButton from '../help/HelpButton'
 import { useHelpPage } from '../help/HelpContext'
 import { CONTROL_PLANE_HOSTS, DEFAULT_CONTROL_PLANE, checkSsoPortalUrl } from '../../../shared/loginHosts'
+import { checkLoopbackPorts, redirectUriFor } from '../../../shared/loginPorts'
 
 interface Props {
   source: OrgConnection
@@ -19,7 +19,7 @@ interface Props {
   onContinue: () => void
 }
 
-type LoginResult = Awaited<ReturnType<typeof window.api.login>>
+type LoginResult = Awaited<ReturnType<typeof window.api.browserLogin>>
 
 // The drop-down's "type your own control plane" choice.
 const OTHER_PLANE = 'other'
@@ -48,8 +48,6 @@ function OrgConnectionForm({
   onWaiting: (waiting: boolean) => void
   onChange: (patch: Partial<OrgConnection>) => void
 }): JSX.Element {
-  const devDefault = import.meta.env.DEV ? DEV_DEFAULTS?.[conn.label] : undefined
-  const [loggingIn, setLoggingIn] = useState(false)
   const [waitingSince, setWaitingSince] = useState<number | null>(null)
   const [now, setNow] = useState(Date.now())
   const [signingOut, setSigningOut] = useState(false)
@@ -72,27 +70,6 @@ function OrgConnectionForm({
     }
   }
 
-  async function handleLogin(): Promise<void> {
-    setLoggingIn(true)
-    onChange({ error: undefined })
-    try {
-      const result = await window.api.login({
-        label: conn.label,
-        baseUrl: conn.baseUrl,
-        clientId: conn.clientId,
-        clientSecret: conn.clientSecret,
-        username: conn.username,
-        password: conn.password
-      })
-      // Main keeps what a refresh needs; the screen doesn't need the password or secret any more.
-      onChange({ ...signedIn(result), password: '', clientSecret: '' })
-    } catch (err) {
-      onChange({ connected: false, error: (err as Error).message })
-    } finally {
-      setLoggingIn(false)
-    }
-  }
-
   async function handleBrowserLogin(): Promise<void> {
     setWaitingSince(Date.now())
     setNow(Date.now())
@@ -104,7 +81,8 @@ function OrgConnectionForm({
         baseUrl: conn.baseUrl,
         clientId: conn.clientId,
         clientSecret: conn.clientSecret,
-        ssoPortalUrl: conn.ssoPortalUrl?.trim() || undefined
+        ssoPortalUrl: conn.ssoPortalUrl?.trim() || undefined,
+        loopbackPorts: 'ports' in ports ? ports.ports : undefined
       })
       // Main keeps the secret for this session; the screen doesn't need it any more.
       onChange({ ...signedIn(result), clientSecret: '' })
@@ -135,11 +113,12 @@ function OrgConnectionForm({
     }
   }
 
-  const browser = conn.method === 'browser'
   const knownPlane = CONTROL_PLANE_HOSTS.map((h) => `https://${h}`).find((u) => u === conn.baseUrl.trim().replace(/\/+$/, ''))
   const waiting = waitingSince !== null
   const portal = Boolean(conn.ssoPortalUrl?.trim())
   const portalInvalid = portal && !checkSsoPortalUrl(conn.ssoPortalUrl ?? '')
+  const ports = checkLoopbackPorts(conn.callbackPorts)
+  const portsInvalid = 'error' in ports
 
   if (conn.connected) {
     return (
@@ -152,7 +131,7 @@ function OrgConnectionForm({
         </p>
         <p className="muted">
           Org ID {conn.orgId} ·{' '}
-          {conn.method === 'password' ? 'client secret, username and password' : portal ? 'browser sign-in from the SSO portal' : 'browser sign-in'}
+          {portal ? 'browser sign-in from the SSO portal' : 'browser sign-in'}
         </p>
         {conn.silentRefresh === false && (
           <p className="status-warn">
@@ -230,94 +209,81 @@ function OrgConnectionForm({
         />
       </label>
 
-      {browser && (
-        <label htmlFor={`${conn.label}-sso-portal`}>
-          SSO portal link (optional)
-          <HelpButton page="connect" section="methods" />
-          <input
-            id={`${conn.label}-sso-portal`}
-            type="text"
-            placeholder="only if your org signs in from a portal tile, e.g. https://yourorg.okta.com/home/…"
-            value={conn.ssoPortalUrl ?? ''}
-            disabled={waiting}
-            onChange={(e) => onChange({ ssoPortalUrl: e.target.value })}
-          />
-        </label>
-      )}
-      {browser && portalInvalid && <p className="status-error">The SSO portal link must be an https:// link.</p>}
+      <label htmlFor={`${conn.label}-sso-portal`}>
+        SSO portal link (optional)
+        <HelpButton page="connect" section="methods" />
+        <input
+          id={`${conn.label}-sso-portal`}
+          type="text"
+          placeholder="only if your org signs in from a portal tile, e.g. https://yourorg.okta.com/home/…"
+          value={conn.ssoPortalUrl ?? ''}
+          disabled={waiting}
+          onChange={(e) => onChange({ ssoPortalUrl: e.target.value })}
+        />
+      </label>
+      {portalInvalid && <p className="status-error">The SSO portal link must be an https:// link.</p>}
 
-      {!browser && (
-        <>
-          <label>
-            Username
-            <input
-              type="text"
-              placeholder="username"
-              autoComplete="username"
-              value={conn.username}
-              onChange={(e) => onChange({ username: e.target.value })}
-            />
-          </label>
-
-          <label>
-            Password
-            <input
-              type="password"
-              placeholder="password"
-              autoComplete="current-password"
-              value={conn.password}
-              onChange={(e) => onChange({ password: e.target.value })}
-            />
-          </label>
-        </>
+      <label htmlFor={`${conn.label}-callback-ports`}>
+        Callback ports (optional)
+        <input
+          id={`${conn.label}-callback-ports`}
+          type="text"
+          placeholder="53682, 53683"
+          value={conn.callbackPorts ?? ''}
+          disabled={waiting}
+          onChange={(e) => onChange({ callbackPorts: e.target.value })}
+        />
+      </label>
+      {'error' in ports ? (
+        <p className="status-error">{ports.error}</p>
+      ) : (
+        <div className="muted">
+          Register these on the Connected App&apos;s redirect URIs:
+          <ul>
+            {ports.ports.map((p) => (
+              <li key={p}>
+                <code>{redirectUriFor(p)}</code>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <div className="row">
-        {browser ? (
-          waiting && portal ? (
-            <>
-              <span className="muted">Waiting for the SSO portal… ({timeLeft(waitingSince, now)} left)</span>
-              <button type="button" className="primary" onClick={() => void window.api.reopenBrowserLogin({ label: conn.label })}>
-                Finish sign-in
-              </button>
-              <button type="button" onClick={() => void window.api.reopenBrowserLogin({ label: conn.label, page: 'portal' })}>
-                Open portal again
-              </button>
-              <button type="button" onClick={() => void window.api.cancelBrowserLogin({ label: conn.label })}>
-                Cancel
-              </button>
-            </>
-          ) : waiting ? (
-            <>
-              <span className="muted">Waiting for browser sign-in… ({timeLeft(waitingSince, now)} left)</span>
-              <button type="button" onClick={() => void window.api.reopenBrowserLogin({ label: conn.label })}>
-                Open sign-in page again
-              </button>
-              <button type="button" onClick={() => void window.api.cancelBrowserLogin({ label: conn.label })}>
-                Cancel
-              </button>
-            </>
-          ) : (
-            <button
-              onClick={handleBrowserLogin}
-              disabled={otherWaiting || portalInvalid}
-              title={otherWaiting ? 'Finish or cancel the other sign-in first' : undefined}
-            >
-              {portal ? 'Sign in from the SSO portal' : 'Sign in with browser'}
+        {waiting && portal ? (
+          <>
+            <span className="muted">Waiting for the SSO portal… ({timeLeft(waitingSince, now)} left)</span>
+            <button type="button" className="primary" onClick={() => void window.api.reopenBrowserLogin({ label: conn.label })}>
+              Finish sign-in
             </button>
-          )
+            <button type="button" onClick={() => void window.api.reopenBrowserLogin({ label: conn.label, page: 'portal' })}>
+              Open portal again
+            </button>
+            <button type="button" onClick={() => void window.api.cancelBrowserLogin({ label: conn.label })}>
+              Cancel
+            </button>
+          </>
+        ) : waiting ? (
+          <>
+            <span className="muted">Waiting for browser sign-in… ({timeLeft(waitingSince, now)} left)</span>
+            <button type="button" onClick={() => void window.api.reopenBrowserLogin({ label: conn.label })}>
+              Open sign-in page again
+            </button>
+            <button type="button" onClick={() => void window.api.cancelBrowserLogin({ label: conn.label })}>
+              Cancel
+            </button>
+          </>
         ) : (
-          <button onClick={handleLogin} disabled={loggingIn}>
-            {loggingIn ? 'Logging in…' : 'Log in'}
-          </button>
-        )}
-        {devDefault && !waiting && (
-          <button type="button" onClick={() => onChange({ ...devDefault, connected: false })}>
-            Fill dev defaults
+          <button
+            onClick={handleBrowserLogin}
+            disabled={otherWaiting || portalInvalid || portsInvalid}
+            title={otherWaiting ? 'Finish or cancel the other sign-in first' : undefined}
+          >
+            {portal ? 'Sign in from the SSO portal' : 'Sign in with browser'}
           </button>
         )}
       </div>
-      {browser && otherWaiting && !waiting && <p className="muted">Finish or cancel the other sign-in first.</p>}
+      {otherWaiting && !waiting && <p className="muted">Finish or cancel the other sign-in first.</p>}
       {waiting && portal && (
         <p className="muted">
           In the portal tab, open the Anypoint app and sign in as a user of this org. Once Anypoint has opened, select{' '}
@@ -332,16 +298,6 @@ function OrgConnectionForm({
         </p>
       )}
       {conn.error && <p className="status-error">{conn.error}</p>}
-
-      {!waiting && (
-        <button
-          type="button"
-          className="link"
-          onClick={() => onChange({ method: browser ? 'password' : 'browser', error: undefined })}
-        >
-          {browser ? '▸ Advanced: sign in with client secret, username and password' : '▸ Use browser sign-in instead'}
-        </button>
-      )}
     </div>
   )
 }
@@ -359,7 +315,7 @@ export default function ConnectScreen({ source, target, onChange, onContinue }: 
       for (const conn of [source, target]) {
         const s = saved[conn.label]
         if (s && !conn.connected && !conn.clientId) {
-          onChange(conn.label, { baseUrl: s.baseUrl, clientId: s.clientId, method: s.method, ssoPortalUrl: s.ssoPortalUrl })
+          onChange(conn.label, { baseUrl: s.baseUrl, clientId: s.clientId, ssoPortalUrl: s.ssoPortalUrl, callbackPorts: s.loopbackPorts?.join(', ') })
         }
       }
     })
@@ -381,7 +337,7 @@ export default function ConnectScreen({ source, target, onChange, onContinue }: 
         <HelpButton page="connect" />
       </div>
       <p className="muted">
-        Browser sign-in: you sign in on the Anypoint page in your browser, so no password is entered
+        You sign in on the Anypoint page in your browser, so no password is entered
         in this tool. Credentials and tokens go only to the source and target Anypoint Platform
         directly from this machine. The client secret and tokens are held in memory for this session
         only and never written to disk.

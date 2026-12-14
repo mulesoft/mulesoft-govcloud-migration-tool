@@ -15,6 +15,8 @@ import { discoverKey } from '../db/repositories/followUpKey'
 import * as logRuns from '../db/repositories/logRuns'
 import * as assets from '../db/repositories/assets'
 import * as users from '../db/repositories/users'
+import * as idps from '../db/repositories/identityProviders'
+import * as userPicks from '../db/repositories/userTargetPicks'
 import type { AssetContext } from '../db/repositories/assets'
 import { buildAccessManagementPlan } from './accessManagementPlan'
 import { buildExchangePlan, exchangePlanInputs, readExchangePlanOptions } from './exchangeModulePlan'
@@ -56,7 +58,7 @@ import { getCatalogObject, getCatalogObjects, getCatalogRefresh } from '../db/re
 import { isUniqueViolation } from '../db/db'
 import { logError, logInfo } from '../logging/logger'
 import { withLogRun, type LogRunStatus } from '../logging/runLog'
-import { reconcilePhase as reconcileAccessPhase, type ReconcileCategoryResult } from '../db/reconcile'
+import { reconcileCategory, reconcilePhase as reconcileAccessPhase, type ReconcileCategoryResult } from '../db/reconcile'
 import { logRunMeta } from './runLogMeta'
 import { followUpKindLabel } from '../../shared/followUpLabels'
 import { countText, moduleName } from './activityLog'
@@ -73,6 +75,9 @@ import {
   type AssetStatus,
   type ConsolidatedReport,
   type ConsolidatedStep,
+  type IdentityProvider,
+  type IdentityProviderLinks,
+  type UserMatchView,
   type UserNotInTargetRow,
   type FollowUp,
   type FollowUpHistoryEntry,
@@ -849,6 +854,104 @@ export async function usersNotInTarget(args: { waveId: unknown }): Promise<UserN
       ),
       role_groups: join(a?.roleGroups.map((g) => `${bgName.get(g.bgId) ?? g.bgId} / ${g.name}`) ?? [])
     }
+  })
+}
+
+// Discover's Identity providers card (USER_ONBOARDING_PLAN.md P3): each source provider and the target provider it is
+// linked to, from the last Users sync. Org-level, like Users.
+export async function identityProviderLinks(args: { waveId: unknown }): Promise<IdentityProviderLinks> {
+  const ctx = await assetContext(args.waveId, 'access_management')
+  const [source, target, saved, counts] = await Promise.all([
+    idps.getIdentityProviders('source', ctx.sourceOrgId),
+    idps.getIdentityProviders('target', ctx.targetOrgId),
+    idps.getSavedLinks(ctx.sourceOrgId, ctx.targetOrgId),
+    idps.sourceUsersByProvider(ctx.rootId)
+  ])
+  const rows = idps.resolveLinks(source.providers, target.providers, saved).map((r) => ({
+    ...r,
+    users: (counts.get(r.source.id) ?? 0) + (counts.get(`name:${r.source.name.toLowerCase()}`) ?? 0)
+  }))
+  return { rows, targetProviders: target.providers, syncedAt: source.syncedAt }
+}
+
+// targetProviderId: a target provider's id; null = Not in target; 'auto' = back to the same-name link.
+export async function setIdentityProviderLink(args: { waveId: unknown; sourceProviderId: unknown; targetProviderId: unknown }): Promise<void> {
+  const ctx = await assetContext(args.waveId, 'access_management', true)
+  const sourceId = text(args.sourceProviderId, 'Source identity provider', MAX_ID)
+  const [source, target] = await Promise.all([
+    idps.getIdentityProviders('source', ctx.sourceOrgId),
+    idps.getIdentityProviders('target', ctx.targetOrgId)
+  ])
+  const from = source.providers.find((p) => p.id === sourceId)
+  if (!from) throw new Error('That identity provider is not in the source. Sync Discover first.')
+  if (args.targetProviderId === 'auto') {
+    await idps.clearLink(ctx.sourceOrgId, ctx.targetOrgId, sourceId)
+    logInfo(`Identity providers: "${from.name}" set back to the same-name link`)
+    return
+  }
+  let to: IdentityProvider | null = null
+  if (args.targetProviderId !== null) {
+    const targetId = text(args.targetProviderId, 'Target identity provider', MAX_ID)
+    to = target.providers.find((p) => p.id === targetId) ?? null
+    if (!to) throw new Error('That identity provider is not in the target. Sync Discover first.')
+  }
+  await idps.saveLink({ sourceOrgId: ctx.sourceOrgId, targetOrgId: ctx.targetOrgId, source: from, target: to, actor: currentActor() })
+  logInfo(`Identity providers: "${from.name}" linked to ${to ? `"${to.name}"` : 'Not in target'}`)
+}
+
+// The details drawer's Target user panel (USER_ONBOARDING_PLAN.md P4): the target users with the same email, as the last
+// Users sync found them, and which of them are chosen by hand for another source user.
+export async function userMatch(args: { waveId: unknown; sourceUserId: unknown }): Promise<UserMatchView> {
+  const ctx = await assetContext(args.waveId, 'access_management')
+  const sourceUserId = text(args.sourceUserId, 'Source user', MAX_ID)
+  const [m, taken] = await Promise.all([
+    userPicks.getUserMatch(ctx.sourceOrgId, ctx.targetOrgId, sourceUserId),
+    userPicks.pickedTargets(ctx.sourceOrgId, ctx.targetOrgId)
+  ])
+  const takenBy: Record<string, string> = {}
+  for (const c of m?.match?.candidates ?? []) {
+    const t = taken.get(c.id)
+    if (t && t.sourceUserId !== sourceUserId) takenBy[c.id] = t.username
+  }
+  return { reconcileStatus: m?.reconcileStatus ?? null, detail: m?.detail ?? null, match: m?.match ?? null, takenBy }
+}
+
+// targetUserId: one of the panel's target users; null = "None of these" (invite a new user); 'clear' = back to the
+// automatic match. Saved, then Users synced again so Discover shows the result.
+export async function setUserTarget(args: { waveId: unknown; sourceUserId: unknown; targetUserId: unknown }): Promise<void> {
+  const ctx = await assetContext(args.waveId, 'access_management', true)
+  const sourceUserId = text(args.sourceUserId, 'Source user', MAX_ID)
+  const m = await userPicks.getUserMatch(ctx.sourceOrgId, ctx.targetOrgId, sourceUserId)
+  if (!m?.match) throw new Error('That user has no match from the last sync. Sync Discover first.')
+  let label: string
+  if (args.targetUserId === 'clear') {
+    await userPicks.clearUserPick(ctx.sourceOrgId, ctx.targetOrgId, sourceUserId)
+    label = 'back to the automatic match'
+  } else if (args.targetUserId === null) {
+    await userPicks.saveUserPick({ sourceOrgId: ctx.sourceOrgId, targetOrgId: ctx.targetOrgId, sourceUserId, target: null, actor: currentActor() })
+    label = 'None of these (invite a new user)'
+  } else {
+    const targetUserId = text(args.targetUserId, 'Target user', MAX_ID)
+    const target = m.match.candidates.find((c) => c.id === targetUserId)
+    if (!target) throw new Error('That target user does not have this email in the last sync. Sync Discover first.')
+    const held = (await userPicks.pickedTargets(ctx.sourceOrgId, ctx.targetOrgId)).get(targetUserId)
+    if (held && held.sourceUserId !== sourceUserId) {
+      throw new Error(`Target user ${target.username} is already chosen for source user ${held.username}. Change that one first.`)
+    }
+    await userPicks.saveUserPick({
+      sourceOrgId: ctx.sourceOrgId,
+      targetOrgId: ctx.targetOrgId,
+      sourceUserId,
+      target: { id: target.id, username: target.username },
+      actor: currentActor()
+    })
+    label = `target user ${target.username}`
+  }
+  logInfo(`Users: source user ${sourceUserId} set to ${label}`)
+  await withLogRun(logRunMeta('sync', 'access_management', ctx.waveId, 'users (target user chosen)'), async () => {
+    const r = await reconcileCategory('access_management', 'users')
+    logInfo(`Discover sync · ${moduleName('access_management')} users: ${r.status}; matched ${r.matchedCount}, pending ${r.pendingCount}, differs ${r.differsCount}`)
+    await closeFollowUpsBySync('access_management')
   })
 }
 

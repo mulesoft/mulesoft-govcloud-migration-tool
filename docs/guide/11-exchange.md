@@ -276,6 +276,11 @@ still finish the publication. If the version shows up, the step goes on; if not,
 A version that was published but whose tags or deprecated status didn't take ends **created**, with "tags not
 applied — …" or "deprecated status not applied — …" in its **Details**.
 
+The tool downloads each version into a temporary folder and deletes it when the version is done. On Windows,
+antivirus can hold a file open for a moment, so the tool retries the delete a few times. If the folder still can't be
+deleted, the publish stands: the version ends **created**, and **Details** says "Temp files left behind at …" with the
+folder and how to delete it on your system. Restarting the tool also clears it.
+
 ### After the run
 
 When the run ends, the assets it touched are read again from both orgs, so Discover shows their new state. The rest
@@ -288,7 +293,8 @@ twice.
 ### Follow-ups
 
 Besides the [usual ones](#execute/follow-ups-raised) (blocked, failed), a version published without its tags or
-deprecated status raises a **Manual** follow-up whose **What to do** is the step's **Details**. Each follow-up is
+deprecated status, or one whose temporary folder couldn't be deleted, raises a **Manual** follow-up whose **What to do**
+is the step's **Details** (for the folder, just the part naming it). Each follow-up is
 about one version. [Report](#report) lists what to do for each.
 
 ## Report {#report}
@@ -316,6 +322,7 @@ compares assets. Check the asset on Discover instead.
 | **Failed** | Fix the cause in **Details**, **↻ Re-plan**, run again |
 | **Failed**: "Not run: step #*n* failed…" | Fix step #*n*'s failure (its own **Failed** follow-up), **↻ Re-plan**, run again |
 | **Manual**: "…tags not applied — …" or "…deprecated status not applied — …" | Set the tags or deprecated status on that version in the target's Exchange, then **Resolve** |
+| **Manual**: "Temp files left behind at …" | Delete the folder it names (File Explorer or `rmdir /s /q` on Windows, your file manager or `rm -rf` on macOS and Linux), then **Resolve**. Restarting the tool also clears it |
 
 > [!IMPORTANT]
 > A version's follow-up is closed by a run only when that run has a step for the same version. Once the version is

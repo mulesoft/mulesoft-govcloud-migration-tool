@@ -235,6 +235,25 @@ describe('browserLogin', () => {
     expect(reauthDetails('source')?.ssoPortalUrl).toBe(portal)
   })
 
+  it('listens on a custom port, registers it as the redirect URI and keeps it for re-sign-in', async () => {
+    const probe = createServer()
+    await new Promise<void>((r) => probe.listen(0, '127.0.0.1', r))
+    const port = (probe.address() as { port: number }).port
+    await new Promise<void>((r) => probe.close(() => r()))
+    const pending = browserLogin({ ...ARGS, loopbackPorts: [port] })
+    await vi.waitFor(() => expect(opened).toHaveLength(1))
+    const auth = new URL(opened[0])
+    expect(auth.searchParams.get('redirect_uri')).toBe(`http://127.0.0.1:${port}/callback`)
+    await hit(port, callbackPath({ code: 'auth-code', state: auth.searchParams.get('state') ?? '' }))
+    await expect(pending).resolves.toMatchObject({ orgId: 'org1' })
+    expect(reauthDetails('source')?.loopbackPorts).toEqual([port])
+  })
+
+  it('refuses ports that are not usable', async () => {
+    await expect(browserLogin({ ...ARGS, loopbackPorts: [80] })).rejects.toThrow(/callback ports — "80" isn't a usable port/)
+    expect(opened).toEqual([])
+  })
+
   it('refuses an SSO portal link that is not https', async () => {
     await expect(browserLogin({ ...ARGS, ssoPortalUrl: 'http://example.okta.com/home' })).rejects.toThrow(/must be an https:\/\/ link/)
     await expect(browserLogin({ ...ARGS, ssoPortalUrl: 'javascript:alert(1)' })).rejects.toThrow(/must be an https:\/\/ link/)

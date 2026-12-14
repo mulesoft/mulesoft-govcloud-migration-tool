@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../../logging/logger', () => ({ logInfo: vi.fn(), logError: vi.fn() }))
 vi.mock('../../logging/runLog', () => ({ loginStarted: vi.fn(), loginSucceeded: vi.fn() }))
 
-import { accessTokenFor, getSession, login, logout, sessionExpired } from '../authenticate'
+import { accessTokenFor, completeLogin, getSession, logout, sessionExpired } from '../authenticate'
 import { authedGet } from '../httpClient'
 
 const BASE = 'https://anypoint.mulesoft.com'
@@ -69,8 +69,9 @@ afterEach(() => {
 })
 
 async function signIn(first: TokenReply): Promise<void> {
-  tokenReplies.push(first)
-  await login({ label: 'source', baseUrl: BASE, clientId: 'cid', clientSecret: 'csecret', username: 'jane', password: 'pw' })
+  validTokens.add(first.access_token ?? '')
+  tokenCalls.push({ grant_type: 'authorization_code' })
+  await completeLogin('source', BASE, { ...first, access_token: first.access_token ?? '' }, { clientId: 'cid', clientSecret: 'csecret' })
 }
 
 describe('session tokens', () => {
@@ -177,7 +178,7 @@ describe('session tokens', () => {
     expect(sessionExpired('source')).toBe(true)
   })
 
-  it('password sessions without expires_in keep working as before', async () => {
+  it('sessions without expires_in keep working as before', async () => {
     await signIn({ access_token: 'A1' })
     vi.setSystemTime(Date.now() + 10 * HOUR * 1000)
     await authedGet('source', '/x')

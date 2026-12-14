@@ -7,6 +7,7 @@
 import { randomUUID } from 'crypto'
 import { publishExchangeVersion } from '../exchange/exchangePublish'
 import { recheckExchangeAsset } from '../exchange/exchangeSync'
+import { leftBehindNote } from '../exchange/tempFiles'
 import * as runs from '../db/repositories/runs'
 import * as plans from '../db/repositories/plans'
 import * as locks from '../db/repositories/locks'
@@ -182,6 +183,9 @@ function followUpFor(it: PlanItem, o: Outcome | undefined): { reason: string; wh
   }
   // Published, but tags or the deprecated status didn't take.
   if (o.message?.includes('not applied')) return { reason: 'manual', whatToDo: o.message }
+  // Published, but a temp folder couldn't be deleted: the user clears it by hand.
+  const leftover = leftBehindNote(o.message)
+  if (leftover) return { reason: 'manual', whatToDo: leftover }
   return null
 }
 

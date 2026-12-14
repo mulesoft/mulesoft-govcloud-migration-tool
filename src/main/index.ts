@@ -8,7 +8,7 @@ import { transformPomFiles } from './transform/transformService'
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, is } from '@electron-toolkit/utils'
-import { login, reauthDetails, revokeAndLogout, setDevSessionTtl } from './anypoint/authenticate'
+import { reauthDetails, revokeAndLogout, setDevSessionTtl } from './anypoint/authenticate'
 import { browserLogin, cancelBrowserLogin, reopenBrowserLogin } from './anypoint/browserLogin'
 import { clearCatalogSession } from './catalog/structure'
 import { closeLocalDb, getDbStatus, openLocalDb } from './db/dbApi'
@@ -90,17 +90,11 @@ app.whenReady().then(() => {
   // never talks to the network directly, matching the "no direct network
   // access from the UI layer" boundary in the architecture doc.
   // A new login starts a new catalog session for that org (§6.2).
-  ipcMain.handle('anypoint:login', async (_event, args) => {
-    const result = await login(args)
-    clearCatalogSession(args.label)
-    saveLogin(args.label, { baseUrl: args.baseUrl, clientId: args.clientId, method: 'password' })
-    return result
-  })
   // Browser sign-in (BROWSER_LOGIN_PLAN.md §4.1). Only the result reaches the renderer, never a token.
   ipcMain.handle('anypoint:browserLogin', async (_event, args) => {
     const result = await browserLogin(args)
     clearCatalogSession(args.label)
-    saveLogin(args.label, { baseUrl: args.baseUrl, clientId: args.clientId.trim(), method: 'browser', ssoPortalUrl: args.ssoPortalUrl })
+    saveLogin(args.label, { baseUrl: args.baseUrl, clientId: args.clientId.trim(), ssoPortalUrl: args.ssoPortalUrl, loopbackPorts: args.loopbackPorts })
     return result
   })
   ipcMain.handle('anypoint:cancelBrowserLogin', (_event, args) => cancelBrowserLogin(args?.label))
@@ -115,27 +109,13 @@ app.whenReady().then(() => {
   ipcMain.handle('settings:getLogin', () => getLoginSettings())
   // Signing in again while Execute waits (BROWSER_LOGIN_PLAN.md §4.3): same org,
   // same control plane and Connected App; the catalog and the session log are kept.
-  // A password session sends its form values again; a browser one needs nothing.
   ipcMain.handle('anypoint:reauthenticate', async (_event, args) => {
     const label = args?.label === 'target' ? 'target' : 'source'
     const prev = reauthDetails(label)
     if (!prev) throw new Error(`${label}: not signed in`)
     const expected = { expectedOrgId: prev.orgId }
-    if (prev.authMethod === 'browser') {
-      return browserLogin(
-        { label, baseUrl: prev.baseUrl, clientId: prev.clientId, clientSecret: prev.clientSecret ?? '', ssoPortalUrl: prev.ssoPortalUrl },
-        expected
-      )
-    }
-    return login(
-      {
-        label,
-        baseUrl: prev.baseUrl,
-        clientId: prev.clientId,
-        clientSecret: prev.clientSecret ?? String(args?.clientSecret ?? ''),
-        username: String(args?.username ?? ''),
-        password: String(args?.password ?? '')
-      },
+    return browserLogin(
+      { label, baseUrl: prev.baseUrl, clientId: prev.clientId, clientSecret: prev.clientSecret ?? '', ssoPortalUrl: prev.ssoPortalUrl, loopbackPorts: prev.loopbackPorts },
       expected
     )
   })
@@ -174,6 +154,10 @@ app.whenReady().then(() => {
   ipcMain.handle('transform:pomFiles', (_event, args) => transformPomFiles(args ?? {}))
   ipcMain.handle('workspace:exportNetworkBlueprint', (_event, args) => workspace.exportNetworkBlueprint(args ?? {}))
   ipcMain.handle('workspace:usersNotInTarget', (_event, args) => workspace.usersNotInTarget(args ?? {}))
+  ipcMain.handle('workspace:identityProviderLinks', (_event, args) => workspace.identityProviderLinks(args ?? {}))
+  ipcMain.handle('workspace:setIdentityProviderLink', (_event, args) => workspace.setIdentityProviderLink(args ?? {}))
+  ipcMain.handle('workspace:userMatch', (_event, args) => workspace.userMatch(args ?? {}))
+  ipcMain.handle('workspace:setUserTarget', (_event, args) => workspace.setUserTarget(args ?? {}))
   ipcMain.handle('workspace:networkPlanLookups', (_event, args) => workspace.networkPlanLookups(args ?? {}))
   ipcMain.handle('workspace:runtimePlanLookups', (_event, args) => workspace.runtimePlanLookups(args ?? {}))
   ipcMain.handle('workspace:setRuntimeSecureValues', (_event, args) => workspace.setRuntimeSecureValues(args ?? {}))

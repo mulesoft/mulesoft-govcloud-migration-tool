@@ -8,6 +8,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { createHash, randomBytes } from 'node:crypto'
 import { shell } from 'electron'
 import { checkSsoPortalUrl } from '../../shared/loginHosts'
+import { checkLoopbackPorts, DEFAULT_LOOPBACK_PORTS, portFailureMessage, redirectUriFor, type PortFailure } from '../../shared/loginPorts'
 import {
   checkBaseUrl,
   completeLogin,
@@ -27,8 +28,9 @@ import { loginStarted } from '../logging/runLog'
 // code comes back to 127.0.0.1, and main swaps it for the tokens directly.
 
 // Anypoint matches the redirect URI exactly, port included (spike, §10), so
-// these are the ports registered on the Connected App, tried in order.
-export const LOOPBACK_PORTS = [53682, 53683]
+// these are the ports registered on the Connected App, tried in order. The
+// defaults; each side can set its own (WINDOWS_COMPATIBILITY_PLAN.md §2).
+export const LOOPBACK_PORTS = [...DEFAULT_LOOPBACK_PORTS]
 const CALLBACK_PATH = '/callback'
 const DONE_PATH = '/done'
 // SSO and MFA can be slow.
@@ -45,6 +47,8 @@ export interface BrowserLoginArgs {
   // Set when the org signs in only from an SSO portal: opened first, and the
   // authorize request then reuses the browser's session (no prompt=login).
   ssoPortalUrl?: string
+  // Ports to listen on, in order; each must be a redirect URI on the Connected App. Default 53682, 53683.
+  loopbackPorts?: number[]
 }
 
 interface Flow {
@@ -110,9 +114,14 @@ export async function browserLogin(args: BrowserLoginArgs, opts: ReauthOptions =
     const state = randomBytes(32).toString('base64url')
     registerSecret(verifier, state)
 
-    const listening = await listen(label)
+    const portCheck = checkLoopbackPorts(args.loopbackPorts)
+    if ('error' in portCheck) {
+      logError(`callback ports: ${portCheck.error}`, label)
+      throw new Error(`${label}: callback ports — ${portCheck.error}`)
+    }
+    const listening = await listen(label, portCheck.ports)
     server = listening.server
-    const redirectUri = `http://127.0.0.1:${listening.port}${CALLBACK_PATH}`
+    const redirectUri = redirectUriFor(listening.port)
     const codePromise = waitForCode(label, server, listening.port, state, (c) => (cancel = c))
     if (cancelReason) cancel(cancelReason)
 
@@ -173,7 +182,7 @@ export async function browserLogin(args: BrowserLoginArgs, opts: ReauthOptions =
     if (!tokenBody.refresh_token) {
       logInfo('No refresh token issued — the Connected App needs the Refresh Token grant type; sign-in is needed again when the token expires', label)
     }
-    return await completeLogin(label, origin, tokenBody, { authMethod: 'browser', clientId, clientSecret, ssoPortalUrl: portalUrl, ...opts })
+    return await completeLogin(label, origin, tokenBody, { clientId, clientSecret, ssoPortalUrl: portalUrl, loopbackPorts: portCheck.ports, ...opts })
   } finally {
     if (server) closeServer(server)
     if (active === flow) active = undefined
@@ -200,20 +209,36 @@ export function cancelBrowserLogin(label?: 'source' | 'target'): boolean {
   return true
 }
 
-async function listen(label: 'source' | 'target'): Promise<{ server: Server; port: number }> {
-  for (const port of LOOPBACK_PORTS) {
-    const server = createServer()
-    const ok = await new Promise<boolean>((resolve, reject) => {
-      server.once('error', (err: NodeJS.ErrnoException) => (err.code === 'EADDRINUSE' ? resolve(false) : reject(err)))
+// The first of the ports that can be used. A port is skipped when another
+// program has it (EADDRINUSE) or the OS refuses it (EACCES: on Windows, a range
+// reserved for Hyper-V, WSL2 or Docker). Any other error isn't about the port.
+export async function listen(
+  label: 'source' | 'target',
+  ports: readonly number[],
+  make: () => Server = createServer
+): Promise<{ server: Server; port: number }> {
+  const failures: PortFailure[] = []
+  for (const port of ports) {
+    const server = make()
+    const result = await new Promise<'ok' | PortFailure['reason']>((resolve, reject) => {
+      server.once('error', (err: NodeJS.ErrnoException) => {
+        if (err.code === 'EADDRINUSE') resolve('in-use')
+        else if (err.code === 'EACCES') resolve('denied')
+        else reject(new Error(`${label}: couldn't listen on 127.0.0.1:${port} — ${err.code ?? 'error'} ${err.message}`))
+      })
       // 127.0.0.1 only: not localhost, not every interface.
-      server.listen(port, '127.0.0.1', () => resolve(true))
+      server.listen(port, '127.0.0.1', () => resolve('ok'))
     })
-    if (ok) return { server, port }
+    if (result === 'ok') {
+      if (failures.length) logInfo(`Callback port ${failures.map((f) => f.port).join(', ')} unavailable — using ${port}`, label)
+      return { server, port }
+    }
+    failures.push({ port, reason: result })
+    logInfo(`Callback port ${port} unavailable (${result === 'in-use' ? 'in use' : 'access denied'})`, label)
   }
-  logError(`ports ${LOOPBACK_PORTS.join(' and ')} on 127.0.0.1 are in use`, label)
-  throw new Error(
-    `${label}: ports ${LOOPBACK_PORTS.join(' and ')} on 127.0.0.1 are in use by another program — close it and try again`
-  )
+  const message = portFailureMessage(failures, process.platform)
+  logError(message, label)
+  throw new Error(`${label}: ${message}`)
 }
 
 // Resolves with the code from the one callback that carries this flow's state.

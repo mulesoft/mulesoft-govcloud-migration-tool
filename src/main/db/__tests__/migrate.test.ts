@@ -65,7 +65,7 @@ describe('migrate', () => {
     const db = new DatabaseSync(':memory:')
     expect(migrate(db)).toBe(NEW)
     expect(schemaVersion(db)).toBe(NEW)
-    expect(tables(db)).toBe(51)
+    expect(tables(db)).toBe(54)
     db.close()
   })
 

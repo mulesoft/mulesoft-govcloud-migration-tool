@@ -10,22 +10,8 @@
 // check below. Structurally checked against the global `Window.api` type
 // declared in src/preload/index.d.ts.
 if (import.meta.env.DEV && typeof window.api === 'undefined') {
-  console.warn('[devApiFallback] window.api missing — installing mock login (Electron preload did not attach)')
+  console.warn('[devApiFallback] window.api missing — installing mock sign-in (Electron preload did not attach)')
   window.api = {
-    login: async (args) => {
-      await new Promise((resolve) => setTimeout(resolve, 500))
-      return {
-        ok: true,
-        orgName:
-          args.label === 'source'
-            ? 'acme-pubsec (MS Gov Cloud — CloudHub 1.0 / HSA)'
-            : 'acme-pubsec-plus (GovCloud Plus — FedRAMP High)',
-        orgId: `${args.label}-org-preview`,
-        userFullName: 'Preview User',
-        username: 'preview.user',
-        silentRefresh: true
-      }
-    },
     browserLogin: async (args) => {
       await new Promise((resolve) => setTimeout(resolve, 1500))
       return {
@@ -140,6 +126,10 @@ if (import.meta.env.DEV && typeof window.api === 'undefined') {
     transformPomFiles: async () => ({ saved: false, poms: 0, changes: 0 }),
     exportNetworkBlueprint: async () => ({ saved: false }),
     usersNotInTarget: async () => [],
+    identityProviderLinks: async () => ({ rows: [], targetProviders: [], syncedAt: null }),
+    setIdentityProviderLink: async () => undefined,
+    userMatch: async () => ({ reconcileStatus: null, detail: null, match: null, takenBy: {} }),
+    setUserTarget: async () => undefined,
     networkPlanLookups: async () => ({ targetBgs: [] }),
     runtimePlanLookups: async () => ({ targetBgs: [] }),
     setRuntimeSecureValues: async () => [],

@@ -5,6 +5,8 @@
  */
 
 import type { ConsolidatedReport, ConsolidatedRow, ConsolidatedStep } from '../../../shared/workspaceTypes'
+import { encodeDownload } from '../../../shared/csvEncoding'
+import { getCsvEncoding } from './csvEncoding'
 import { assetStatusText } from './workspaceView'
 
 // Report exports: CSV cells and files, and the consolidated report's CSV (F55).
@@ -21,7 +23,7 @@ export function toCsv<T>(rows: T[], columns: (keyof T)[]): string {
 }
 
 export function download(name: string, type: string, body: string): void {
-  const url = URL.createObjectURL(new Blob([body], { type }))
+  const url = URL.createObjectURL(new Blob([encodeDownload(type, body, getCsvEncoding())], { type }))
   const a = document.createElement('a')
   a.href = url
   a.download = name

@@ -6,6 +6,7 @@
 
 import { execute } from '../db'
 import { jsonParam } from './jsonParam'
+import type { UserAccess } from '../../../shared/workspaceTypes'
 
 export interface TargetUserRow {
   targetOrgId: string
@@ -114,4 +115,9 @@ export async function upsertTargetUser(row: TargetUserRow): Promise<void> {
     JSON_FIELD_KEYS.has(key) ? jsonParam(row[key]) : (row[key] as string | number | boolean | Date | null) ?? null
   )
   await execute(SQL, params)
+}
+
+// The target user's identity provider profiles, teams and role groups (schema v8), for matching and comparing access.
+export async function setTargetUserAccess(targetOrgId: string, id: string, access: UserAccess): Promise<void> {
+  await execute('UPDATE target_users SET access_json = ? WHERE target_org_id = ? AND id = ?', [jsonParam(access), targetOrgId, id])
 }

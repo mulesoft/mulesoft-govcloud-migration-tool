@@ -16,6 +16,7 @@ import {
   type WorkspaceModule
 } from '../../../shared/workspaceTypes'
 import { download, toCsv } from './reportExport'
+import CsvEncodingSelect from './CsvEncodingSelect'
 
 const USER_CSV_COLUMNS: (keyof UserNotInTargetRow)[] = [
   'email',
@@ -125,8 +126,19 @@ function columnsFor(module: WorkspaceModule, category: string, now: number): Col
       return [name(), bg, summaryCol('Type', 'type'), status, target, updated]
     case 'teams':
       return [name(), summaryCol('Team type', 'team_type'), status, target, updated]
-    case 'users':
-      return [name(), summaryCol('Email', 'email'), status, target, updated]
+    case 'users': {
+      // Matched on email + identity provider (the last Users sync).
+      const targetUser: Column = { label: 'Target user', col: 'col-target', cell: (r) => String(r.summary?.target_username ?? r.targetObjectName ?? '—') }
+      return [
+        name('Source user'),
+        summaryCol('Email', 'email'),
+        summaryCol('Source identity provider', 'identity_provider'),
+        status,
+        targetUser,
+        summaryCol('Target identity provider', 'target_identity_provider'),
+        updated
+      ]
+    }
     case 'connected_apps':
       return [name(), summaryCol('Grant types', 'grant_types'), status, target, updated]
     case 'trusted_domains':
@@ -381,6 +393,7 @@ export default function AssetTable({ waveId, module, category, filters, openKey,
               >
                 Download users not in target (CSV)
               </button>
+              <CsvEncodingSelect />
               <HelpButton page="access-management" section="discover-users-csv" />
             </span>
           )}

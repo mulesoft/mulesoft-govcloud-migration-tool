@@ -20,18 +20,13 @@ interface Props {
   req: ReloginRequest
   // When the pause started, for the stop time shown.
   since: number
-  username: string
   onSignedIn: (result: LoginResult) => void
 }
 
 // Main's wait (sessionPause.ts).
 const RELOGIN_WAIT_MS = 45 * 60 * 1000
 
-export default function ReloginDialog({ req, since, username: savedUsername, onSignedIn }: Props): JSX.Element {
-  const browser = req.method === 'browser'
-  const [username, setUsername] = useState(savedUsername)
-  const [password, setPassword] = useState('')
-  const [clientSecret, setClientSecret] = useState('')
+export default function ReloginDialog({ req, since, onSignedIn }: Props): JSX.Element {
   const [busy, setBusy] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
@@ -40,19 +35,15 @@ export default function ReloginDialog({ req, since, username: savedUsername, onS
   // A sign-in still waiting in the browser when the pause ends is cancelled.
   useEffect(() => {
     return () => {
-      if (browser) void window.api.cancelBrowserLogin({ label: req.label }).catch(() => undefined)
+      void window.api.cancelBrowserLogin({ label: req.label }).catch(() => undefined)
     }
-  }, [browser, req.label])
+  }, [req.label])
 
   async function signIn(): Promise<void> {
     setBusy(true)
     setError(undefined)
     try {
-      const result = await window.api.reauthenticate(
-        browser ? { label: req.label } : { label: req.label, username, password, clientSecret: req.needsSecret ? clientSecret : undefined }
-      )
-      setPassword('')
-      setClientSecret('')
+      const result = await window.api.reauthenticate({ label: req.label })
       setSignedIn(true)
       onSignedIn(result)
     } catch (err) {
@@ -73,7 +64,6 @@ export default function ReloginDialog({ req, since, username: savedUsername, onS
     }
   }
 
-  const ready = browser || (username.trim() && password && (!req.needsSecret || clientSecret.trim()))
   const stopsAt = new Date(since + RELOGIN_WAIT_MS).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
   return (
@@ -92,41 +82,10 @@ export default function ReloginDialog({ req, since, username: savedUsername, onS
             Sign in as a user of org <span className="mono-cell">{req.orgId}</span>. If nobody signs in by {stopsAt}, the run stops; the
             rest can be run again from Plan.
           </p>
-          {!browser && (
-            <div>
-              <label>
-                Username
-                <input value={username} autoComplete="username" onChange={(e) => setUsername(e.target.value)} disabled={busy || signedIn} />
-              </label>
-              <label>
-                Password
-                <input
-                  type="password"
-                  value={password}
-                  autoComplete="current-password"
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={busy || signedIn}
-                />
-              </label>
-              {req.needsSecret && (
-                <label>
-                  Client secret
-                  <input
-                    type="password"
-                    value={clientSecret}
-                    autoComplete="off"
-                    placeholder="not saved, entered each session"
-                    onChange={(e) => setClientSecret(e.target.value)}
-                    disabled={busy || signedIn}
-                  />
-                </label>
-              )}
-            </div>
-          )}
-          {browser && busy && !req.ssoPortal && (
+          {busy && !req.ssoPortal && (
             <p className="muted">Waiting for browser sign-in… finish signing in in the browser tab that opened.</p>
           )}
-          {browser && busy && req.ssoPortal && (
+          {busy && req.ssoPortal && (
             <p className="muted">
               In the portal tab, open the Anypoint app and sign in. Once Anypoint has opened, select <strong>Finish sign-in</strong>.
             </p>
@@ -140,7 +99,7 @@ export default function ReloginDialog({ req, since, username: savedUsername, onS
           <button type="button" disabled={stopping || signedIn} onClick={() => void stop()}>
             Stop run
           </button>
-          {browser && busy && req.ssoPortal && (
+          {busy && req.ssoPortal && (
             <>
               <button type="button" className="primary" onClick={() => void window.api.reopenBrowserLogin({ label: req.label })}>
                 Finish sign-in
@@ -153,7 +112,7 @@ export default function ReloginDialog({ req, since, username: savedUsername, onS
               </button>
             </>
           )}
-          {browser && busy && !req.ssoPortal && (
+          {busy && !req.ssoPortal && (
             <>
               <button type="button" onClick={() => void window.api.reopenBrowserLogin({ label: req.label })}>
                 Open sign-in page again
@@ -163,9 +122,9 @@ export default function ReloginDialog({ req, since, username: savedUsername, onS
               </button>
             </>
           )}
-          {!(browser && busy) && (
-            <button type="button" disabled={!ready || busy || stopping || signedIn} onClick={() => void signIn()}>
-              {browser ? (req.ssoPortal ? 'Sign in from the SSO portal' : 'Sign in with browser') : busy ? 'Signing in…' : 'Sign in'}
+          {!busy && (
+            <button type="button" disabled={busy || stopping || signedIn} onClick={() => void signIn()}>
+              {req.ssoPortal ? 'Sign in from the SSO portal' : 'Sign in with browser'}
             </button>
           )}
         </div>

@@ -39,12 +39,10 @@ type ReloginRequest = Parameters<Parameters<typeof window.api.onReloginRequired>
 function emptyConnection(label: 'source' | 'target'): OrgConnection {
   return {
     label,
-    method: 'browser',
     baseUrl: DEFAULT_CONTROL_PLANE,
     clientId: '',
     clientSecret: '',
     username: '',
-    password: '',
     connected: false
   }
 }
@@ -114,7 +112,6 @@ export default function App(): JSX.Element {
     <div className="app">
       <header className="app-header">
         <h1>GovCloud Plus Migration Tool</h1>
-        <span className="muted">Source → GovCloud Plus, module by module, in saved waves</span>
       </header>
 
       {/* The guide panel docks beside the page, so both stay usable (IN_APP_HELP_PLAN.md §2). */}
@@ -148,7 +145,6 @@ export default function App(): JSX.Element {
           key={relogin.req.runId}
           req={relogin.req}
           since={relogin.since}
-          username={(relogin.req.label === 'source' ? source : target).username}
           onSignedIn={(r) =>
             handleConnectionChange(relogin.req.label, {
               orgName: r.orgName,

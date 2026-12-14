@@ -4,6 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { USER_MATCH_STATUS_TEXT, type UserMatchStatus } from '../../../shared/workspaceTypes'
 import type { AssetStatus, RunItemStatus, ScopeStructure, WaveScopeEntry, WorkspaceModule } from '../../../shared/workspaceTypes'
 import { EXCHANGE_ASSET_TYPES } from '../../../shared/exchangeTypes'
 import { NETWORK_CATEGORIES, NETWORK_PLATFORM_LABELS } from '../../../shared/networkTypes'
@@ -133,7 +134,13 @@ export function assetStatusText(status: AssetStatus, reconcileStatus: string | n
   const n = (diffCount ?? 0) + followUps
   if (status === 'differs' && n) return `Differs (${n})`
   const base =
-    reconcileStatus === 'invited' ? 'Invited' : reconcileStatus === 'differs_acknowledged' ? 'Migrated (acknowledged)' : ASSET_STATUS_LABELS[status]
+    reconcileStatus === 'invited'
+      ? 'Invited'
+      : reconcileStatus === 'differs_acknowledged'
+        ? 'Migrated (acknowledged)'
+        : reconcileStatus && reconcileStatus in USER_MATCH_STATUS_TEXT
+          ? USER_MATCH_STATUS_TEXT[reconcileStatus as UserMatchStatus]
+          : ASSET_STATUS_LABELS[status]
   return followUps ? `${base} · ${followUps} follow-up${followUps === 1 ? '' : 's'}` : base
 }
 
