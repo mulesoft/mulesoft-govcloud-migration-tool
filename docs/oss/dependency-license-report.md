@@ -2,7 +2,7 @@
 
 Generated 2026-11-30 from `package-lock.json` (lockfile v3); license values are the SPDX expressions npm recorded for each resolved package.
 
-- Total packages: **245** (117 shipped in the app, 128 build/test only)
+- Total packages: **265** (117 shipped in the app, 148 build/test only)
 - "Shipped" = transitive closure of runtime `dependencies` plus `electron`, `react`, `react-dom`, `react-markdown` and `remark-gfm` (bundled into the packaged app even though they are devDependencies).
 - "Platform optional" packages are OS/CPU-specific binaries (e.g. rolldown, lightningcss) — only the one matching the build machine is installed.
 
@@ -18,9 +18,9 @@ Generated 2026-11-30 from `package-lock.json` (lockfile v3); license values are 
 | License | Packages |
 |---|---|
 | MIT | 104 |
+| Apache-2.0 | 24 |
 | MPL-2.0 | 12 |
 | ISC | 5 |
-| Apache-2.0 | 4 |
 | CC-BY-4.0 ⚠️ | 1 |
 | BSD-3-Clause | 1 |
 | 0BSD ⚠️ | 1 |
@@ -222,6 +222,26 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | @types/deep-eql | 4.0.2 | MIT | build/test only |  |  |
 | @types/react | 19.3.3 | MIT | build/test only | yes |  |
 | @types/react-dom | 19.3.0 | MIT | build/test only | yes |  |
+| @typescript/typescript-aix-ppc64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-darwin-arm64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-darwin-x64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-freebsd-arm64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-freebsd-x64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-linux-arm | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-linux-arm64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-linux-loong64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-linux-mips64el | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-linux-ppc64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-linux-riscv64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-linux-s390x | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-linux-x64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-netbsd-arm64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-netbsd-x64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-openbsd-arm64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-openbsd-x64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-sunos-x64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-win32-arm64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
+| @typescript/typescript-win32-x64 | 7.0.2 | Apache-2.0 | build/test only |  | yes |
 | @vitejs/plugin-react | 6.3.0 | MIT | build/test only | yes |  |
 | @vitest/mocker | 5.1.2 | MIT | build/test only |  |  |
 | @vitest/spy | 5.1.2 | MIT | build/test only |  |  |
@@ -276,7 +296,7 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | tinyexec | 1.3.1 | MIT | build/test only |  |  |
 | tinyglobby | 0.2.17 | MIT | build/test only |  |  |
 | tslib | 2.9.1 | 0BSD | build/test only |  | yes |
-| typescript | 5.9.3 | Apache-2.0 | build/test only | yes |  |
+| typescript | 7.0.2 | Apache-2.0 | build/test only | yes |  |
 | update-browserslist-db | 1.4.0 | MIT | build/test only |  |  |
 | vite | 8.4.0 | MIT | build/test only | yes |  |
 | vitest | 5.1.2 | MIT | build/test only | yes |  |

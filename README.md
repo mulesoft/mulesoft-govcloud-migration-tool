@@ -236,7 +236,7 @@ the main process through a small, explicitly whitelisted IPC surface exposed via
 |---|---|---|
 | Desktop shell | **Electron 45** | Cross-platform (macOS/Windows/Linux) native window host |
 | Build/dev tooling | **electron-vite 6** + **Vite 8** | Separate build pipelines for main / preload / renderer; HMR for the renderer in dev |
-| Main process | **Node.js** (via Electron) + **TypeScript 5** | All network calls, session/token storage, IPC handlers |
+| Main process | **Node.js** (via Electron) + **TypeScript 7** | All network calls, session/token storage, IPC handlers |
 | Preload script | TypeScript, compiled to **CommonJS** | Bridges main ↔ renderer via `contextBridge.exposeInMainWorld` |
 | Renderer (UI) | **React 19** + TypeScript | Functional components and hooks, no external state library. Waves, plans and runs are read from the main process; only view preferences (open tab and stage) are kept in `localStorage` |
 | Styling | Plain CSS (`src/renderer/src/styles/global.css`) | No CSS framework |
