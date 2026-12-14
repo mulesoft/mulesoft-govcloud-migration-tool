@@ -1,0 +1,7 @@
+{
+  "name": "@rolldown/binding-wasm32-wasi",
+  "version": "0.0.0-stub",
+  "private": true,
+  "description": "Empty stand-in for Rolldown's optional wasm32 (WebAssembly) binding, used through the npm override in the root package.json. The real binding only installs on cpu=wasm32 runtimes, which this project doesn't build on, and it pulls in tslib (0BSD). See stubs/README.md.",
+  "license": "Apache-2.0"
+}

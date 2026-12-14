@@ -556,3 +556,5 @@ Do not report security issues in GitHub Issues. See [SECURITY.md](SECURITY.md).
 
 Copyright (c) 2026 Salesforce, Inc. Licensed under the [Apache License 2.0](LICENSE.txt).
 Third-party dependency licenses are listed in the dependency license report.
+Optional dependencies that are replaced with empty local packages to keep their licenses out of the tree are
+listed in [stubs/README.md](stubs/README.md).

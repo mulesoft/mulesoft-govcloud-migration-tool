@@ -27,6 +27,7 @@
     "adm-zip": "^0.6.1"
   },
   "devDependencies": {
+    "@rolldown/binding-wasm32-wasi": "file:./stubs/rolldown-binding-wasm32-wasi",
     "@types/adm-zip": "^0.5.8",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
@@ -44,5 +45,8 @@
   },
   "allowScripts": {
     "fsevents@2.3.3": true
+  },
+  "overrides": {
+    "@rolldown/binding-wasm32-wasi": "$@rolldown/binding-wasm32-wasi"
   }
 }

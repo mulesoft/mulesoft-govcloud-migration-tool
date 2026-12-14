@@ -2,9 +2,10 @@
 
 Generated 2026-11-30 from `package-lock.json` (lockfile v3); license values are the SPDX expressions npm recorded for each resolved package.
 
-- Total packages: **265** (117 shipped in the app, 148 build/test only)
+- Total packages: **258** (117 shipped in the app, 141 build/test only)
 - "Shipped" = transitive closure of runtime `dependencies` plus `electron`, `react`, `react-dom`, `react-markdown` and `remark-gfm` (bundled into the packaged app even though they are devDependencies).
 - "Platform optional" packages are OS/CPU-specific binaries (e.g. rolldown, lightningcss) — only the one matching the build machine is installed.
+- `-stub` versions are empty local packages in `stubs/` that replace an optional dependency through `overrides` in `package.json`; see [stubs/README.md](../../stubs/README.md).
 
 ## Summary — shipped
 | License | Packages |
@@ -17,19 +18,17 @@ Generated 2026-11-30 from `package-lock.json` (lockfile v3); license values are 
 ## Summary — build/test only
 | License | Packages |
 |---|---|
-| MIT | 104 |
-| Apache-2.0 | 24 |
+| MIT | 97 |
+| Apache-2.0 | 25 |
 | MPL-2.0 | 12 |
 | ISC | 5 |
 | CC-BY-4.0 ⚠️ | 1 |
 | BSD-3-Clause | 1 |
-| 0BSD ⚠️ | 1 |
 
 ## Licenses needing review (non-permissive or non-standard)
 | Package | Version | License | Scope |
 |---|---|---|---|
 | caniuse-lite | 1.0.30001828 | CC-BY-4.0 | build/test only |
-| tslib | 2.9.1 | 0BSD | build/test only |
 
 ## Not covered by this report
 Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other components whose licenses are not npm metadata. Electron ships them in `node_modules/electron/dist/LICENSE` and `LICENSES.chromium.html`; that file must accompany any distributed build.
@@ -172,15 +171,11 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | @babel/template | 7.29.7 | MIT | build/test only |  |  |
 | @babel/traverse | 7.29.16 | MIT | build/test only |  |  |
 | @babel/types | 7.29.15 | MIT | build/test only |  |  |
-| @emnapi/core | 2.0.0-beta.2 | MIT | build/test only |  | yes |
-| @emnapi/runtime | 2.0.0-beta.2 | MIT | build/test only |  | yes |
-| @emnapi/wasi-threads | 2.2.0 | MIT | build/test only |  | yes |
 | @jridgewell/gen-mapping | 0.3.13 | MIT | build/test only |  |  |
 | @jridgewell/remapping | 2.3.5 | MIT | build/test only |  |  |
 | @jridgewell/resolve-uri | 3.1.3 | MIT | build/test only |  |  |
 | @jridgewell/sourcemap-codec | 1.6.0 | MIT | build/test only |  |  |
 | @jridgewell/trace-mapping | 0.3.31 | MIT | build/test only |  |  |
-| @napi-rs/wasm-runtime | 1.2.6 | MIT | build/test only |  | yes |
 | @oxc-project/types | 0.156.0 | MIT | build/test only |  |  |
 | @oxc-project/types | 0.160.0 | MIT | build/test only |  |  |
 | @rolldown/binding-android-arm-eabi | 1.2.19 | MIT | build/test only |  | yes |
@@ -209,14 +204,12 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | @rolldown/binding-linux-x64-musl | 1.3.4 | MIT | build/test only |  | yes |
 | @rolldown/binding-openharmony-arm64 | 1.2.19 | MIT | build/test only |  | yes |
 | @rolldown/binding-openharmony-arm64 | 1.3.4 | MIT | build/test only |  | yes |
-| @rolldown/binding-wasm32-wasi | 1.2.19 | MIT | build/test only |  | yes |
-| @rolldown/binding-wasm32-wasi | 1.3.4 | MIT | build/test only |  | yes |
+| @rolldown/binding-wasm32-wasi | 0.0.0-stub | Apache-2.0 | build/test only | yes |  |
 | @rolldown/binding-win32-arm64-msvc | 1.2.19 | MIT | build/test only |  | yes |
 | @rolldown/binding-win32-arm64-msvc | 1.3.4 | MIT | build/test only |  | yes |
 | @rolldown/binding-win32-x64-msvc | 1.2.19 | MIT | build/test only |  | yes |
 | @rolldown/binding-win32-x64-msvc | 1.3.4 | MIT | build/test only |  | yes |
 | @rolldown/pluginutils | 1.1.1 | MIT | build/test only |  |  |
-| @tybys/wasm-util | 0.10.5 | MIT | build/test only |  | yes |
 | @types/adm-zip | 0.5.8 | MIT | build/test only | yes |  |
 | @types/chai | 5.2.3 | MIT | build/test only |  |  |
 | @types/deep-eql | 4.0.2 | MIT | build/test only |  |  |
@@ -295,7 +288,6 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | tinybench | 6.2.5 | MIT | build/test only |  |  |
 | tinyexec | 1.3.1 | MIT | build/test only |  |  |
 | tinyglobby | 0.2.17 | MIT | build/test only |  |  |
-| tslib | 2.9.1 | 0BSD | build/test only |  | yes |
 | typescript | 7.0.2 | Apache-2.0 | build/test only | yes |  |
 | update-browserslist-db | 1.4.0 | MIT | build/test only |  |  |
 | vite | 8.4.0 | MIT | build/test only | yes |  |
