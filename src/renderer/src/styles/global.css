@@ -654,6 +654,10 @@ button.link {
 .scope-quick button {
   padding: 5px 10px;
 }
+/* Scrolls as a whole only if the window is too short even for the list's minimum height. */
+.modal.scope-picker {
+  overflow-y: auto;
+}
 .scope-tree {
   flex: 1;
   min-height: 120px;
