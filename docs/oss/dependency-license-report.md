@@ -2,7 +2,7 @@
 
 Generated 2026-11-30 from `package-lock.json` (lockfile v3); license values are the SPDX expressions npm recorded for each resolved package.
 
-- Total packages: **256** (117 shipped in the app, 139 build/test only)
+- Total packages: **245** (117 shipped in the app, 128 build/test only)
 - "Shipped" = transitive closure of runtime `dependencies` plus `electron`, `react`, `react-dom`, `react-markdown` and `remark-gfm` (bundled into the packaged app even though they are devDependencies).
 - "Platform optional" packages are OS/CPU-specific binaries (e.g. rolldown, lightningcss) — only the one matching the build machine is installed.
 
@@ -17,9 +17,9 @@ Generated 2026-11-30 from `package-lock.json` (lockfile v3); license values are 
 ## Summary — build/test only
 | License | Packages |
 |---|---|
-| MIT | 114 |
+| MIT | 104 |
 | MPL-2.0 | 12 |
-| ISC | 6 |
+| ISC | 5 |
 | Apache-2.0 | 4 |
 | CC-BY-4.0 ⚠️ | 1 |
 | BSD-3-Clause | 1 |
@@ -216,7 +216,6 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | @rolldown/binding-win32-x64-msvc | 1.2.19 | MIT | build/test only |  | yes |
 | @rolldown/binding-win32-x64-msvc | 1.3.4 | MIT | build/test only |  | yes |
 | @rolldown/pluginutils | 1.1.1 | MIT | build/test only |  |  |
-| @standard-schema/spec | 1.1.0 | MIT | build/test only |  |  |
 | @tybys/wasm-util | 0.10.5 | MIT | build/test only |  | yes |
 | @types/adm-zip | 0.5.8 | MIT | build/test only | yes |  |
 | @types/chai | 5.2.3 | MIT | build/test only |  |  |
@@ -224,13 +223,8 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | @types/react | 19.3.3 | MIT | build/test only | yes |  |
 | @types/react-dom | 19.3.0 | MIT | build/test only | yes |  |
 | @vitejs/plugin-react | 6.3.0 | MIT | build/test only | yes |  |
-| @vitest/expect | 4.1.12 | MIT | build/test only |  |  |
-| @vitest/mocker | 4.1.12 | MIT | build/test only |  |  |
-| @vitest/pretty-format | 4.1.12 | MIT | build/test only |  |  |
-| @vitest/runner | 4.1.12 | MIT | build/test only |  |  |
-| @vitest/snapshot | 4.1.12 | MIT | build/test only |  |  |
-| @vitest/spy | 4.1.12 | MIT | build/test only |  |  |
-| @vitest/utils | 4.1.12 | MIT | build/test only |  |  |
+| @vitest/mocker | 5.1.2 | MIT | build/test only |  |  |
+| @vitest/spy | 5.1.2 | MIT | build/test only |  |  |
 | assertion-error | 2.0.1 | MIT | build/test only |  |  |
 | baseline-browser-mapping | 2.11.40 | Apache-2.0 | build/test only |  |  |
 | browserslist | 4.29.6 | MIT | build/test only |  |  |
@@ -266,30 +260,25 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 | build/test only |  | yes |
 | lru-cache | 5.1.1 | ISC | build/test only |  |  |
 | magic-string | 1.4.5 | MIT | build/test only |  |  |
-| magic-string | 0.30.21 | MIT | build/test only |  |  |
 | nanoid | 3.3.20 | MIT | build/test only |  |  |
 | napi-windows-process-start-time | 0.1.0 | MIT | build/test only |  | yes |
 | node-releases | 2.0.66 | MIT | build/test only |  |  |
-| obug | 2.2.1 | MIT | build/test only |  |  |
-| pathe | 2.0.3 | MIT | build/test only |  |  |
+| obug | 3.0.0 | MIT | build/test only |  |  |
 | picocolors | 1.1.1 | ISC | build/test only |  |  |
 | picomatch | 4.0.7 | MIT | build/test only |  |  |
 | postcss | 8.5.34 | MIT | build/test only |  |  |
 | rolldown | 1.2.19 | MIT | build/test only |  |  |
 | rolldown | 1.3.4 | MIT | build/test only |  |  |
 | semver | 6.3.2 | ISC | build/test only |  |  |
-| siginfo | 2.0.0 | ISC | build/test only |  |  |
 | source-map-js | 1.2.4 | BSD-3-Clause | build/test only |  |  |
-| stackback | 0.0.2 | MIT | build/test only |  |  |
 | std-env | 4.3.0 | MIT | build/test only |  |  |
-| tinybench | 2.9.0 | MIT | build/test only |  |  |
+| tinybench | 6.2.5 | MIT | build/test only |  |  |
 | tinyexec | 1.3.1 | MIT | build/test only |  |  |
 | tinyglobby | 0.2.17 | MIT | build/test only |  |  |
-| tinyrainbow | 3.2.0 | MIT | build/test only |  |  |
 | tslib | 2.9.1 | 0BSD | build/test only |  | yes |
 | typescript | 5.9.3 | Apache-2.0 | build/test only | yes |  |
 | update-browserslist-db | 1.4.0 | MIT | build/test only |  |  |
 | vite | 8.4.0 | MIT | build/test only | yes |  |
-| vitest | 4.1.12 | MIT | build/test only | yes |  |
-| why-is-node-running | 2.3.0 | MIT | build/test only |  |  |
+| vitest | 5.1.2 | MIT | build/test only | yes |  |
+| why-is-node-running | 3.2.1 | MIT | build/test only |  |  |
 | yallist | 3.1.1 | ISC | build/test only |  |  |
