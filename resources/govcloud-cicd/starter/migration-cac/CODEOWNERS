@@ -1,0 +1,13 @@
+# Who reviews a change. With "require review from Code Owners" on main, a PR
+# merges only after one of the owners of every file it touches approves. The last matching line wins.
+# Replace @OWNER with your GitHub user or @org/team (the CI/CD Setup tab, "The migration-cac repo").
+*                               @OWNER
+
+# One line per target/<bg>/<env>/ once cac/sync brings the apps in (prod-tier envs: the prod approvers).
+# `cac validate` warns about an env with none. <bg> and <env> are lower-case slugs of the names, e.g.:
+# /target/payments-bg/sandbox/   @OWNER
+
+# Platform files: admins only.
+/cac.yaml                       @OWNER
+/CODEOWNERS                     @OWNER
+/.github/                       @OWNER

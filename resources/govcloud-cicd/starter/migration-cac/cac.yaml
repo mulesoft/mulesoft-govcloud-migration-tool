@@ -1,0 +1,44 @@
+# Copyright (c) 2026, Salesforce, Inc.
+# SPDX-License-Identifier: Apache-2.0
+# For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
+
+# Platform-wide settings for this migration. No secrets.
+# Schema version 2: envs and spaces per business group. `cac sync-platform` fills and
+# refreshes rootOrg, the org ids, the env ids and types, and the spaces from the orgs; tier, approvers,
+# defaultSpace and source: are yours. Keep comments on their own line: the sync rewrites this file.
+# Start: replace every TODO below (the CI/CD Setup tab, "The migration-cac repo"), then let cac/sync-platform fill the rest.
+schemaVersion: 2
+source:
+  # The source org's control plane, https://<host> with no path, e.g. https://anypoint.mulesoft.com or
+  # https://gov.anypoint.mulesoft.com. It must be the same as Vault govcloud/org-logins/source `host`.
+  controlPlaneUri: TODO
+  # Optional. Exchange or Maven hosts outside Anypoint that the app poms point at (a private Nexus, an ELB):
+  # the migration assistant rewrites them to target.exchangeMavenUrl.
+  # exchangeHosts:
+  #   - nexus.example.com
+  # Optional. Extra org ids outside the source BG tree that appear in app code (the root and the BGs count already).
+  # orgIds:
+  #   - 00000000-0000-0000-0000-000000000000
+target:
+  # The target org's control plane, https://<host>. It must be the same as Vault govcloud/org-logins/target `host`.
+  # The ci/ jobs (publish, deploy) use it too.
+  controlPlaneUri: TODO
+  # The target Exchange Maven repository the app poms are switched to, e.g. for US commercial
+  # https://maven.anypoint.mulesoft.com/api/v3/maven.
+  exchangeMavenUrl: TODO
+  # cac/sync-platform adds the target BGs and envs here (only those whose source has one of the same name).
+  # Per BG: source: <source BG name> when it differs (default: the same name).
+  # Per env: tier: dev | uat | prod. uat/prod take stable versions only, pinned in each app's artifact block and
+  # deployed by hand; prod also needs approvers (Jenkins users or groups who confirm the deploy). source: <source env
+  # name> when it differs. spaces: the spaces this env can deploy to; defaultSpace (one of them) seeds new apps.
+  # A TODO tier gets no deploy job.
+tooling:
+  muleMavenPlugin: 4.10.3
+# Where the secure property values live: names here, values in Vault (B5).
+# KV v2 paths: govcloud/<bg>-<env>/<app> and govcloud/<bg>-<env>/_shared. address and mount as in jenkins/
+# (docker-compose.yml, vault-init.sh); keep them unless you changed those.
+# Webhooks: one per app repo (and one on this repo), kept by the Jenkins job cac/apply after every merge to main.
+secrets:
+  backend: vault
+  address: http://vault:8200
+  mount: govcloud

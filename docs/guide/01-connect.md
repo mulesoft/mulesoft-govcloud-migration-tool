@@ -118,6 +118,23 @@ secret or a token.
 **If a session expires during a run**, the run pauses and asks you to sign in again: see
 [Signing in again during a run](#execute/sign-in-again).
 
+## Signing out after no activity {#idle-sign-out}
+
+If nothing is done in the tool for a while, it signs out of both orgs by itself, so an unattended machine doesn't stay
+signed in.
+
+- **How long:** pick it in **Sign out after no activity for**, below the cards: 15 or 30 minutes, 1, 2 or 4 hours.
+  It's 1 hour unless you change it. The tool remembers your choice on this machine.
+- **What counts as activity:** a click, a key press, moving the mouse or scrolling, anywhere in the tool's window.
+  Working in another app, or in the browser, doesn't count.
+- **The warning:** 5 minutes before, a dialog counts down. Select **Stay signed in** to carry on. Moving the mouse
+  alone doesn't close it.
+- **Never during a run.** While Execute is running, or paused waiting for you to sign in again, the tool stays signed
+  in. The time starts again when the run ends.
+- **After it signs out:** the tokens are revoked at Anypoint, as with **Sign out**, and you're back on this page
+  with a note saying why. Waves, plans, runs and reports are kept: sign in to both orgs again to carry on.
+- **A laptop that slept** past the time signs out as soon as it wakes.
+
 ## If something goes wrong {#problems}
 
 | What you see | Cause and fix |

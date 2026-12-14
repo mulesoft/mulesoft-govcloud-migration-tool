@@ -634,9 +634,15 @@ button.link {
   min-height: 0;
   overflow: auto;
 }
-/* Sign in again while Execute is paused */
+/* Sign in again while Execute is paused; the warning before the sign-out after no activity */
 .modal.relogin {
   width: min(520px, 92vw);
+}
+/* Connect screen: sign out after no activity */
+.idle-sign-out {
+  max-width: 280px;
+  margin-top: 16px;
+  margin-bottom: 4px;
 }
 .scope-quick {
   display: flex;
@@ -1114,6 +1120,27 @@ button.link {
 }
 .help-table th {
   background: var(--bg);
+}
+/* The CI/CD Setup tab: a guide chapter on the whole stage (CicdGuide.tsx) */
+.cicd-guide {
+  max-width: 1000px;
+  line-height: 1.55;
+}
+.cicd-guide h2 {
+  margin: 0 0 8px;
+}
+.cicd-guide-toc {
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--panel-border);
+}
+.cicd-guide section {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--panel-border);
+  margin-bottom: 16px;
+}
+.cicd-guide h3 {
+  margin: 4px 0 8px;
 }
 /* Guide Markdown (GuideMarkdown.tsx) */
 .help-md p,

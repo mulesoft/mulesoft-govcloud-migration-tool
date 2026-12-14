@@ -10,9 +10,11 @@ import type { OrgConnection } from '../types'
 import StageRail, { type StageStatus } from './StageRail'
 import ScopePicker from './ScopePicker'
 import OverviewPanel from './OverviewPanel'
+import CicdGuide from './CicdGuide'
 import HelpButton from '../help/HelpButton'
 import { useCatalogQuery } from './useCatalogQuery'
 import {
+  CICD_STAGES,
   TABS,
   ageText,
   isStale,
@@ -23,8 +25,10 @@ import {
   saveLastWaveId,
   saveView,
   scopeSummary,
+  type CicdStage,
   type DiscoverFocus,
   type Stage,
+  type WorkspaceTab,
   type WorkspaceView
 } from './workspaceView'
 
@@ -185,10 +189,13 @@ export default function WorkspaceShell({ source, target, stageStatus, renderStag
     saveAutoSync(on)
   }
 
-  // A done or archived wave is read-only: only Overview opens until Edit sets it back to Open.
+  // A done or archived wave is read-only: only Overview (and the CI/CD Setup guide) opens until Edit sets it back to Open.
   const locked = wave !== undefined && wave.status !== 'open'
-  const tab = locked ? 'overview' : view.tab
-  const module = tab === 'overview' ? undefined : tab
+  const opensWhenLocked = (t: WorkspaceTab): boolean => t === 'overview' || t === 'cicd'
+  const tab = locked && !opensWhenLocked(view.tab) ? 'overview' : view.tab
+  const module = tab === 'overview' || tab === 'cicd' ? undefined : tab
+  const cicdStage: CicdStage = view.cicdStage ?? 'cicd-setup'
+  const goToCicd = (c: CicdStage): void => updateView((v) => ({ ...v, cicdStage: c }))
   const stage: Stage = module ? (view.stages[module] ?? 'discover') : 'discover'
   // Same key as the asset table's read, so the two share one IPC call.
   const dbSelection = useCatalogQuery(wave && module ? `selection:${wave.id}:${module}` : null, () =>
@@ -310,8 +317,8 @@ export default function WorkspaceShell({ source, target, stageStatus, renderStag
             type="button"
             className={`ws-tab ${t.key === tab ? 'active' : ''}`}
             aria-current={t.key === tab ? 'page' : undefined}
-            disabled={locked && t.key !== 'overview'}
-            title={locked && t.key !== 'overview' ? `This wave is ${wave?.status}. Edit it and set Status to Open to make changes` : undefined}
+            disabled={locked && !opensWhenLocked(t.key)}
+            title={locked && !opensWhenLocked(t.key) ? `This wave is ${wave?.status}. Edit it and set Status to Open to make changes` : undefined}
             onClick={() => {
               setFocus(undefined)
               updateView((v) => ({ ...v, tab: t.key }))
@@ -327,6 +334,18 @@ export default function WorkspaceShell({ source, target, stageStatus, renderStag
           <>
             <StageRail current={stage} status={stageStatus(module, dbSelection.data?.length)} onSelect={goTo} />
             <div className="ws-stage">{renderStage(module, stage, goTo, wave, focus)}</div>
+          </>
+        ) : tab === 'cicd' ? (
+          <>
+            <StageRail
+              stages={CICD_STAGES}
+              current={cicdStage}
+              status={Object.fromEntries(CICD_STAGES.map((c) => [c.key, { line: c.line }])) as Record<CicdStage, StageStatus>}
+              onSelect={goToCicd}
+            />
+            <div className="ws-stage">
+              <CicdGuide chapter={cicdStage} onChapter={goToCicd} />
+            </div>
           </>
         ) : (
           <div className="ws-stage">

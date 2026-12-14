@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { GUIDE_PROBLEMS, HELP_PAGES, MODULE_CHAPTERS } from '../guide'
 import { parseGuide } from '../parseGuide'
+import { DOWNLOAD_PREFIX, GUIDE_DOWNLOADS } from '../downloads'
 
 // The guide files in docs/guide (docs/guide/README.md) and the buttons and links
 // that point into them: an edit that breaks one fails here, not in front of a user.
@@ -29,11 +30,15 @@ describe('docs/guide', () => {
     expect(GUIDE_PROBLEMS).toEqual([])
   })
 
-  it('every link within the guide points at a section that exists', () => {
+  it('every link within the guide points at a section that exists, or at a file it hands out', () => {
     const broken: string[] = []
     for (const page of HELP_PAGES) {
       for (const s of page.sections) {
         for (const [, target] of s.markdown.matchAll(/\]\(#([^)\s]+)\)/g)) {
+          if (target.startsWith(DOWNLOAD_PREFIX)) {
+            if (!(target.slice(DOWNLOAD_PREFIX.length) in GUIDE_DOWNLOADS)) broken.push(`${page.id}#${s.id} → #${target}`)
+            continue
+          }
           const [chapter, section] = target.includes('/') ? target.split('/', 2) : [page.id, target]
           if (!hasSection(chapter, section)) broken.push(`${page.id}#${s.id} → #${target}`)
         }

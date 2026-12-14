@@ -14,18 +14,21 @@ export interface StageStatus {
   disabledReason?: string
 }
 
-export default function StageRail({
+// `stages`: a module's Discover → Report by default; the CI/CD Setup tab passes its chapters.
+export default function StageRail<K extends string = Stage>({
   current,
   status,
-  onSelect
+  onSelect,
+  stages = STAGES as { key: K; label: string }[]
 }: {
-  current: Stage
-  status: Record<Stage, StageStatus>
-  onSelect: (stage: Stage) => void
+  current: K
+  status: Record<K, StageStatus>
+  onSelect: (stage: K) => void
+  stages?: { key: K; label: string }[]
 }): JSX.Element {
   return (
     <nav className="stage-rail" aria-label="Stages">
-      {STAGES.map((s) => {
+      {stages.map((s) => {
         const st = status[s.key]
         return (
           <button

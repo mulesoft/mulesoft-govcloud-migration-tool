@@ -1,0 +1,17 @@
+# Local-only reference code: never commit
+reference/
+
+# Real secrets (only *.example files are committed)
+jenkins/secrets/*
+!jenkins/secrets/*.example
+
+# Build / tool output
+node_modules/
+dist/
+target/
+out/
+*.log
+.DS_Store
+
+# Vault raft snapshots (jenkins/vault-backup.sh)
+jenkins/vault/backups/

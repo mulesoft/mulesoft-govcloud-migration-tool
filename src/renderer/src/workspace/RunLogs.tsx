@@ -40,7 +40,7 @@ const KIND_LABEL: Record<LogRunSummary['kind'], string> = {
   session: 'Login & screens'
 }
 
-const MODULES = TABS.filter((t) => t.key !== 'overview') as { key: WorkspaceModule; label: string }[]
+const MODULES = TABS.filter((t) => t.key !== 'overview' && t.key !== 'cicd') as { key: WorkspaceModule; label: string }[]
 const moduleLabel = (m: string): string => MODULES.find((t) => t.key === m)?.label ?? m
 const stageLabel = (r: LogRunSummary): string => (r.kind === 'session' ? KIND_LABEL.session : `${moduleLabel(r.module)} ${KIND_LABEL[r.kind]}`)
 const statusText = (s: LogRunSummary['status']): string => (s === 'running' ? 'active' : s)

@@ -103,7 +103,8 @@ export default function HelpPanel(): JSX.Element | null {
       </div>
       <div className="help-toc">
         <select aria-label="Guide chapter" value={page.id} onChange={(e) => open(e.target.value as typeof page.id)}>
-          {HELP_PAGES.map((p) => (
+          {/* The CI/CD Setup chapters are shown whole-page on their own tab, not here. */}
+          {HELP_PAGES.filter((p) => !p.id.startsWith('cicd-') || p.id === page.id).map((p) => (
             <option key={p.id} value={p.id}>
               {p.title}
             </option>

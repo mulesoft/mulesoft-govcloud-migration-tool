@@ -4,13 +4,14 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import type { JSX } from 'react'
+import { useState, type JSX, type ReactNode } from 'react'
 import Markdown, { Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { DOWNLOAD_PREFIX, GUIDE_DOWNLOADS } from './downloads'
 
 // Renders one guide section's Markdown as React elements (no raw HTML), with
 // the guide's own pieces: GitHub-style callouts (> [!NOTE]), tables that fit
-// the panel, links within the guide, and web links opened in the browser.
+// the panel, links within the guide, download links, and web links opened in the browser.
 
 interface MdNode {
   type: string
@@ -43,6 +44,37 @@ function remarkAlerts() {
   return (tree: MdNode) => markAlerts(tree)
 }
 
+// `#download/<name>`: saves the file through main's save dialog, then says where it went.
+function DownloadLink({ name, children }: { name: string; children: ReactNode }): JSX.Element {
+  const [status, setStatus] = useState<{ text: string; error?: boolean }>()
+  async function save(): Promise<void> {
+    const download = GUIDE_DOWNLOADS[name]
+    if (!download) return setStatus({ text: `Nothing to download as ${name}`, error: true })
+    setStatus({ text: 'Saving…' })
+    try {
+      const r = await download()
+      setStatus(r.saved ? { text: `Saved to ${r.path}` } : undefined)
+    } catch (err) {
+      setStatus({ text: (err as Error).message, error: true })
+    }
+  }
+  return (
+    <>
+      <a
+        href={`#${DOWNLOAD_PREFIX}${name}`}
+        title="Download as a zip"
+        onClick={(e) => {
+          e.preventDefault()
+          void save()
+        }}
+      >
+        {children} ⤓
+      </a>
+      {status && <span className={status.error ? 'status-error' : 'muted'}> ({status.text})</span>}
+    </>
+  )
+}
+
 export default function GuideMarkdown({
   markdown,
   onGuideLink
@@ -56,7 +88,9 @@ export default function GuideMarkdown({
     h3: ({ children }) => <h4>{children}</h4>,
     h4: ({ children }) => <h5>{children}</h5>,
     a: ({ href, children }) =>
-      href?.startsWith('#') ? (
+      href?.startsWith(`#${DOWNLOAD_PREFIX}`) ? (
+        <DownloadLink name={href.slice(DOWNLOAD_PREFIX.length + 1)}>{children}</DownloadLink>
+      ) : href?.startsWith('#') ? (
         <a
           href={href}
           onClick={(e) => {

@@ -213,6 +213,9 @@ const api = {
     ipcRenderer.invoke('anypoint:reopenBrowserLogin', args),
   // Revokes the tokens and drops the session. Refused while Execute is running.
   logout: (args: { label: 'source' | 'target' }): Promise<void> => ipcRenderer.invoke('anypoint:logout', args),
+  // After no activity: both orgs, like logout. Not while Execute is running (signedOut false).
+  idleSignOut: (args: { minutes: number }): Promise<{ signedOut: boolean }> => ipcRenderer.invoke('anypoint:idleSignOut', args),
+  isRunActive: (): Promise<boolean> => ipcRenderer.invoke('session:runActive'),
   // Sign in again to the same org while Execute waits, with the same browser sign-in.
   reauthenticate: (args: { label: 'source' | 'target' }): Promise<LoginResult> => ipcRenderer.invoke('anypoint:reauthenticate', args),
   getLoginSettings: (): Promise<Partial<Record<'source' | 'target', SavedLogin>>> => ipcRenderer.invoke('settings:getLogin'),
@@ -307,6 +310,8 @@ const api = {
     ipcRenderer.invoke('transform:pomFiles', args),
   exportNetworkBlueprint: (args: { waveId: number }): Promise<{ saved: boolean; path?: string }> =>
     ipcRenderer.invoke('workspace:exportNetworkBlueprint', args),
+  // The CI/CD Setup guide's govcloud-cicd link: main zips the bundled repo; the user picks where to save it.
+  saveCicdBundle: (): Promise<{ saved: boolean; path?: string }> => ipcRenderer.invoke('cicd:saveBundle'),
   usersNotInTarget: (args: { waveId: number }): Promise<UserNotInTargetRow[]> => ipcRenderer.invoke('workspace:usersNotInTarget', args),
   identityProviderLinks: (args: { waveId: number }): Promise<IdentityProviderLinks> =>
     ipcRenderer.invoke('workspace:identityProviderLinks', args),

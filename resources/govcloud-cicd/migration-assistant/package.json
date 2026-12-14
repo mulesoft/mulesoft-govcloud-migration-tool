@@ -1,0 +1,8 @@
+{
+  "name": "migration-assistant",
+  "private": true,
+  "type": "module",
+  "bin": { "migration-assistant": "cli.js" },
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=24" }
+}

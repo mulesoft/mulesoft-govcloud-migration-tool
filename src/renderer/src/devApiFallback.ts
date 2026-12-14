@@ -26,6 +26,8 @@ if (import.meta.env.DEV && typeof window.api === 'undefined') {
     cancelBrowserLogin: async () => false,
     reopenBrowserLogin: async () => false,
     logout: async () => undefined,
+    idleSignOut: async () => ({ signedOut: true }),
+    isRunActive: async () => false,
     reauthenticate: async (args) => ({
       ok: true,
       orgName: 'Preview org',
@@ -125,6 +127,7 @@ if (import.meta.env.DEV && typeof window.api === 'undefined') {
     tlsFilesChosen: async () => ({}),
     transformPomFiles: async () => ({ saved: false, poms: 0, changes: 0 }),
     exportNetworkBlueprint: async () => ({ saved: false }),
+    saveCicdBundle: async () => ({ saved: false }),
     usersNotInTarget: async () => [],
     identityProviderLinks: async () => ({ rows: [], targetProviders: [], syncedAt: null }),
     setIdentityProviderLink: async () => undefined,

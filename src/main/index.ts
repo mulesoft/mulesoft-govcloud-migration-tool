@@ -5,6 +5,7 @@
  */
 
 import { transformPomFiles } from './transform/transformService'
+import { saveCicdBundle } from './cicd/cicdBundle'
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, is } from '@electron-toolkit/utils'
@@ -17,6 +18,7 @@ import { exportArtifact, fetchAndAnalyze, listStoredArtifacts, purgeAllArtifacts
 import { sweepExchangeTemp } from './exchange/exchangePublish'
 import * as workspace from './workspace/workspaceService'
 import { closeRunLogs, openSessionLog } from './logging/runLog'
+import { logInfo } from './logging/logger'
 import { getLoginSettings, saveLogin } from './settings/loginSettings'
 import { applyChromiumCaBlocklist, applyNodeCaBlocklist } from './security/caBlocklist'
 
@@ -106,6 +108,17 @@ app.whenReady().then(() => {
     await revokeAndLogout(label)
     clearCatalogSession(label)
   })
+  // Sign-out after no activity (shared/idleSignOut.ts): both orgs, never while a run uses them.
+  ipcMain.handle('session:runActive', () => workspace.anyRunActive())
+  ipcMain.handle('anypoint:idleSignOut', async (_event, args) => {
+    if (workspace.anyRunActive()) return { signedOut: false }
+    await Promise.all([revokeAndLogout('source'), revokeAndLogout('target')])
+    clearCatalogSession('source')
+    clearCatalogSession('target')
+    const minutes = Number(args?.minutes)
+    logInfo(`Signed out of both orgs after ${Number.isFinite(minutes) ? `${minutes} minutes` : 'a time'} with no activity`)
+    return { signedOut: true }
+  })
   ipcMain.handle('settings:getLogin', () => getLoginSettings())
   // Signing in again while Execute waits (BROWSER_LOGIN_PLAN.md §4.3): same org,
   // same control plane and Connected App; the catalog and the session log are kept.
@@ -153,6 +166,7 @@ app.whenReady().then(() => {
   ipcMain.handle('workspace:setNetworkEnvironments', (_event, args) => workspace.setNetworkEnvironments(args ?? {}))
   ipcMain.handle('transform:pomFiles', (_event, args) => transformPomFiles(args ?? {}))
   ipcMain.handle('workspace:exportNetworkBlueprint', (_event, args) => workspace.exportNetworkBlueprint(args ?? {}))
+  ipcMain.handle('cicd:saveBundle', () => saveCicdBundle())
   ipcMain.handle('workspace:usersNotInTarget', (_event, args) => workspace.usersNotInTarget(args ?? {}))
   ipcMain.handle('workspace:identityProviderLinks', (_event, args) => workspace.identityProviderLinks(args ?? {}))
   ipcMain.handle('workspace:setIdentityProviderLink', (_event, args) => workspace.setIdentityProviderLink(args ?? {}))

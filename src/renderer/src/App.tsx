@@ -7,6 +7,9 @@
 import { useEffect, useState, type JSX } from 'react'
 import LogPanel from './components/LogPanel'
 import ReloginDialog from './components/ReloginDialog'
+import IdleSignOutDialog from './components/IdleSignOutDialog'
+import { getIdleSignOut, setIdleSignOut, useIdleSignOut } from './idleSignOut'
+import { idleLabel, type IdleSignOutMinutes } from '../../shared/idleSignOut'
 import ConnectScreen from './screens/ConnectScreen'
 import HelpPanel from './help/HelpPanel'
 import { OrgConnection } from './types'
@@ -69,7 +72,23 @@ export default function App(): JSX.Element {
   function handleConnectionChange(label: 'source' | 'target', patch: Partial<OrgConnection>): void {
     const setter = label === 'source' ? setSource : setTarget
     setter((prev) => ({ ...prev, ...patch }))
+    if (patch.connected) setIdleNote(undefined)
   }
+
+  // Sign-out after no activity, chosen on the Connect screen (shared/idleSignOut.ts).
+  const [idleMinutes, setIdleMinutes] = useState<IdleSignOutMinutes>(getIdleSignOut)
+  const [idleNote, setIdleNote] = useState<string>()
+  const idle = useIdleSignOut({
+    enabled: source.connected || target.connected,
+    minutes: idleMinutes,
+    onSignedOut: () => {
+      const out = { connected: false, orgName: undefined, orgId: undefined, userFullName: undefined, silentRefresh: undefined, error: undefined }
+      setSource((prev) => ({ ...prev, ...out }))
+      setTarget((prev) => ({ ...prev, ...out }))
+      setView('connect')
+      setIdleNote(`Signed out of both orgs after ${idleLabel(idleMinutes)} with no activity. Sign in again to carry on.`)
+    }
+  })
 
   // Every module's stages come from the wave's selection, plan and runs in the database.
   function stageStatus(_module: WorkspaceModule, dbSelected?: number): Record<Stage, StageStatus> {
@@ -123,6 +142,12 @@ export default function App(): JSX.Element {
               target={target}
               onChange={handleConnectionChange}
               onContinue={() => setView('workspace')}
+              idleMinutes={idleMinutes}
+              onIdleMinutes={(m) => {
+                setIdleMinutes(m)
+                setIdleSignOut(m)
+              }}
+              notice={idleNote}
             />
           ) : (
             <WorkspaceShell
@@ -156,6 +181,8 @@ export default function App(): JSX.Element {
           }
         />
       )}
+
+      {idle.msLeft !== undefined && !relogin && <IdleSignOutDialog msLeft={idle.msLeft} minutes={idleMinutes} onStay={idle.stay} />}
     </div>
   )
 }

@@ -1,0 +1,104 @@
+# Copyright (c) 2026, Salesforce, Inc.
+# SPDX-License-Identifier: Apache-2.0
+# For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
+
+# Jenkins configuration-as-code. Applied on every start.
+# ${name} values resolve from Docker secrets at /run/secrets/<name> (see ../docker-compose.yml: only the admin password),
+# ${NAME:-x} from the environment with a default. Every credential (global, cac/, ci/, migration/) is loaded from Vault
+# govcloud/jenkins/* by casc/jobs.groovy. ^${...} is JCasC's escape: the text is kept literally (for Maven, or the Docker cloud).
+jenkins:
+  systemMessage: "GovCloud CI/CD sandbox: configured by jenkins/casc/jenkins.yaml (UI edits are overwritten on restart)"
+  numExecutors: 0   # the controller runs nothing (B5 §4)
+  mode: EXCLUSIVE
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${jenkins_admin_password}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+  # label trusted: every stage that runs no app code. The compose service agent-trusted connects with the secret that
+  # init.groovy.d/agent-secret.groovy writes.
+  nodes:
+    - permanent:
+        name: agent-trusted
+        nodeDescription: "Compose service agent-trusted: cloning, GitHub API, Exchange publish, Vault, deploys (B5 §4)"
+        labelString: trusted
+        numExecutors: 6
+        remoteFS: /home/jenkins/agent
+        mode: EXCLUSIVE
+        launcher:
+          inbound:
+            webSocket: true
+        retentionStrategy: always
+
+  # label build: the stages that run app code, one container per stage, removed after it. Docker only through the
+  # socket proxy; the containers run on the network govcloud-build (../docker-compose.yml).
+  clouds:
+    - docker:
+        name: build
+        containerCap: 4
+        dockerApi:
+          dockerHost:
+            uri: tcp://docker-proxy:2375
+        templates:
+          - name: build
+            labelString: build
+            mode: EXCLUSIVE
+            instanceCapStr: "4"
+            remoteFs: /home/jenkins/agent
+            pullStrategy: PULL_NEVER
+            removeVolumes: true
+            dockerTemplateBase:
+              image: "${BUILD_AGENT_IMAGE:-govcloud-cicd-agent:local}"
+              network: "${BUILD_NETWORK:-govcloud-build}"
+            connector:
+              jnlp:
+                jenkinsUrl: http://jenkins:8080/
+                entryPointArgumentsString: "-url\n^${JENKINS_URL}\n-secret\n^${JNLP_SECRET}\n-name\n^${NODE_NAME}\n-webSocket"
+            retentionStrategy:   # always "once" (the field's type): one build, then the container is removed
+              idleMinutes: 1
+
+security:
+  # The seed scripts (casc/jobs.groovy, jenkins/dsl/*.groovy from the central repo) use the Jenkins API for folders
+  # and credentials (F28). Off is acceptable here: one admin user, scripts only from the central repo. A customer
+  # Jenkins would use script approval.
+  globalJobDslSecurityConfiguration:
+    useScriptSecurity: false
+
+unclassified:
+  location:
+    url: "http://localhost:8080/"
+  # Generic Webhook Trigger: a request without a valid GitHub signature (secret webhook-hmac) starts nothing (B5 §7).
+  whitelist:
+    enabled: ${WEBHOOK_HMAC:-true}
+    whitelistItems:
+      - host: ""
+        hmacEnabled: true
+        hmacHeader: X-Hub-Signature-256
+        hmacCredentialId: webhook-hmac
+        hmacAlgorithm: HmacSHA256
+  globalConfigFiles:
+    configs:
+      - mavenSettings:
+          id: maven-settings
+          name: "Maven settings: target Exchange (token auth)"
+          comment: "ANYPOINT_TOKEN is minted per build by pipelines/lib/anypoint.sh token (F13)"
+          isReplaceAll: false
+          content: |
+            <settings>
+              <servers>
+                <!-- Same id as the pom's Exchange <repository> and <distributionManagement>. -->
+                <server>
+                  <id>anypoint-exchange-v3</id>
+                  <username>~~~Token~~~</username>
+                  <password>^${env.ANYPOINT_TOKEN}</password>
+                </server>
+              </servers>
+            </settings>
+
+jobs:
+  - file: /var/jenkins_home/casc_configs/jobs.groovy

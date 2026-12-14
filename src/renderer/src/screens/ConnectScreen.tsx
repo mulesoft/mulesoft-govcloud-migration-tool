@@ -11,12 +11,18 @@ import HelpButton from '../help/HelpButton'
 import { useHelpPage } from '../help/HelpContext'
 import { CONTROL_PLANE_HOSTS, DEFAULT_CONTROL_PLANE, checkSsoPortalUrl } from '../../../shared/loginHosts'
 import { checkLoopbackPorts, redirectUriFor } from '../../../shared/loginPorts'
+import { IDLE_SIGN_OUT_CHOICES, idleLabel, isIdleSignOutMinutes, type IdleSignOutMinutes } from '../../../shared/idleSignOut'
 
 interface Props {
   source: OrgConnection
   target: OrgConnection
   onChange: (label: 'source' | 'target', patch: Partial<OrgConnection>) => void
   onContinue: () => void
+  // Sign-out after no activity (shared/idleSignOut.ts), for both orgs.
+  idleMinutes: IdleSignOutMinutes
+  onIdleMinutes: (minutes: IdleSignOutMinutes) => void
+  // Why the cards are signed out, e.g. after no activity.
+  notice?: string
 }
 
 type LoginResult = Awaited<ReturnType<typeof window.api.browserLogin>>
@@ -302,7 +308,7 @@ function OrgConnectionForm({
   )
 }
 
-export default function ConnectScreen({ source, target, onChange, onContinue }: Props): JSX.Element {
+export default function ConnectScreen({ source, target, onChange, onContinue, idleMinutes, onIdleMinutes, notice }: Props): JSX.Element {
   const bothConnected = source.connected && target.connected
   // Compared by ID: two orgs can have the same name.
   const sameOrg = bothConnected && !!source.orgId && source.orgId === target.orgId
@@ -343,6 +349,8 @@ export default function ConnectScreen({ source, target, onChange, onContinue }: 
         only and never written to disk.
       </p>
 
+      {notice && <p className="status-error">{notice}</p>}
+
       {dbFailed && (
         <p className="muted status-error">
           The local database couldn&apos;t be opened, so waves, plans and logs can&apos;t be saved this session. The
@@ -375,6 +383,29 @@ export default function ConnectScreen({ source, target, onChange, onContinue }: 
           as a user of that org.
         </p>
       )}
+
+      <label htmlFor="idle-sign-out" className="idle-sign-out">
+        Sign out after no activity for
+        <HelpButton page="connect" section="idle-sign-out" />
+        <select
+          id="idle-sign-out"
+          value={idleMinutes}
+          onChange={(e) => {
+            const m = Number(e.target.value)
+            if (isIdleSignOutMinutes(m)) onIdleMinutes(m)
+          }}
+        >
+          {IDLE_SIGN_OUT_CHOICES.map((m) => (
+            <option key={m} value={m}>
+              {idleLabel(m)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="muted">
+        Both orgs are signed out, with a warning 5 minutes before. Never while Execute is running: the time starts again
+        when the run ends.
+      </p>
 
       <div className="actions">
         <button className="primary" disabled={!bothConnected || sameOrg} onClick={onContinue}>
