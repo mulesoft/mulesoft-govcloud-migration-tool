@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type JSX } from 'react'
 import type { AssetRow, RuntimeAppLive } from '../../../shared/workspaceTypes'
 import type { StoredArtifact } from '../runtimeTypes'
 import AnalysisPanel from './RuntimeAnalysis'

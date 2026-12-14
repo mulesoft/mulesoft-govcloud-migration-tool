@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type JSX } from 'react'
 import type { PlanAction, PlanItem, RuntimePlanLookups, WorkspaceModule } from '../../../shared/workspaceTypes'
 import { invalidateCatalog, useCatalogQuery } from './useCatalogQuery'
 import { MODULE_CATEGORIES, PLAN_SECTION_LABELS, ageText, bgLabel } from './workspaceView'

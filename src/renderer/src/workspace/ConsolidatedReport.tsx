@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode, type JSX } from 'react'
 import { ASSET_STATUSES, type AssetStatus, type ConsolidatedRow, type ConsolidatedStep, type WorkspaceModule } from '../../../shared/workspaceTypes'
 import { useCatalogQuery } from './useCatalogQuery'
 import StepMessage from './StepMessage'

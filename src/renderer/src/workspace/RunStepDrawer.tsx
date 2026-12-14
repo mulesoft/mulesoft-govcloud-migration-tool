@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect } from 'react'
+import { useEffect, type JSX } from 'react'
 import type { RunItemStatus, StepDetails, StepDetailSection } from '../../../shared/workspaceTypes'
 import HelpButton from '../help/HelpButton'
 import StepMessage from './StepMessage'

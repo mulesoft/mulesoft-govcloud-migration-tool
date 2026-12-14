@@ -4,6 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import type { JSX } from 'react'
 import { STAGES, type Stage } from './workspaceView'
 
 export interface StageStatus {

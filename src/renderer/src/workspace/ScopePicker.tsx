@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type JSX } from 'react'
 import type { ScopeStructure, Wave, WaveScopeEntry, WaveStatus } from '../../../shared/workspaceTypes'
 import HelpButton from '../help/HelpButton'
 import { isProductionEnv } from './workspaceView'

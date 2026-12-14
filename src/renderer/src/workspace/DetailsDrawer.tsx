@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type JSX } from 'react'
 import type { AssetRow, FollowUp, WorkspaceModule } from '../../../shared/workspaceTypes'
 import ComparedFields from './ComparedFields'
 import ResolveFollowUpDialog from './ResolveFollowUpDialog'

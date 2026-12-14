@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type JSX } from 'react'
 import { OrgConnection } from '../types'
 import { DEV_DEFAULTS } from '../devDefaults'
 import { ipcError } from '../ipcError'

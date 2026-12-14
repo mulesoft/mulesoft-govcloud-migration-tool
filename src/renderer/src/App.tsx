@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type JSX } from 'react'
 import LogPanel from './components/LogPanel'
 import ReloginDialog from './components/ReloginDialog'
 import ConnectScreen from './screens/ConnectScreen'

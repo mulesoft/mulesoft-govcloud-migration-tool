@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react'
 import GuideMarkdown from './GuideMarkdown'
 import { HELP_PAGES } from './guide'
 import { useHelp } from './HelpContext'

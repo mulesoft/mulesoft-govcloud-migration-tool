@@ -2,14 +2,14 @@
 
 Generated 2026-11-30 from `package-lock.json` (lockfile v3); license values are the SPDX expressions npm recorded for each resolved package.
 
-- Total packages: **258** (119 shipped in the app, 139 build/test only)
+- Total packages: **256** (117 shipped in the app, 139 build/test only)
 - "Shipped" = transitive closure of runtime `dependencies` plus `electron`, `react`, `react-dom`, `react-markdown` and `remark-gfm` (bundled into the packaged app even though they are devDependencies).
 - "Platform optional" packages are OS/CPU-specific binaries (e.g. rolldown, lightningcss) — only the one matching the build machine is installed.
 
 ## Summary — shipped
 | License | Packages |
 |---|---|
-| MIT | 114 |
+| MIT | 112 |
 | ISC | 3 |
 | BSD-2-Clause | 1 |
 | Apache-2.0 | 1 |
@@ -78,9 +78,7 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | is-decimal | 2.0.1 | MIT | shipped |  |  |
 | is-hexadecimal | 2.0.1 | MIT | shipped |  |  |
 | is-plain-obj | 4.1.0 | MIT | shipped |  |  |
-| js-tokens | 4.0.0 | MIT | shipped |  |  |
 | longest-streak | 3.1.0 | MIT | shipped |  |  |
-| loose-envify | 1.4.0 | MIT | shipped |  |  |
 | markdown-table | 3.1.0 | MIT | shipped |  |  |
 | mdast-util-find-and-replace | 3.0.4 | MIT | shipped |  |  |
 | mdast-util-from-markdown | 2.1.0 | MIT | shipped |  |  |
@@ -130,14 +128,14 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | parse-entities | 4.0.2 | MIT | shipped |  |  |
 | progress | 2.0.3 | MIT | shipped |  |  |
 | property-information | 7.2.0 | MIT | shipped |  |  |
-| react | 18.3.1 | MIT | shipped | yes |  |
-| react-dom | 18.3.1 | MIT | shipped | yes |  |
+| react | 19.3.1 | MIT | shipped | yes |  |
+| react-dom | 19.3.1 | MIT | shipped | yes |  |
 | react-markdown | 10.1.0 | MIT | shipped | yes |  |
 | remark-gfm | 4.0.1 | MIT | shipped | yes |  |
 | remark-parse | 11.0.0 | MIT | shipped |  |  |
 | remark-rehype | 11.1.2 | MIT | shipped |  |  |
 | remark-stringify | 11.0.0 | MIT | shipped |  |  |
-| scheduler | 0.23.2 | MIT | shipped |  |  |
+| scheduler | 0.28.0 | MIT | shipped |  |  |
 | semver | 7.8.5 | ISC | shipped |  |  |
 | space-separated-tokens | 2.0.2 | MIT | shipped |  |  |
 | stringify-entities | 4.0.4 | MIT | shipped |  |  |
@@ -223,9 +221,8 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | @types/adm-zip | 0.5.8 | MIT | build/test only | yes |  |
 | @types/chai | 5.2.3 | MIT | build/test only |  |  |
 | @types/deep-eql | 4.0.2 | MIT | build/test only |  |  |
-| @types/prop-types | 15.7.15 | MIT | build/test only |  |  |
-| @types/react | 18.3.32 | MIT | build/test only | yes |  |
-| @types/react-dom | 18.3.7 | MIT | build/test only | yes |  |
+| @types/react | 19.3.3 | MIT | build/test only | yes |  |
+| @types/react-dom | 19.3.0 | MIT | build/test only | yes |  |
 | @vitejs/plugin-react | 6.3.0 | MIT | build/test only | yes |  |
 | @vitest/expect | 4.1.12 | MIT | build/test only |  |  |
 | @vitest/mocker | 4.1.12 | MIT | build/test only |  |  |
@@ -252,6 +249,7 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | fdir | 6.5.0 | MIT | build/test only |  |  |
 | fsevents | 2.3.3 | MIT | build/test only |  | yes |
 | gensync | 1.0.0-beta.2 | MIT | build/test only |  |  |
+| js-tokens | 4.0.0 | MIT | build/test only |  |  |
 | jsesc | 3.1.0 | MIT | build/test only |  |  |
 | json5 | 2.2.3 | MIT | build/test only |  |  |
 | lightningcss | 1.33.0 | MPL-2.0 | build/test only |  |  |

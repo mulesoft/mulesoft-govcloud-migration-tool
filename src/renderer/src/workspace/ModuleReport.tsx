@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type JSX } from 'react'
 import type { FollowUp, ModuleReport as Report, ReportRow, WorkspaceModule } from '../../../shared/workspaceTypes'
 import { invalidateCatalog, useCatalogQuery } from './useCatalogQuery'
 import ResolveFollowUpDialog from './ResolveFollowUpDialog'
