@@ -1,6 +1,6 @@
 # Dependency License Report — govcloud-migration-tool 0.1.0
 
-Generated 2026-11-23 from `package-lock.json` (lockfile v3); license values are the SPDX expressions npm recorded for each resolved package.
+Generated 2026-11-30 from `package-lock.json` (lockfile v3); license values are the SPDX expressions npm recorded for each resolved package.
 
 - Total packages: **264** (119 shipped in the app, 145 build/test only)
 - "Shipped" = transitive closure of runtime `dependencies` plus `electron`, `react`, `react-dom`, `react-markdown` and `remark-gfm` (bundled into the packaged app even though they are devDependencies).
@@ -44,7 +44,7 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | @types/hast | 3.0.5 | MIT | shipped |  |  |
 | @types/mdast | 4.0.4 | MIT | shipped |  |  |
 | @types/ms | 2.1.0 | MIT | shipped |  |  |
-| @types/node | 24.13.5 | MIT | shipped |  |  |
+| @types/node | 24.19.4 | MIT | shipped |  |  |
 | @types/unist | 3.0.3 | MIT | shipped |  |  |
 | @types/unist | 2.0.11 | MIT | shipped |  |  |
 | @ungap/structured-clone | 1.4.0 | ISC | shipped |  |  |
@@ -143,7 +143,7 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | trim-lines | 3.0.1 | MIT | shipped |  |  |
 | trough | 2.2.0 | MIT | shipped |  |  |
 | undici | 7.30.1 | MIT | shipped |  | yes |
-| undici-types | 7.18.2 | MIT | shipped |  |  |
+| undici-types | 7.24.6 | MIT | shipped |  |  |
 | unified | 11.0.5 | MIT | shipped |  |  |
 | unist-util-is | 6.0.1 | MIT | shipped |  |  |
 | unist-util-position | 5.0.0 | MIT | shipped |  |  |
@@ -239,9 +239,9 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | @types/babel__traverse | 7.28.0 | MIT | build/test only |  |  |
 | @types/chai | 5.2.3 | MIT | build/test only |  |  |
 | @types/deep-eql | 4.0.2 | MIT | build/test only |  |  |
-| @types/node | 22.20.3 | MIT | build/test only | yes |  |
+| @types/node | 22.20.7 | MIT | build/test only | yes |  |
 | @types/prop-types | 15.7.15 | MIT | build/test only |  |  |
-| @types/react | 18.3.31 | MIT | build/test only | yes |  |
+| @types/react | 18.3.32 | MIT | build/test only | yes |  |
 | @types/react-dom | 18.3.7 | MIT | build/test only | yes |  |
 | @vitejs/plugin-react | 4.7.0 | MIT | build/test only | yes |  |
 | @vitest/expect | 4.1.12 | MIT | build/test only |  |  |
@@ -294,7 +294,7 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | typescript | 5.9.3 | Apache-2.0 | build/test only | yes |  |
 | undici-types | 6.21.0 | MIT | build/test only |  |  |
 | update-browserslist-db | 1.3.3 | MIT | build/test only |  |  |
-| vite | 6.4.5 | MIT | build/test only | yes |  |
+| vite | 6.4.6 | MIT | build/test only | yes |  |
 | vitest | 4.1.12 | MIT | build/test only | yes |  |
 | why-is-node-running | 2.3.0 | MIT | build/test only |  |  |
 | yallist | 3.1.1 | ISC | build/test only |  |  |
