@@ -156,7 +156,7 @@ work around in code. See [the Connect chapter of the user guide](docs/guide/01-c
 ## 3. Troubleshooting
 
 - **`npm run dev` fails with `Error: Electron uninstall`, or `Cannot find module
-  @rollup/rollup-<platform>`** — these are both npm optional-dependency install glitches, not a
+  @rolldown/binding-<platform>`** — these are both npm optional-dependency install glitches, not a
   problem with this project's code. This repo's `package.json` already has a `postinstall` script
   (`node node_modules/electron/install.js`) that prevents the Electron one going forward. If either
   still happens (e.g. after switching Node/npm versions), do one clean reinstall and it will
@@ -235,10 +235,10 @@ the main process through a small, explicitly whitelisted IPC surface exposed via
 | Layer | Technology | Notes |
 |---|---|---|
 | Desktop shell | **Electron 45** | Cross-platform (macOS/Windows/Linux) native window host |
-| Build/dev tooling | **electron-vite 3** + **Vite 6** | Separate build pipelines for main / preload / renderer; HMR for the renderer in dev |
+| Build/dev tooling | **electron-vite 6** + **Vite 8** | Separate build pipelines for main / preload / renderer; HMR for the renderer in dev |
 | Main process | **Node.js** (via Electron) + **TypeScript 5** | All network calls, session/token storage, IPC handlers |
 | Preload script | TypeScript, compiled to **CommonJS** | Bridges main ↔ renderer via `contextBridge.exposeInMainWorld` |
-| Renderer (UI) | **React 18** + TypeScript | Functional components and hooks, no external state library. Waves, plans and runs are read from the main process; only view preferences (open tab and stage) are kept in `localStorage` |
+| Renderer (UI) | **React 19** + TypeScript | Functional components and hooks, no external state library. Waves, plans and runs are read from the main process; only view preferences (open tab and stage) are kept in `localStorage` |
 | Styling | Plain CSS (`src/renderer/src/styles/global.css`) | No CSS framework |
 | HTTP client | Native `fetch` (Node's built-in, available in Electron's main process) | No axios/got — kept dependency-free |
 | Type safety | `tsc --noEmit` against two project configs (`tsconfig.node.json` for main/preload, `tsconfig.web.json` for renderer) | Run via `npm run typecheck`; also runs automatically before `npm run build` |
