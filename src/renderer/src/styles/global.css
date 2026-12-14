@@ -224,6 +224,47 @@ select {
   font-size: 13px;
 }
 
+/* The list opens inside the window: the native macOS popup can open on another display. */
+select,
+::picker(select) {
+  appearance: base-select;
+}
+select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: inherit;
+  cursor: pointer;
+}
+select:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+select::picker-icon {
+  margin-left: auto;
+  color: var(--muted);
+}
+::picker(select) {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 4px 0;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+option {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+option:hover,
+option:focus-visible {
+  background: var(--panel-border);
+  outline: none;
+}
+option:disabled {
+  color: var(--muted);
+}
+
 input[type='checkbox'] {
   flex-shrink: 0;
   margin: 0;
