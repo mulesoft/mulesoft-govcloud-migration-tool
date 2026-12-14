@@ -2,7 +2,7 @@
 
 Generated 2026-11-30 from `package-lock.json` (lockfile v3); license values are the SPDX expressions npm recorded for each resolved package.
 
-- Total packages: **264** (119 shipped in the app, 145 build/test only)
+- Total packages: **262** (119 shipped in the app, 143 build/test only)
 - "Shipped" = transitive closure of runtime `dependencies` plus `electron`, `react`, `react-dom`, `react-markdown` and `remark-gfm` (bundled into the packaged app even though they are devDependencies).
 - "Platform optional" packages are OS/CPU-specific binaries (e.g. esbuild, rollup) — only the one matching the build machine is installed.
 
@@ -17,7 +17,7 @@ Generated 2026-11-30 from `package-lock.json` (lockfile v3); license values are 
 ## Summary — build/test only
 | License | Packages |
 |---|---|
-| MIT | 134 |
+| MIT | 132 |
 | ISC | 6 |
 | Apache-2.0 | 3 |
 | CC-BY-4.0 ⚠️ | 1 |
@@ -44,7 +44,7 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | @types/hast | 3.0.5 | MIT | shipped |  |  |
 | @types/mdast | 4.0.4 | MIT | shipped |  |  |
 | @types/ms | 2.1.0 | MIT | shipped |  |  |
-| @types/node | 24.19.4 | MIT | shipped |  |  |
+| @types/node | 24.19.4 | MIT | shipped | yes |  |
 | @types/unist | 3.0.3 | MIT | shipped |  |  |
 | @types/unist | 2.0.11 | MIT | shipped |  |  |
 | @ungap/structured-clone | 1.4.0 | ISC | shipped |  |  |
@@ -239,7 +239,6 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | @types/babel__traverse | 7.28.0 | MIT | build/test only |  |  |
 | @types/chai | 5.2.3 | MIT | build/test only |  |  |
 | @types/deep-eql | 4.0.2 | MIT | build/test only |  |  |
-| @types/node | 22.20.7 | MIT | build/test only | yes |  |
 | @types/prop-types | 15.7.15 | MIT | build/test only |  |  |
 | @types/react | 18.3.32 | MIT | build/test only | yes |  |
 | @types/react-dom | 18.3.7 | MIT | build/test only | yes |  |
@@ -292,7 +291,6 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | tinyglobby | 0.2.17 | MIT | build/test only |  |  |
 | tinyrainbow | 3.2.0 | MIT | build/test only |  |  |
 | typescript | 5.9.3 | Apache-2.0 | build/test only | yes |  |
-| undici-types | 6.21.0 | MIT | build/test only |  |  |
 | update-browserslist-db | 1.3.3 | MIT | build/test only |  |  |
 | vite | 6.4.6 | MIT | build/test only | yes |  |
 | vitest | 4.1.12 | MIT | build/test only | yes |  |
