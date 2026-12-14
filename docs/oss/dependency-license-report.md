@@ -1,6 +1,6 @@
-# Dependency License Report — govcloud-migration-tool 0.1.0
+# Dependency License Report — govcloud-migration-tool 1.0.0
 
-Generated 2026-11-30 from `package-lock.json` (lockfile v3); license values are the SPDX expressions npm recorded for each resolved package.
+Generated 2026-12-14 from `package-lock.json` (lockfile v3); license values are the SPDX expressions npm recorded for each resolved package.
 
 - Total packages: **258** (117 shipped in the app, 141 build/test only)
 - "Shipped" = transitive closure of runtime `dependencies` plus `electron`, `react`, `react-dom`, `react-markdown` and `remark-gfm` (bundled into the packaged app even though they are devDependencies).
