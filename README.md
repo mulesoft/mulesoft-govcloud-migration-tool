@@ -234,7 +234,7 @@ the main process through a small, explicitly whitelisted IPC surface exposed via
 
 | Layer | Technology | Notes |
 |---|---|---|
-| Desktop shell | **Electron 44** | Cross-platform (macOS/Windows/Linux) native window host |
+| Desktop shell | **Electron 45** | Cross-platform (macOS/Windows/Linux) native window host |
 | Build/dev tooling | **electron-vite 3** + **Vite 6** | Separate build pipelines for main / preload / renderer; HMR for the renderer in dev |
 | Main process | **Node.js** (via Electron) + **TypeScript 5** | All network calls, session/token storage, IPC handlers |
 | Preload script | TypeScript, compiled to **CommonJS** | Bridges main ↔ renderer via `contextBridge.exposeInMainWorld` |

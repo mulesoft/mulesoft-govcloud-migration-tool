@@ -8,7 +8,7 @@ import tls from 'tls'
 import { createHash, X509Certificate } from 'crypto'
 import { session, type Certificate } from 'electron'
 
-// emSign / AAA CA root removal. Electron 44.10.0 (Node 24.22.1, with
+// emSign / AAA CA root removal. Electron 44.10.0 and later (Node 24.22.1+, with
 // electron/electron#55126) drops these roots from Node's bundled store and rejects the
 // compromised intermediates in Node TLS, so the Node chain check is gone. What's left:
 // - the Node store filter, because the bundled-store fix doesn't touch NODE_EXTRA_CA_CERTS

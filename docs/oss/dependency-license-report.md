@@ -60,7 +60,7 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | decode-named-character-reference | 1.3.0 | MIT | shipped |  |  |
 | dequal | 2.0.3 | MIT | shipped |  |  |
 | devlop | 1.1.0 | MIT | shipped |  |  |
-| electron | 44.10.0 | MIT | shipped | yes |  |
+| electron | 45.5.0 | MIT | shipped | yes |  |
 | env-paths | 3.0.0 | MIT | shipped |  |  |
 | escape-string-regexp | 5.0.0 | MIT | shipped |  |  |
 | estree-util-is-identifier-name | 3.0.0 | MIT | shipped |  |  |
