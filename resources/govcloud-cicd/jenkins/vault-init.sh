@@ -29,11 +29,13 @@
 #      You fill them in Vault; a re-run lists the ones still empty and never overwrites a value.
 # Only key names are printed. A secret_id is issued only while its approle-<name> secret_id is empty in Vault (empty it and
 # re-run to rotate: the old ones are destroyed).
-#   ./vault-init.sh              VAULT_ADDR defaults to http://127.0.0.1:8200
+#   ./vault-init.sh              VAULT_ADDR defaults to http://127.0.0.1:$VAULT_PORT (8200)
 set -euo pipefail
 cd "$(dirname "$0")"
 umask 077
-ADDR=${VAULT_ADDR:-http://127.0.0.1:8200}
+# Vault's port on this machine: VAULT_PORT, from the environment or .env (the file docker compose reads), else 8200.
+VAULT_PORT=${VAULT_PORT:-$(sed -n 's/^VAULT_PORT=\([0-9]\{1,5\}\)$/\1/p' .env 2>/dev/null || true)}
+ADDR=${VAULT_ADDR:-http://127.0.0.1:${VAULT_PORT:-8200}}
 MOUNT=govcloud
 HDR=$(mktemp); trap 'rm -f "$HDR"' EXIT
 

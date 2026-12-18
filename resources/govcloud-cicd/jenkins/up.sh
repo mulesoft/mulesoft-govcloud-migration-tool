@@ -23,8 +23,12 @@ ask() {  # ask <ENV NAME> <prompt>
 ask JENKINS_ADMIN_PASSWORD "Jenkins admin password"
 ask VAULT_JENKINS_SECRET_ID "Secret id of AppRole jenkins"
 
+# Vault's port on this machine: VAULT_PORT, from the environment or .env (the file docker compose reads), else 8200.
+VAULT_PORT=${VAULT_PORT:-$(sed -n 's/^VAULT_PORT=\([0-9]\{1,5\}\)$/\1/p' .env 2>/dev/null || true)}
+ADDR=${VAULT_ADDR:-http://127.0.0.1:${VAULT_PORT:-8200}}
+
 docker compose up -d vault
-for _ in $(seq 30); do curl -s -o /dev/null http://127.0.0.1:8200/v1/sys/health && break; sleep 1; done
-sealed=$(curl -fsS http://127.0.0.1:8200/v1/sys/seal-status | jq -r .sealed) || { echo "Vault does not answer" >&2; exit 1; }
+for _ in $(seq 30); do curl -s -o /dev/null "$ADDR/v1/sys/health" && break; sleep 1; done
+sealed=$(curl -fsS "$ADDR/v1/sys/seal-status" | jq -r .sealed) || { echo "Vault does not answer at $ADDR" >&2; exit 1; }
 [[ $sealed == false ]] || { echo "Vault is sealed: run ./vault-unseal.sh, then ./up.sh again" >&2; exit 1; }
 docker compose up -d "$@"

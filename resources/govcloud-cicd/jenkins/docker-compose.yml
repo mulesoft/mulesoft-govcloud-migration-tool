@@ -7,6 +7,8 @@
 #   vault); then ./up.sh (asks the Jenkins admin password and the secret_id of AppRole jenkins, and starts the rest).
 # Nothing secret is stored in this folder: every value Jenkins and smee use is in Vault (govcloud/jenkins/*); the two
 # that cannot be (the admin password, the login to Vault) come from your password manager at `./up.sh`.
+# Ports on this machine: 8080 (Jenkins) and 8200 (Vault). If one is taken, set JENKINS_PORT or VAULT_PORT in a .env
+# file in this folder, e.g. JENKINS_PORT=8081; docker compose and the scripts here read it.
 # Networks: only jenkins is on both the default network and govcloud-build, where the Docker cloud starts the build
 # containers. They reach Jenkins and the internet, not Vault, agent-trusted or the socket proxy.
 services:
@@ -15,7 +17,7 @@ services:
     image: govcloud-cicd-jenkins:local
     container_name: govcloud-jenkins
     ports:
-      - "127.0.0.1:8080:8080"   # localhost only; never exposed on the network
+      - "127.0.0.1:${JENKINS_PORT:-8080}:8080"   # localhost only; never exposed on the network. Port: .env
     networks: [default, build]
     volumes:
       - jenkins_home:/var/jenkins_home
@@ -26,6 +28,7 @@ services:
     environment:
       CASC_JENKINS_CONFIG: /var/jenkins_home/casc_configs/jenkins.yaml
       WEBHOOK_HMAC: ${WEBHOOK_HMAC:-true}   # false: the webhook signature is not checked (B5 §7; sandbox only)
+      JENKINS_PORT: ${JENKINS_PORT:-8080}   # Jenkins' own URL (casc/jenkins.yaml)
       VAULT_ADDR: http://vault:8200         # casc/jobs.groovy reads govcloud/jenkins/* from here at every start
       VAULT_ROLE_ID: jenkins                # AppRole jenkins (../vault-init.sh); its secret_id is below
     # Mounted read-only at /run/secrets/<name>, from environment variables set by ./up.sh (nothing on disk).
@@ -68,7 +71,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     restart: unless-stopped
 
-  # App secrets (B5 §5). Sealed after every restart: ../vault-unseal.sh. UI and API for you at http://127.0.0.1:8200.
+  # App secrets (B5 §5). Sealed after every restart: ../vault-unseal.sh. UI and API for you at http://127.0.0.1:8200 (or VAULT_PORT).
   vault:
     image: hashicorp/vault:2.2.1
     container_name: govcloud-vault
@@ -77,7 +80,7 @@ services:
       SKIP_SETCAP: "true"               # disable_mlock in config.hcl
       VAULT_ADDR: http://127.0.0.1:8200 # for `docker exec govcloud-vault vault …`
     ports:
-      - "127.0.0.1:8200:8200"
+      - "127.0.0.1:${VAULT_PORT:-8200}:8200"
     volumes:
       - ./vault/config.hcl:/vault/config/config.hcl:ro
       - vault-data:/vault/file          # raft storage

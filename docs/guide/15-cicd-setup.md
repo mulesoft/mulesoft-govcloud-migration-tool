@@ -172,6 +172,7 @@ Steps 1 to 6 are done once per migration. Steps 7 to 9 are done per wave of apps
 | What you see | Cause and fix |
 |---|---|
 | `docker compose` says it can't connect to the Docker daemon | Docker Desktop isn't running. Start it and try again. On Windows, also check **Settings → Resources → WSL integration** has **Ubuntu** on |
+| `docker compose` says `port is already allocated` or `address already in use` | Another program on this machine uses 8080 (Jenkins) or 8200 (Vault). In the `jenkins/` folder, create a file `.env` with a free port, e.g. `JENKINS_PORT=8081` or `VAULT_PORT=8201`, and run the command again. `docker compose` and the scripts in that folder read it. Use the new port wherever this guide says 8080 or 8200, including in `VAULT_ADDR` |
 | A job fails at checkout, with `<owner>` in the repo URL | A `<owner>` is left in `jenkins/casc/jobs.groovy` or `jenkins/dsl/ci_jobs.groovy`. Replace it (see [the govcloud-cicd repo](#cicd-repo), step 4), push, then `./up.sh` |
 | Windows: a script fails with `$'\r': command not found` or `bad interpreter` | The repo was cloned with Git for Windows, or into a Windows folder. Clone it again inside Ubuntu (see [On Windows](#windows), step 6) |
 | A job fails at checkout with `Invalid username or token` | The GitHub token has expired, or doesn't include that repo. See [the GitHub token](#cicd-vault/github-token) |

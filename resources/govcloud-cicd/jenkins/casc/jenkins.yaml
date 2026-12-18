@@ -71,7 +71,7 @@ security:
 
 unclassified:
   location:
-    url: "http://localhost:8080/"
+    url: "http://localhost:${JENKINS_PORT:-8080}/"
   # Generic Webhook Trigger: a request without a valid GitHub signature (secret webhook-hmac) starts nothing (B5 §7).
   whitelist:
     enabled: ${WEBHOOK_HMAC:-true}
