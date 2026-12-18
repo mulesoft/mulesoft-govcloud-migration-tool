@@ -17,6 +17,11 @@ This chapter and the next three take you through it from an empty machine to the
 
 Read them in that order the first time. Afterwards, use [The order of everything](#order) as your checklist.
 
+> [!TIP]
+> The Jenkins setup, the pipelines and the command-line tool come as one zip:
+> [**Download govcloud-cicd**](#download/govcloud-cicd). What to do with it is in
+> [the govcloud-cicd repo](#cicd-repo).
+
 The Vault chapter ends with two sections, [App secrets](#cicd-vault/app-secrets) and
 [Team access](#cicd-vault/team-access), that need the migration-cac repo and the jobs. Skip them on a first read: the
 migration-cac and Jenkins pipelines chapters link back to them at the step where you need them.
