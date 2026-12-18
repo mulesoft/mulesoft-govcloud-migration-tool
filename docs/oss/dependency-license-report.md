@@ -1,6 +1,6 @@
 # Dependency License Report — govcloud-migration-tool 1.0.0
 
-Generated 2026-12-14 from `package-lock.json` (lockfile v3); license values are the SPDX expressions npm recorded for each resolved package.
+Generated 2026-12-18 from `package-lock.json` (lockfile v3); license values are the SPDX expressions npm recorded for each resolved package.
 
 - Total packages: **258** (117 shipped in the app, 141 build/test only)
 - "Shipped" = transitive closure of runtime `dependencies` plus `electron`, `react`, `react-dom`, `react-markdown` and `remark-gfm` (bundled into the packaged app even though they are devDependencies).
@@ -135,7 +135,7 @@ Electron's prebuilt binary bundles Chromium, Node.js, V8, FFmpeg and other compo
 | remark-rehype | 11.1.2 | MIT | shipped |  |  |
 | remark-stringify | 11.0.0 | MIT | shipped |  |  |
 | scheduler | 0.28.0 | MIT | shipped |  |  |
-| semver | 7.8.5 | ISC | shipped |  |  |
+| semver | 7.8.6 | ISC | shipped |  |  |
 | space-separated-tokens | 2.0.2 | MIT | shipped |  |  |
 | stringify-entities | 4.0.4 | MIT | shipped |  |  |
 | style-to-object | 2.0.2 | MIT | shipped |  |  |
