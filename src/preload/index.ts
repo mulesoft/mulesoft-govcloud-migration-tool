@@ -5,6 +5,7 @@
  */
 
 import type { BgCreateOverrides, BgCreateView } from '../shared/businessGroupCreate'
+import type { NetworkSetupReport, NetworkSetupView, NetworkStepState } from '../shared/networkSetup'
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   AssetDetail,
@@ -36,7 +37,6 @@ import type {
   WorkspaceModule,
   ModuleSyncResult
 } from '../shared/workspaceTypes'
-import type { NetworkPlanLookups, NetworkPlanOptions } from '../shared/networkTypes'
 import type { ExchangePlanOptions } from '../shared/exchangeTypes'
 
 export interface LoginResult {
@@ -252,6 +252,8 @@ const api = {
     category: string
     sourceObjectIds: string[]
     selected: boolean
+    // Clears the module's other ticks first (one object at a time).
+    exclusive?: boolean
   }): Promise<void> => ipcRenderer.invoke('workspace:setSelection', args),
   // Unticks everything of the module in the wave, also ticks Discover can't show.
   clearSelection: (args: { waveId: number; module: WorkspaceModule }): Promise<{ count: number }> =>
@@ -295,21 +297,17 @@ const api = {
     ipcRenderer.invoke('workspace:getExchangePlanOptions', args),
   setExchangePlanOptions: (args: { waveId: number; latestOnly: boolean }): Promise<void> =>
     ipcRenderer.invoke('workspace:setExchangePlanOptions', args),
-  getNetworkPlanOptions: (args: { waveId: number }): Promise<NetworkPlanOptions> =>
-    ipcRenderer.invoke('workspace:getNetworkPlanOptions', args),
-  setNetworkPlanOptions: (args: { waveId: number; objectKey: string; targetBgId: string | null }): Promise<void> =>
-    ipcRenderer.invoke('workspace:setNetworkPlanOptions', args),
-  chooseTlsFiles: (args: { waveId: number; objectId: string }): Promise<{ chosen: boolean; certFileName?: string; keyFileName?: string }> =>
-    ipcRenderer.invoke('workspace:chooseTlsFiles', args),
-  clearTlsFiles: (args: { waveId: number; objectId: string }): Promise<void> => ipcRenderer.invoke('workspace:clearTlsFiles', args),
-  tlsFilesChosen: (args: { waveId: number }): Promise<Record<string, { certFileName: string; keyFileName: string }>> =>
-    ipcRenderer.invoke('workspace:tlsFilesChosen', args),
-  setNetworkEnvironments: (args: { waveId: number; environments: 'all' | 'sandbox' | 'production' | null }): Promise<void> =>
-    ipcRenderer.invoke('workspace:setNetworkEnvironments', args),
   transformPomFiles: (args: { spaceName?: string; publicUrl?: string }): Promise<{ saved: boolean; poms: number; changes: number; reportPath?: string }> =>
     ipcRenderer.invoke('transform:pomFiles', args),
   exportNetworkBlueprint: (args: { waveId: number }): Promise<{ saved: boolean; path?: string }> =>
     ipcRenderer.invoke('workspace:exportNetworkBlueprint', args),
+  // Network Configurations' Set up: the picked object's steps; Check reads only the target, a comment moves on.
+  getNetworkSetup: (args: { waveId: number }): Promise<NetworkSetupView> => ipcRenderer.invoke('workspace:getNetworkSetup', args),
+  checkNetworkStep: (args: { waveId: number; step: string; inputs: Record<string, string> }): Promise<NetworkStepState> =>
+    ipcRenderer.invoke('workspace:checkNetworkStep', args),
+  commentNetworkStep: (args: { waveId: number; step: string; inputs: Record<string, string>; comment: string }): Promise<NetworkStepState> =>
+    ipcRenderer.invoke('workspace:commentNetworkStep', args),
+  getNetworkSetupReport: (args: { waveId: number }): Promise<NetworkSetupReport> => ipcRenderer.invoke('workspace:getNetworkSetupReport', args),
   // The CI/CD Setup guide's govcloud-cicd link: main zips the bundled repo; the user picks where to save it.
   saveCicdBundle: (): Promise<{ saved: boolean; path?: string }> => ipcRenderer.invoke('cicd:saveBundle'),
   usersNotInTarget: (args: { waveId: number }): Promise<UserNotInTargetRow[]> => ipcRenderer.invoke('workspace:usersNotInTarget', args),
@@ -322,8 +320,6 @@ const api = {
   // targetUserId null = None of these; 'clear' = back to the automatic match. Syncs Users again.
   setUserTarget: (args: { waveId: number; sourceUserId: string; targetUserId: string | null }): Promise<void> =>
     ipcRenderer.invoke('workspace:setUserTarget', args),
-  networkPlanLookups: (args: { waveId: number }): Promise<NetworkPlanLookups> =>
-    ipcRenderer.invoke('workspace:networkPlanLookups', args),
   runtimePlanLookups: (args: { waveId: number; refresh?: boolean }): Promise<RuntimePlanLookups> =>
     ipcRenderer.invoke('workspace:runtimePlanLookups', args),
   // Protected values go to main's memory only; the names held come back, never a value.
@@ -371,7 +367,7 @@ const api = {
   exportLog: (args: { logRunId: number; format: 'jsonl' | 'csv' }): Promise<{ fileName: string; body: string }> =>
     ipcRenderer.invoke('logs:export', args),
   // A workspace screen was opened: main logs it with the state it shows.
-  logView: (args: { waveId: number; module?: WorkspaceModule; stage?: 'discover' | 'plan' | 'execute' | 'report' }): Promise<void> =>
+  logView: (args: { waveId: number; module?: WorkspaceModule; stage?: 'discover' | 'setup' | 'plan' | 'execute' | 'report' }): Promise<void> =>
     ipcRenderer.invoke('logs:view', args),
   // Push channel from main -> renderer for the debug log panel. Returns an
   // unsubscribe function; the renderer never reaches into ipcRenderer directly.

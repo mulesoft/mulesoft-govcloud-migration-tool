@@ -12,7 +12,8 @@ steps, from the last sync. Nothing is written to the target until Execute.*
 - One selected object can need more than one step (an API instance's policies, a queue's dead-letter queue).
 - What each step does on a tab, and every reason for **Blocked** or **Manual**, is in that tab's chapter:
   [Access Management](#access-management/plan), [Exchange](#exchange/plan), [API Manager](#api-manager/plan),
-  [Anypoint MQ](#anypoint-mq/plan), [Network Configurations](#network-configurations/plan).
+  [Anypoint MQ](#anypoint-mq/plan). Network Configurations has no plan: it is discovery-only (see
+  [its chapter](#network-configurations/about)).
 
 The plan comes from the tool's copy of both orgs, as the last [sync](#discover/sync) left it. Two tabs also read
 Anypoint while building:
@@ -40,10 +41,6 @@ Anypoint while building:
 Re-plan whenever you change the selection, sync, acknowledge a difference or fix a **Blocked** step. It's safe:
 nothing is written to the target. It's refused while the tab's Execute is running: "*Tab* Execute is running.
 Re-plan when it finishes."
-
-Network Configurations has its own options above the plan (where each Private Space is created, which environments
-can deploy to it). See [its chapter](#network-configurations/plan).
-
 ## Actions {#actions}
 
 Every step has one action. The chips above the plan count them for the whole plan, always all five, in lower case:
@@ -143,10 +140,6 @@ What counts as a change differs by tab:
 | *Build the plan first* | There is no plan yet |
 | *Re-plan first* | The plan is [out of date](#out-of-date) |
 | *Nothing to create or update* | Every step is **Skip**, **Manual** or **Blocked**, so a run would do nothing |
-
-On Network Configurations it opens whenever the plan has a step, even if every step is **Manual**: the run records
-them as follow-ups. See [its chapter](#network-configurations/plan).
-
 ## Step by step {#steps}
 
 **To build and check a plan:**

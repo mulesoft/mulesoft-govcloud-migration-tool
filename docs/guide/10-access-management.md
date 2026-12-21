@@ -404,10 +404,9 @@ comparison.
 
 ### After this tab
 
-1. Sync Discover on Exchange, API Manager, Anypoint MQ and Network Configurations, and **↻ Re-plan** them: steps
-   blocked on a business group or environment can now run (see [Exchange](#exchange/plan),
-   [API Manager](#api-manager/plan), [Anypoint MQ](#anypoint-mq/plan),
-   [Network Configurations](#network-configurations/plan)).
+1. Sync Discover on Exchange, API Manager and Anypoint MQ, and **↻ Re-plan** them: steps blocked on a business group
+   or environment can now run (see [Exchange](#exchange/plan), [API Manager](#api-manager/plan),
+   [Anypoint MQ](#anypoint-mq/plan)).
 2. Tell the invited users to accept their invites. Until they do they aren't members of the target, and role groups
    that list them stay **Differs**.
 

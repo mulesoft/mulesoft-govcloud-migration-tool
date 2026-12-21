@@ -5,7 +5,7 @@
  */
 
 import type { WorkspaceModule } from '../../../shared/workspaceTypes'
-import { ASSET_STATUS_LABELS, MODULE_CATEGORIES, NETWORK_UNSELECTABLE, PLAN_SECTION_LABELS } from '../workspace/workspaceView'
+import { ASSET_STATUS_LABELS, MODULE_CATEGORIES, PLAN_SECTION_LABELS } from '../workspace/workspaceView'
 import { GuideValue, HelpPage, parseGuide } from './parseGuide'
 
 // The in-app user guide (IN_APP_HELP_PLAN.md): the Markdown files in docs/guide,
@@ -44,12 +44,8 @@ const VALUES: Record<string, GuideValue> = {
     const module = moduleOf(arg)
     const categories = module && MODULE_CATEGORIES[module]
     if (!categories) return undefined
-    const unselectable = new Set(NETWORK_UNSELECTABLE)
     return categories
-      .map((c) => {
-        const notes = [c.orgLevel && 'org-level', unselectable.has(c.key) && 'not selectable'].filter(Boolean)
-        return `- **${c.plural}**${notes.length ? ` (${notes.join(', ')})` : ''}`
-      })
+      .map((c) => `- **${c.plural}**${c.orgLevel ? ' (org-level)' : ''}`)
       .join('\n')
   },
   // {{planSections:api-manager}}: a tab's Plan sections that aren't Discover categories.

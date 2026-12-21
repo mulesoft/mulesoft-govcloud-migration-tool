@@ -62,6 +62,7 @@ export const EXPECTED_TABLES = [
   'identity_providers',
   'identity_provider_link',
   'user_target_pick',
+  'network_setup_step',
   // a view
   'v_catalog'
 ] as const

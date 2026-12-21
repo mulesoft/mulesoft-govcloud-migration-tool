@@ -12,6 +12,7 @@ import v5 from './005_user_access.sql?raw'
 import v6 from './006_run_item_details.sql?raw'
 import v7 from './007_identity_providers.sql?raw'
 import v8 from './008_user_match.sql?raw'
+import v9 from './009_network_setup.sql?raw'
 
 // Bundled into out/main by electron-vite, so a packaged app needs no schema
 // file on disk. Ordered and append-only: a released entry is never edited;
@@ -24,7 +25,8 @@ export const MIGRATIONS: readonly { version: number; sql: string }[] = [
   { version: 5, sql: v5 },
   { version: 6, sql: v6 },
   { version: 7, sql: v7 },
-  { version: 8, sql: v8 }
+  { version: 8, sql: v8 },
+  { version: 9, sql: v9 }
 ]
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version

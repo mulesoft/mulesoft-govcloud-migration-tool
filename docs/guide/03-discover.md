@@ -82,8 +82,8 @@ The bar above the tables narrows every table on the page at once.
 The counts in the business group list and on the chips follow the other filters, but not their own: the
 **Not migrated** count, for example, doesn't change when you turn that chip off.
 
-On Network Configurations, ticking a VPC also narrows the other tables to that VPC (see
-[Network Configurations](#network-configurations/discover)).
+On Network Configurations, a VPC filter narrows the other tables to one VPC (see
+[Network Configurations](#network-configurations/discover-vpc)).
 
 ## Statuses {#statuses}
 
@@ -153,8 +153,8 @@ tick counts towards the **{n} selected** chip and the stage rail.
 **Select all** and **Clear all** work on up to 5000 rows at a time; narrow the filters for more. You can tick a
 **Migrated** row too: Plan then decides what to do with it.
 
-Some types have no boxes, because the tool can't create them: on Network Configurations, Transit Gateways and load
-balancer TLS contexts (see [Network Configurations](#network-configurations/discover)).
+Network Configurations has no boxes: you pick one object at a time with a round button (see
+[Network Configurations](#network-configurations/discover)).
 
 ## The details drawer {#details-drawer}
 

@@ -156,9 +156,8 @@ export interface AssetFilters {
   showStopped?: boolean
   // Org-level objects (on the root BG) even when the root isn't in scope.
   includeOrgLevel?: boolean
-  // Network Configurations: once a VPC is selected, every other section shows only the objects of the selected VPC(s)
-  // (same business group and VPC); with no VPC selected nothing is narrowed.
-  forSelectedVpcs?: boolean
+  // Network Configurations: only the objects of this VPC (source VPC id); the VPC section itself isn't narrowed.
+  vpcId?: string
 }
 
 export interface AssetQuery {

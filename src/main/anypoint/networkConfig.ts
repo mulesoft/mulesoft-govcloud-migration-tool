@@ -103,24 +103,32 @@ async function firstOk(
   return undefined
 }
 
-// envNames: environment id → name, from /vpcs/associated-environments.
+// envNames: environment id → name, from /vpcs/associated-environments (and the org structure).
+// bgNames: business group id → name, from the org structure. Summaries show names; ids stay in the payload.
 // extraEnvIds: environments the associated-environments endpoint lists for this VPC, merged
 // with the VPC's own associatedEnvironments.
-function vpcObjects(vpcId: string, d: Obj, envNames: Map<string, string>, extraEnvIds: string[] = []): NetworkObject[] {
+function vpcObjects(vpcId: string, d: Obj, envNames: Map<string, string>, bgNames: Map<string, string>, extraEnvIds: string[] = []): NetworkObject[] {
   const name = text(d.name) ?? vpcId
   const out: NetworkObject[] = []
   const withVpc = { vpcId }
   const privateSpace = mapVpcToPrivateSpace(d, vpcId)
+  // associatedEnvironments are environment ids; sharedWith are business group ids.
+  const envIds = [...new Set([...(Array.isArray(d.associatedEnvironments) ? d.associatedEnvironments.map(String) : []), ...extraEnvIds])]
+  const sharedIds = Array.isArray(d.sharedWith) ? d.sharedWith.map(String) : []
+  const ownerId = text(d.ownerId)
 
   out.push(
     make('network_isolation', `vpc:${vpcId}`, name, {
       ...withVpc,
       privateSpace,
       summary: {
-        ...safeSummary(d, ['region', 'cidrBlock', 'isDefault', 'ownerId', 'status']),
-        environments: privateSpace.environments.join(', ') || null,
+        ...safeSummary(d, ['region', 'cidrBlock', 'isDefault', 'status']),
+        owner: ownerId ? (bgNames.get(ownerId) ?? ownerId) : null,
+        environments: envIds.map((id) => envNames.get(id) ?? id).join(', ') || null,
+        sharedWith: sharedIds.map((id) => bgNames.get(id) ?? id).join(', ') || null,
         firewallRules: privateSpace.firewallRules.length,
-        dnsServers: privateSpace.internalDns.servers.join(', ') || null
+        dnsServers: privateSpace.internalDns.servers.join(', ') || null,
+        dnsDomains: privateSpace.internalDns.domains.join(', ') || null
       },
       notes: [
         'Recreated as a Private Space in the target (the VPC upgrade tool works inside one org only)',
@@ -168,17 +176,15 @@ function vpcObjects(vpcId: string, d: Obj, envNames: Map<string, string>, extraE
     )
   })
 
-  // associatedEnvironments are environment ids; sharedWith are business group ids.
-  const envIds = [...new Set([...(Array.isArray(d.associatedEnvironments) ? d.associatedEnvironments.map(String) : []), ...extraEnvIds])]
   envIds.forEach((id) => {
     out.push(make('network_environment_associations', `vpc:${vpcId}/assoc:${id}`, `${name} ↔ ${envNames.get(id) ?? id}`, { ...withVpc, summary: { target: envNames.get(id) ?? id, environmentId: id, type: 'environment' } }))
   })
-  const sharedIds = Array.isArray(d.sharedWith) ? d.sharedWith.map(String) : []
   sharedIds.forEach((id) => {
+    const bg = bgNames.get(id) ?? id
     out.push(
-      make('network_environment_associations', `vpc:${vpcId}/shared:${id}`, `${name} ↔ shared with business group ${id}`, {
+      make('network_environment_associations', `vpc:${vpcId}/shared:${id}`, `${name} ↔ shared with business group ${bg}`, {
         ...withVpc,
-        summary: { target: id, type: 'shared business group' },
+        summary: { target: bg, businessGroupId: id, type: 'shared business group' },
         notes: ['Share the Private Space with this business group in the target']
       })
     )
@@ -233,16 +239,23 @@ function connectionObjects(vpcId: string, kind: 'VPN' | 'Transit Gateway', items
     const state = obj(c.state)
     const name = text(c.name) ?? text(spec.name) ?? text(c.id) ?? `${kind} ${i + 1}`
     const tunnels = arr(state.vpnTunnels)
+    // Live data has localAsn under state; spec is kept as a fallback.
+    const localAsn = text(state.localAsn) ?? text(spec.localAsn)
+    const remoteNetworks = Array.isArray(spec.remoteNetworks) ? spec.remoteNetworks.map(String) : []
     const flat: NetworkObject['summary'] =
       kind === 'VPN' && (c.spec || c.state)
         ? {
             id: text(c.id),
             name,
             remoteIpAddress: text(spec.remoteIpAddress),
-            localAsn: text(spec.localAsn),
-            remoteNetworks: Array.isArray(spec.remoteNetworks) ? spec.remoteNetworks.join(', ') : null,
+            localAsn,
+            remoteAsn: text(spec.remoteAsn),
+            // Remote networks listed = static routing; none = routes learned over BGP.
+            routing: remoteNetworks.length ? 'Static' : 'BGP',
+            remoteNetworks: remoteNetworks.join(', ') || null,
             connectionStatus: text(state.vpnConnectionStatus),
             tunnels: tunnels.length,
+            tunnelsUp: `${tunnels.filter((t) => text(t.status)?.toUpperCase() === 'UP').length} of ${tunnels.length} up`,
             tunnelStatus: tunnels.map((t) => text(t.status) ?? '?').join(', ') || null,
             // The AWS-side public endpoints the remote device peers with; they change in the target.
             tunnelExternalIps: tunnels.map((t) => text(t.localExternalIpAddress)).filter(Boolean).join(', ') || null,
@@ -252,8 +265,8 @@ function connectionObjects(vpcId: string, kind: 'VPN' | 'Transit Gateway', items
     // Routes the remote side owns: the spec's remote networks plus any static route the connection carries.
     const routes = [...new Set([...(Array.isArray(spec.remoteNetworks) ? spec.remoteNetworks : []).map((r) => (typeof r === 'string' ? r : '')), ...arr(state.staticRoutes).map((r) => text(r.remoteNetwork) ?? '')].filter(Boolean))]
     const vpn =
-      kind === 'VPN' && text(spec.remoteIpAddress) && text(spec.localAsn)
-        ? { localAsn: text(spec.localAsn) as string, remoteIpAddress: text(spec.remoteIpAddress) as string, staticRoutes: routes }
+      kind === 'VPN' && text(spec.remoteIpAddress) && localAsn
+        ? { localAsn, remoteIpAddress: text(spec.remoteIpAddress) as string, staticRoutes: routes }
         : undefined
     return make(kind === 'VPN' ? 'network_vpn' : 'network_transit_gateway', `vpc:${vpcId}/${kind === 'VPN' ? 'vpn' : 'tgw'}:${text(c.id) ?? i}`, name, {
       vpcId,
@@ -278,34 +291,52 @@ function loadBalancerObjects(items: Obj[], vpcOfList?: string): NetworkObject[] 
     const name = text(lb.name) ?? text(lb.id) ?? 'load balancer'
     const id = `dlb:${text(lb.id) ?? name}`
     const vpcId = text(lb.vpcId) ?? vpcOfList
+    const endpoints = arr(lb.sslEndpoints)
+    // Mapping rules sit on each certificate (sslEndpoints[].mappings) and, in older responses, on the
+    // load balancer; the same rule on two certificates is listed once.
+    const seen = new Set<string>()
+    const rules = [...arr(lb.mappings), ...endpoints.flatMap((e) => arr(e.mappings))].filter((m) => {
+      const key = JSON.stringify(m)
+      return seen.has(key) ? false : (seen.add(key), true)
+    })
+    const allowlist = allowlistOf(lb.ipWhitelist)
     out.push(
       make('load_balancer_ingress', id, name, {
         vpcId,
-        ingress: { allowlist: allowlistOf(lb.ipWhitelist) },
-        summary: safeSummary(lb, ['state', 'ipWhitelist', 'trackingId', 'domain']),
+        ingress: { allowlist },
+        summary: {
+          ...safeSummary(lb, ['state', 'ipWhitelist', 'trackingId', 'domain', 'httpMode', 'defaultCipherSuite', 'tlsv1', 'tlsv13', 'upstreamTlsv12', 'transportDownstreamProtocols', 'proxyReadTimeout', 'keepUrlEncoding', 'forwardClientCertificate']),
+          certificates: endpoints.length,
+          mappingRules: rules.length,
+          allowlistEntries: allowlist.length
+        },
         notes: ['Becomes an ingress endpoint; the cutover (DNS update, DLB failover) is manual']
       })
     )
-    // Certificates are recorded by name and expiry, never by content.
-    arr(lb.sslEndpoints).forEach((e, i) => {
-      const cn = text(e.certificateName) ?? text(e.certificate_name) ?? text(obj(e.certificate).name) ?? `certificate ${i + 1}`
+    // Certificates are recorded by name (CN, SANs, label), never by content.
+    endpoints.forEach((e, i) => {
+      const cn = text(e.publicKeyCN) ?? text(e.certificateName) ?? text(e.certificate_name) ?? text(obj(e.certificate).name) ?? text(e.publicKeyLabel) ?? `certificate ${i + 1}`
       out.push(
         make('tls_and_certificates', `${id}/tls:${i}`, cn, {
           vpcId,
           level: 3,
-          summary: safeSummary(e, ['certificateName', 'expiresAt', 'mappings', 'verificationMode', 'mutualAuthentication', 'clientCertificateName']),
+          summary: {
+            ...safeSummary(e, ['publicKeyCN', 'publicKeySANs', 'publicKeyLabel', 'certificateName', 'expiresAt', 'mappings', 'verifyClientMode', 'verificationMode', 'mutualAuthentication', 'clientCertCN', 'clientCertificateName']),
+            loadBalancer: name,
+            default: text(lb.defaultSslEndpoint) === String(i)
+          },
           notes: ['Certificate content is not read; it must be manually added in the target organization']
         })
       )
     })
     // Proxy rules (mappings) that rewrite the path or target are often not expressible on CH2.
-    arr(lb.mappings).forEach((m, i) => {
+    rules.forEach((m, i) => {
       const rewrites = Boolean(text(m.upstream) && /\{|\*|rewrite/i.test(JSON.stringify(m)))
       out.push(
         make('load_balancer_ingress', `${id}/rule:${i}`, `${text(m.inputUri) ?? text(m.input) ?? 'rule'} → ${text(m.appName) ?? text(m.app) ?? '?'}`, {
           vpcId,
           level: rewrites ? 3 : 2,
-          summary: safeSummary(m, ['inputUri', 'appName', 'appUri', 'upstreamProtocol']),
+          summary: { ...safeSummary(m, ['inputUri', 'appName', 'appUri', 'upstreamProtocol']), loadBalancer: name },
           notes: rewrites ? ["This proxy rule may not map directly to CloudHub 2.0 ingress"] : []
         })
       )
@@ -319,7 +350,8 @@ function loadBalancerObjects(items: Obj[], vpcOfList?: string): NetworkObject[] 
 // responses haven't been seen, so addresses are found by scanning (network/addresses.ts) and
 // the raw responses are saved to network-raw/ to check. An app that has static IPs enabled
 // but yielded no address is reported in `warnings`, never silently empty.
-async function applicationAddresses(label: Label, orgId: string, envId: string, envName: string, vpcId: string, region: string | null, warnings: string[]): Promise<NetworkObject[]> {
+// forbidden: environments whose applications the account may not list (HTTP 401/403), reported once by the caller.
+async function applicationAddresses(label: Label, orgId: string, envId: string, envName: string, vpcId: string, region: string | null, warnings: string[], forbidden: Set<string>): Promise<NetworkObject[]> {
   const headers = { 'X-ANYPNT-ORG-ID': orgId, 'X-ANYPNT-ENV-ID': envId }
   let apps: Obj[]
   try {
@@ -327,11 +359,7 @@ async function applicationAddresses(label: Label, orgId: string, envId: string, 
   } catch (err) {
     const status = httpStatusOf(err)
     if (status === 403 || status === 401) {
-      warnings.push(
-        `Static IPs for environment ${envName} were not discovered: the source account isn't allowed to list its applications (HTTP ${status}). ` +
-          `To fix: in Anypoint Access Management, give the signed-in user or connected app the "Read Applications" permission (Runtime Manager) ` +
-          `on environment ${envName} of this business group, then sync again. If the environment has no CloudHub 1.0 apps with static IPs, ignore this.`
-      )
+      forbidden.add(envName)
     } else {
       warnings.push(`Applications of environment ${envName} could not be read (${status ? `HTTP ${status}` : (err as Error).message}). Check the connection and sync again.`)
     }
@@ -390,17 +418,20 @@ async function loadBalancerAddresses(vpcId: string, lbs: Obj[], warnings: string
   return out
 }
 
-export async function fetchNetworkConfig(args: { label: Label; orgId: string }): Promise<NetworkConfigResult> {
+// names: business group and environment id → name (the org structure), so summaries show names.
+export async function fetchNetworkConfig(args: { label: Label; orgId: string; names?: { bgs: Map<string, string>; envs: Map<string, string> } }): Promise<NetworkConfigResult> {
   const { label, orgId } = args
   const warnings: string[] = []
   const objects: NetworkObject[] = []
   const ch1 = `/cloudhub/api/organizations/${ENC(orgId)}`
+  const bgNames = args.names?.bgs ?? new Map<string, string>()
+  const forbidden = new Set<string>()
 
   // Environment names for the associations (confirmed: an array of {environmentId, environmentName, vpcId, ...}).
   // Associations are kept by the org that owns the VPC (often the root org, not the business
   // group asked about), so they are read per owner org; the business group's own list is first.
   const assocRows: Obj[] = []
-  const envNames = new Map<string, string>()
+  const envNames = new Map<string, string>(args.names?.envs)
   const assocRead = new Set<string>()
   const readAssoc = async (owner: string): Promise<void> => {
     if (assocRead.has(owner)) return
@@ -425,7 +456,7 @@ export async function fetchNetworkConfig(args: { label: Label; orgId: string }):
     const detail = await firstOk(label, orgId, [`${ch1}/vpcs/${ENC(vpcId)}`], warnings, `VPC ${vpcId}`, `vpc-${vpcId}`)
     await readAssoc(text(obj(detail?.body).ownerId) ?? text(v.ownerId) ?? orgId)
     const assocEnvIds = assocRows.filter((a) => String(a.vpcId) === vpcId).map((a) => String(a.environmentId))
-    const vpcRows = vpcObjects(vpcId, { ...v, ...obj(detail?.body) }, envNames, assocEnvIds)
+    const vpcRows = vpcObjects(vpcId, { ...v, ...obj(detail?.body) }, envNames, bgNames, assocEnvIds)
     objects.push(...vpcRows)
 
     // VPN lives under /ipsec (confirmed in the Runtime Manager HAR): the list, one detail per
@@ -467,9 +498,17 @@ export async function fetchNetworkConfig(args: { label: Label; orgId: string }):
     objects.push(...(await loadBalancerAddresses(vpcId, extractArray(lbs?.body), warnings)))
     const vpcRegion = text(obj(detail?.body).region) ?? text(v.region)
     for (const envId of assocEnvIds) {
-      objects.push(...(await applicationAddresses(label, orgId, envId, envNames.get(envId) ?? envId, vpcId, vpcRegion, warnings)))
+      objects.push(...(await applicationAddresses(label, orgId, envId, envNames.get(envId) ?? envId, vpcId, vpcRegion, warnings, forbidden)))
     }
   }
 
+  if (forbidden.size) {
+    const envs = [...forbidden].join(', ')
+    warnings.push(
+      `Static IPs were not discovered for environment(s) ${envs}: the source account isn't allowed to list their applications. ` +
+        `To fix: give the signed-in user or connected app the "Read Applications" permission (Runtime Manager) on those environments ` +
+        `in Access Management, then sync again. Environments with no CloudHub 1.0 apps using static IPs can be ignored.`
+    )
+  }
   return { objects, warnings }
 }

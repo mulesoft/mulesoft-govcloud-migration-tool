@@ -17,6 +17,7 @@ import HelpButton from '../help/HelpButton'
 import ConsolidatedReport from './ConsolidatedReport'
 import { consolidatedCsv, download, toCsv } from './reportExport'
 import CsvEncodingSelect from './CsvEncodingSelect'
+import NetworkSetupReport from './NetworkSetupReport'
 
 // Report stage of a ported module (MIGRATION_WORKSPACE_PLAN.md §5, W-4f):
 // each object's latest outcome over the wave's runs, new connected-app client
@@ -151,7 +152,8 @@ export default function ModuleReport({ waveId, module, title, onBack }: Props): 
       <p className="muted">What the wave&apos;s runs did in the target, and what is left to do by hand.</p>
 
       <div className="asset-sync">
-        <button type="button" onClick={() => q.reload()} disabled={q.loading}>
+        {/* Network's Set up progress is its own query: re-read both. */}
+        <button type="button" onClick={() => (module === 'network_configurations' ? invalidateCatalog() : q.reload())} disabled={q.loading}>
           ↻ Refresh
         </button>
         <button type="button" disabled={!report} onClick={() => void exportJson()}>
@@ -186,7 +188,15 @@ export default function ModuleReport({ waveId, module, title, onBack }: Props): 
 
       {report && <ConsolidatedReport waveId={waveId} module={module} label={label} order={order} />}
 
-      {report && report.runs.length === 0 && <p className="muted">No runs in this wave yet. Run the plan on the Execute stage.</p>}
+      {report && report.runs.length === 0 && (
+        <p className="muted">
+          {module === 'network_configurations'
+            ? 'Network Configurations writes nothing to the target: the network team sets it up, following the guide. Its follow-ups are listed here.'
+            : 'No runs in this wave yet. Run the plan on the Execute stage.'}
+        </p>
+      )}
+
+      {module === 'network_configurations' && <NetworkSetupReport waveId={waveId} />}
 
       {report && report.runs.length > 0 && (
         <>

@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, useState, type JSX } from 'react'
+import { Fragment, useEffect, useState, type JSX } from 'react'
 import type { AssetRow, FollowUp, WorkspaceModule } from '../../../shared/workspaceTypes'
 import ComparedFields from './ComparedFields'
 import ResolveFollowUpDialog from './ResolveFollowUpDialog'
@@ -12,7 +12,7 @@ import RuntimeLivePanel from './RuntimeLivePanel'
 import UserMatchPanel from './UserMatchPanel'
 import { invalidateCatalog, useCatalogQuery } from './useCatalogQuery'
 import { kindLabel, typeLabel } from './followUpView'
-import { ASSET_STATUS_PILL, assetStatusText, bgLabel } from './workspaceView'
+import { ASSET_STATUS_PILL, NETWORK_FIELD_LABELS, assetStatusText, bgLabel, bgName } from './workspaceView'
 import HelpButton from '../help/HelpButton'
 
 // "What moved, and does it match" (MIGRATION_WORKSPACE_PLAN.md §4.1): the
@@ -87,6 +87,56 @@ export default function DetailsDrawer({ waveId, module, row, categoryLabel, onCl
   }
 
   const summary = Object.entries(row.summary ?? {}).filter(([, v]) => v !== null && v !== undefined && v !== '')
+  // Network Configurations: the source object only (nothing is compared), with plain labels and its linked objects by name.
+  const network = module === 'network_configurations'
+  const fields = network
+    ? Object.entries(NETWORK_FIELD_LABELS).flatMap(([k, label]) => {
+        // A VPC's own row doesn't repeat its name as its VPC.
+        const v = k === 'vpc' && row.category === 'network_isolation' ? null : row.summary?.[k]
+        return v === null || v === undefined || v === '' ? [] : [[label, typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)] as const]
+      })
+    : []
+  const links = network && Array.isArray(row.summary?.links) ? (row.summary.links as { label: string; items: string[] }[]) : []
+
+  if (network) {
+    return (
+      <aside className="drawer" role="dialog" aria-label={`${row.name} details`}>
+        <div className="drawer-head">
+          <div>
+            <h3>{row.name}</h3>
+            <div className="muted">
+              {categoryLabel} · {bgName(row.bgName, row.bgId)}
+            </div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close details">
+            ✕
+          </button>
+        </div>
+        {fields.length > 0 && (
+          <dl className="drawer-ids">
+            {fields.map(([label, v]) => (
+              <div key={label} className="drawer-pair">
+                <dt>{label}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {links.map((l) => (
+          <Fragment key={l.label}>
+            <h4>
+              {l.label} <span className="muted">({l.items.length})</span>
+            </h4>
+            <ul className="drawer-follow-ups">
+              {l.items.map((item, i) => (
+                <li key={i}>{item}</li>
+              ))}
+            </ul>
+          </Fragment>
+        ))}
+      </aside>
+    )
+  }
 
   return (
     <aside className="drawer" role="dialog" aria-label={`${row.name} details`}>

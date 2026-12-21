@@ -11,7 +11,6 @@ import { MODULE_CATEGORIES, PLAN_SECTION_LABELS, ageText, bgLabel } from './work
 import PlanStepDrawer from './PlanStepDrawer'
 import BusinessGroupCreatePanel from './BusinessGroupCreatePanel'
 import { RuntimeAppOptionsPanel, RuntimeDestinationPanel } from './RuntimePlanPanels'
-import NetworkPlanPanel from './NetworkPlanPanel'
 import StageTitle from './StageTitle'
 import { EXCHANGE_LATEST_VERSIONS } from '../../../shared/exchangeTypes'
 import HelpButton from '../help/HelpButton'
@@ -72,14 +71,11 @@ export default function ModulePlan({ waveId, module, title, onBack, onContinue }
     all: items.filter((i) => i.category === c),
     rows: shown.filter((i) => i.category === c)
   }))
-  // Network Configurations has no create steps yet: Execute turns every step into a follow-up.
-  const actionable = module === 'network_configurations' ? items.length : tally('create') + tally('update')
+  const actionable = tally('create') + tally('update')
   const opened: PlanItem | undefined = openSeq === null ? undefined : bySeq.get(openSeq)
 
   const runtime = module === 'runtime_manager'
   const options = useCatalogQuery(runtime ? `planOptions:${waveId}` : null, () => window.api.getPlanOptions({ waveId, module }))
-  const network = module === 'network_configurations'
-  const networkOptions = useCatalogQuery(network ? `networkPlanOptions:${waveId}` : null, () => window.api.getNetworkPlanOptions({ waveId }))
   const exchange = module === 'exchange'
   const exchangeOptions = useCatalogQuery(exchange ? `exchangePlanOptions:${waveId}` : null, () => window.api.getExchangePlanOptions({ waveId }))
   const [optionError, setOptionError] = useState<string>()
@@ -92,7 +88,6 @@ export default function ModulePlan({ waveId, module, title, onBack, onContinue }
       setOptionError((err as Error).message)
     }
   }
-  const networkLookups = useCatalogQuery(network ? `networkPlanLookups:${waveId}` : null, () => window.api.networkPlanLookups({ waveId }))
   const [lookups, setLookups] = useState<RuntimePlanLookups>()
   const [lookupsError, setLookupsError] = useState<string>()
   const [held, setHeld] = useState<Record<string, string[]>>({})
@@ -183,17 +178,6 @@ export default function ModulePlan({ waveId, module, title, onBack, onContinue }
           </p>
           {optionError && <p className="status-error">{optionError}</p>}
         </div>
-      )}
-
-      {network && networkOptions.data && (
-        <NetworkPlanPanel
-          waveId={waveId}
-          vpcs={items.filter((i) => i.category === 'network_isolation')}
-          tlsContexts={items.filter((i) => i.category === 'tls_and_certificates' && i.action === 'create')}
-          options={networkOptions.data}
-          lookups={networkLookups.data}
-          onSaved={invalidateCatalog}
-        />
       )}
 
       {view && (

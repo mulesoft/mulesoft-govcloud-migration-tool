@@ -11,6 +11,8 @@ import { describe, expect, it } from 'vitest'
 import { GUIDE_PROBLEMS, HELP_PAGES, MODULE_CHAPTERS } from '../guide'
 import { parseGuide } from '../parseGuide'
 import { DOWNLOAD_PREFIX, GUIDE_DOWNLOADS } from '../downloads'
+import { stagesFor } from '../../workspace/workspaceView'
+import type { WorkspaceModule } from '../../../../shared/workspaceTypes'
 
 // The guide files in docs/guide (docs/guide/README.md) and the buttons and links
 // that point into them: an edit that breaks one fails here, not in front of a user.
@@ -50,7 +52,7 @@ describe('docs/guide', () => {
   it("every tab with a chapter has a section per stage, where the stage's ◨ lands", () => {
     const missing: string[] = []
     for (const [module, chapter] of Object.entries(MODULE_CHAPTERS)) {
-      for (const stage of ['discover', 'plan', 'execute', 'report']) {
+      for (const { key: stage } of stagesFor(module as WorkspaceModule)) {
         if (!hasSection(chapter, stage)) missing.push(`${module} → ${chapter}#${stage}`)
       }
     }
@@ -67,6 +69,12 @@ describe('docs/guide', () => {
       }
       for (const [call, page] of source.matchAll(/useHelpPage\('([^']+)'\)/g)) {
         if (!hasSection(page)) broken.push(`${file}: ${call}`)
+      }
+      // Set up's step bodies name their ⓘ section as help: '…' (NetworkSetup.tsx).
+      if (file.endsWith('NetworkSetup.tsx')) {
+        for (const [tag, section] of source.matchAll(/help: '([^']+)'/g)) {
+          if (!hasSection('network-configurations', section)) broken.push(`${file}: ${tag}`)
+        }
       }
     }
     expect(broken).toEqual([])

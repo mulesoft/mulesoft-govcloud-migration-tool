@@ -5,7 +5,7 @@
  */
 
 import { getSession } from '../anypoint/authenticate'
-import { bgMap, envMap, setAutoSync, structure } from '../catalog/structure'
+import { bgMap, envMap, setAutoSync, structure, type BusinessGroupPairing, type OrgStructure } from '../catalog/structure'
 import * as waves from '../db/repositories/waves'
 import * as selection from '../db/repositories/selection'
 import * as plans from '../db/repositories/plans'
@@ -25,6 +25,7 @@ import { apiManagerPlanInputs, buildApiManagerPlan } from './apiManagerModulePla
 import { buildMqPlan } from './mqModulePlan'
 import { buildRuntimePlan, readRuntimeOptions, runtimePlanInputs } from './runtimeModulePlan'
 import * as planOptions from '../db/repositories/planOptions'
+import * as networkSteps from '../db/repositories/networkSetup'
 import { BG_CREATE_ENTITLEMENTS, bgCreateKey, type BgCreateOverrides, type BgCreateView } from '../../shared/businessGroupCreate'
 import { getPath, sourceEntitlementValue } from '../anypoint/businessGroupEntitlements'
 import { placeName } from '../anypoint/replicate'
@@ -40,21 +41,26 @@ import { requestStop, stopRequestedBy } from './runStop'
 import { recheckExchangeAsset, syncExchangeBusinessGroup } from '../exchange/exchangeSync'
 import { apimEnvUnits, envUnitKey, recheckApimObject, syncApimClientApps, syncApimEnvironment } from '../apiManager/apimSync'
 import { APIM_APPS_UNIT } from '../../shared/apimTypes'
-import { NETWORK_CATEGORIES, type NetworkPlanLookups, type NetworkPlanOptions, type SpaceEnvironments } from '../../shared/networkTypes'
+import { NETWORK_CATEGORIES } from '../../shared/networkTypes'
 import { recheckMqObject, syncMqEnvironment, targetRegionsSaved } from '../mq/mqSync'
 import { recheckRuntimeApp, syncRuntimeEnvironment } from '../runtime/runtimeSync'
 import { syncNetworkBusinessGroup } from '../network/networkSync'
 import { buildNetworkBlueprint } from '../network/blueprint'
 import { saveBlueprint } from '../network/blueprintExport'
+import { checkPrivateSpace, checkVpcStep, vpcSetupFacts, vpcSetupSource, type VpcSetupSource } from '../network/networkSetup'
+import {
+  NETWORK_SETUP_STEPS,
+  setupReportSteps,
+  type NetworkCheckResult,
+  type NetworkSetupReport,
+  type NetworkSetupView,
+  type NetworkStepState
+} from '../../shared/networkSetup'
+import { parseCidr } from '../../shared/cidr'
 import type { NetworkObject } from '../anypoint/networkConfig'
-import { buildNetworkPlan, readNetworkOptions, ENVIRONMENTS_KEY } from './networkPlan'
-import { abortNetworkRun, abortNetworkRunIfStale, networkRunActive, startNetworkRun } from './networkExecute'
-import { BrowserWindow, dialog } from 'electron'
-import { readFile } from 'node:fs/promises'
-import path from 'node:path'
-import { checkPem, clearTlsMaterial, setTlsMaterial, tlsFileNames } from '../network/tlsMaterial'
+import { abortStaleRun } from './interruptedRun'
 import { runtimeAppLive as readRuntimeAppLive, runtimeRef, SECRETISH } from '../runtime/runtimeDetail'
-import { getCatalogObject, getCatalogObjects, getCatalogRefresh } from '../db/repositories/catalog'
+import { getCatalogObject, getCatalogObjects, getCatalogObjectsById, getCatalogRefresh } from '../db/repositories/catalog'
 import { isUniqueViolation } from '../db/db'
 import { logError, logInfo } from '../logging/logger'
 import { withLogRun, type LogRunStatus } from '../logging/runLog'
@@ -291,13 +297,18 @@ export async function setSelection(args: {
   category: unknown
   sourceObjectIds: unknown
   selected: unknown
+  // One object at a time (Network Configurations): selecting it clears the module's other ticks first.
+  exclusive?: unknown
 }): Promise<void> {
   const wave = await writableWave(args.waveId)
   if (!Array.isArray(args.sourceObjectIds) || args.sourceObjectIds.length > MAX_BATCH) throw new Error('Invalid object ids')
   const module = moduleArg(args.module)
   const category = text(args.category, 'Category', 48)
   const ids = args.sourceObjectIds.map((v) => text(v, 'Object id', MAX_ID))
+  const exclusive = args.exclusive === true && args.selected === true
+  if (exclusive && ids.length !== 1) throw new Error('Select one object at a time')
   if (args.selected === true) await refuseNoTarget(args.waveId, module, category, ids)
+  if (exclusive) await selection.clearSelection(wave.id, module)
   await selection.setSelected({ waveId: wave.id, module, category, sourceObjectIds: ids, selected: args.selected === true, actor: currentActor() })
   await waves.touchWave(wave.id)
   const what = ids.length === 1 ? `${category} ${ids[0]}` : `${ids.length} ${category}`
@@ -340,7 +351,7 @@ function assetFilters(v: unknown): AssetFilters {
     selectedOnly: f.selectedOnly === true,
     showStopped: f.showStopped === true,
     includeOrgLevel: f.includeOrgLevel === true,
-    forSelectedVpcs: f.forSelectedVpcs === true
+    vpcId: typeof f.vpcId === 'string' && f.vpcId ? text(f.vpcId, 'VPC', MAX_ID) : undefined
   }
 }
 
@@ -484,7 +495,8 @@ async function syncUnits(ctx: AssetContext): Promise<string[] | undefined> {
 async function unitNames(ctx: AssetContext): Promise<Map<string, string>> {
   if (ctx.module === 'exchange' || ctx.module === 'network_configurations') {
     const bgs = (await structure('source').catch(() => undefined))?.businessGroups ?? []
-    return new Map(bgs.map((g) => [g.id, `${g.name}:${g.id}`]))
+    // Network Configurations shows names only.
+    return new Map(bgs.map((g) => [g.id, ctx.module === 'network_configurations' ? g.name : `${g.name}:${g.id}`]))
   }
   if (ctx.module !== 'anypoint_mq' && ctx.module !== 'runtime_manager') return new Map()
   const units = await apimEnvUnits(ctx.scope, ctx.module === 'anypoint_mq')
@@ -802,20 +814,7 @@ export async function setExchangePlanOptions(args: { waveId: unknown; latestOnly
   logInfo(`Plan options saved · ${where(wave, 'exchange')}: ${args.latestOnly ? 'only the latest versions' : 'all versions'}`)
 }
 
-// Network Configurations Plan options: the target business group a VPC's Private Space is
-// created in. objectKey '' = the wave's default, else one VPC (a selected network_isolation object).
-export async function getNetworkPlanOptions(args: { waveId: unknown }): Promise<NetworkPlanOptions> {
-  const wave = await ownWave(args.waveId)
-  return readNetworkOptions(await planOptions.getPlanOptions(wave.id, 'network_configurations'))
-}
-
-export async function networkPlanLookups(args: { waveId: unknown }): Promise<NetworkPlanLookups> {
-  await assetContext(args.waveId, 'network_configurations')
-  const target = await structure('target')
-  return { targetBgs: target.businessGroups.map((b) => ({ id: b.id, name: b.name })).sort((a, b) => a.name.localeCompare(b.name)) }
-}
-
-// The configuration blueprint for the target, from the discovered network of every business
+// The network inventory (Discover's export), from the discovered network of every business
 // group in the wave scope (all categories, not only the selected objects). Saved where the user picks.
 export async function exportNetworkBlueprint(args: { waveId: unknown }): Promise<{ saved: boolean; path?: string }> {
   const ctx = await assetContext(args.waveId, 'network_configurations')
@@ -826,6 +825,160 @@ export async function exportNetworkBlueprint(args: { waveId: unknown }): Promise
   }
   if (!objects.length) throw new Error('No network objects discovered for this wave. Sync the business groups first.')
   return saveBlueprint(buildNetworkBlueprint(objects))
+}
+
+// Network Configurations' Set up (NETWORK_GUIDED_SETUP_PLAN.md §3): the object picked on Discover, its business group
+// and the target one with the same name (G3), and its saved steps. Main reads the pick itself, so a step is only ever
+// saved against the wave's own selection.
+async function networkSetupObject(waveId: unknown, write = false): Promise<{ ctx: AssetContext; view: NetworkSetupView; src?: VpcSetupSource }> {
+  const ctx = await assetContext(waveId, 'network_configurations', write)
+  const [pick] = await selection.getSelection(ctx.waveId, ctx.module)
+  const row = pick && (await getCatalogObject({ orgRole: 'source', orgId: ctx.rootId, module: ctx.module, category: pick.category, objectId: pick.sourceObjectId }))
+  if (!row) return { ctx, view: { steps: [] } }
+  const bgId = row.bgId ?? ''
+  const [source, pairing, steps] = await Promise.all([structure('source'), bgMap(), networkSteps.getSteps(ctx.waveId, row.objectId)])
+  const target = pairing.targetFor.get(bgId)
+  const src = row.category === 'network_isolation' ? await vpcSource(ctx, bgId, row.payload as NetworkObject, source, pairing) : undefined
+  return {
+    ctx,
+    src,
+    view: {
+      object: {
+        key: row.objectId,
+        category: row.category,
+        name: row.name ?? row.objectId,
+        bgId,
+        bgName: source.businessGroups.find((g) => g.id === bgId)?.name ?? bgId,
+        summary: (row.summary ?? {}) as Record<string, unknown>
+      },
+      targetBg: target && { id: target.id, name: target.name },
+      steps,
+      ...(src && { source: vpcSetupFacts(src) })
+    }
+  }
+}
+
+// A VPC's environments, shared business groups, certificates and connections, from its business group's synced network.
+async function vpcSource(ctx: AssetContext, bgId: string, vpc: NetworkObject, source: OrgStructure, pairing: BusinessGroupPairing): Promise<VpcSetupSource> {
+  const rows = await getCatalogObjects({ orgRole: 'source', orgId: ctx.rootId, module: ctx.module, categories: NETWORK_CATEGORIES.map((c) => c.key), bgId })
+  const targetEnv = await envMap().catch(() => new Map<string, string>())
+  return vpcSetupSource(vpc, rows.map((r) => r.payload as NetworkObject).filter(Boolean), {
+    envs: new Map(source.environments.map((e) => [e.id, { name: e.name, bgId: e.bgId, production: e.isProduction ?? /prod/i.test(e.type ?? '') }])),
+    bgNames: new Map(source.businessGroups.map((g) => [g.id, g.name])),
+    targetBg: pairing.orgIdMapping,
+    targetEnv
+  })
+}
+
+// Report: every object with saved steps in the wave, and the one picked now, with each of its steps. Read only.
+export async function getNetworkSetupReport(args: { waveId: unknown }): Promise<NetworkSetupReport> {
+  const ctx = await assetContext(args.waveId, 'network_configurations')
+  const [saved, [pick], source, pairing] = await Promise.all([
+    networkSteps.getWaveSteps(ctx.waveId),
+    selection.getSelection(ctx.waveId, ctx.module),
+    structure('source'),
+    bgMap()
+  ])
+  const keys = [...new Set([...(pick ? [pick.sourceObjectId] : []), ...saved.keys()])]
+  const rows = await getCatalogObjectsById({ orgRole: 'source', orgId: ctx.rootId, module: ctx.module }, keys)
+  const bgName = (id: string): string => source.businessGroups.find((g) => g.id === id)?.name ?? id
+  const objects = keys.map((key) => {
+    const row = rows.get(key)
+    // A key is `${bgId}/${id}`; a row gone from the last sync still shows its saved steps.
+    const bgId = row?.bgId ?? key.split('/')[0]
+    // Only a VPC's key ends in vpc:<id> (its VPNs and load balancers carry more after it).
+    const category = row?.category ?? (/^[^/]+\/vpc:[^/]+$/.test(key) ? 'network_isolation' : '')
+    return {
+      key,
+      category,
+      name: row?.name ?? key,
+      bgName: bgName(bgId),
+      targetBgName: pairing.targetFor.get(bgId)?.name,
+      ...(!row && { gone: true }),
+      picked: key === pick?.sourceObjectId,
+      steps: setupReportSteps(category, saved.get(key) ?? [])
+    }
+  })
+  // The picked object first, then by name.
+  objects.sort((a, b) => Number(b.picked) - Number(a.picked) || a.name.localeCompare(b.name))
+  return { objects }
+}
+
+export async function getNetworkSetup(args: { waveId: unknown }): Promise<NetworkSetupView> {
+  return (await networkSetupObject(args.waveId)).view
+}
+
+function networkStepArgs(view: NetworkSetupView, step: unknown, inputs: unknown): { key: string; title: string; inputs: Record<string, string> } {
+  const def = view.object && NETWORK_SETUP_STEPS[view.object.category]?.find((s) => s.key === step)
+  if (!def) throw new Error('Unknown Set up step')
+  if (def.placeholder) throw new Error(`${def.title} is a placeholder: there's nothing to check or comment on yet.`)
+  const given = (inputs && typeof inputs === 'object' ? inputs : {}) as Record<string, unknown>
+  const values: Record<string, string> = {}
+  const blank = (v: unknown): boolean => v === undefined || (typeof v === 'string' && !v.trim())
+  for (const k of def.inputs) values[k] = blank(given[k]) ? '' : text(given[k], k, MAX_ID)
+  return { key: def.key, title: def.title, inputs: values }
+}
+
+// Check reads only that step's object in the target. A match marks the step done; otherwise it stays open, or moved on
+// when a comment was saved.
+export async function checkNetworkStep(args: { waveId: unknown; step: unknown; inputs: unknown }): Promise<NetworkStepState> {
+  const { ctx, view, src } = await networkSetupObject(args.waveId, true)
+  const def = networkStepArgs(view, args.step, args.inputs)
+  const object = view.object as NonNullable<NetworkSetupView['object']>
+  const targetBg = view.targetBg
+  if (!targetBg) throw new Error(`Migrate business group ${object.bgName} in Access Management first.`)
+  let result: NetworkCheckResult
+  if (def.key === 'private-space') {
+    const { name, cidr } = def.inputs
+    if (!name) throw new Error('Enter the space name.')
+    if (!parseCidr(cidr)) throw new Error('Enter a CIDR block such as 10.0.0.0/22.')
+    result = await checkPrivateSpace(targetBg, { name, cidr })
+  } else {
+    // Later VPC steps read the space step 1 names.
+    const spaceName = view.steps.find((s) => s.step === 'private-space')?.inputs.name
+    if (!spaceName || !src) throw new Error('Do step 1 (Private Space) first.')
+    result = await checkVpcStep(def.key, targetBg, spaceName, src, async () => {
+      const t = await structure('target')
+      return { bgNames: new Map(t.businessGroups.map((g) => [g.id, g.name])), envNames: new Map(t.environments.map((e) => [e.id, e.name])) }
+    })
+  }
+  const before = view.steps.find((s) => s.step === def.key)
+  const state: NetworkStepState = {
+    step: def.key,
+    inputs: def.inputs,
+    status: result.outcome === 'match' ? 'done' : before?.comment ? 'moved_on' : 'open',
+    result,
+    comment: before?.comment,
+    checkedAt: new Date().toISOString()
+  }
+  await networkSteps.saveStep({ waveId: ctx.waveId, objectKey: object.key, state, actor: currentActor() })
+  await waves.touchWave(ctx.waveId)
+  const wave = await ownWave(ctx.waveId)
+  logInfo(`Set up · ${where(wave, ctx.module)}: ${object.name}, ${def.title} checked in ${targetBg.name}: ${result.outcome}`)
+  return { ...state, updatedAt: new Date().toISOString() }
+}
+
+// A comment moves on from a step that doesn't match (or can't be checked yet); clearing it opens the step again.
+// The values typed in are saved with it.
+export async function commentNetworkStep(args: { waveId: unknown; step: unknown; inputs: unknown; comment: unknown }): Promise<NetworkStepState> {
+  const { ctx, view } = await networkSetupObject(args.waveId, true)
+  const def = networkStepArgs(view, args.step, args.inputs)
+  const object = view.object as NonNullable<NetworkSetupView['object']>
+  const comment = args.comment === undefined || (typeof args.comment === 'string' && !args.comment.trim()) ? '' : text(args.comment, 'Comment', 2000)
+  const before = view.steps.find((s) => s.step === def.key)
+  const state: NetworkStepState = {
+    step: def.key,
+    inputs: def.inputs,
+    status: before?.status === 'done' ? 'done' : comment ? 'moved_on' : 'open',
+    result: before?.result,
+    comment: comment || undefined,
+    checkedAt: before?.checkedAt
+  }
+  await networkSteps.saveStep({ waveId: ctx.waveId, objectKey: object.key, state, actor: currentActor() })
+  await waves.touchWave(ctx.waveId)
+  const wave = await ownWave(ctx.waveId)
+  logInfo(`Set up · ${where(wave, ctx.module)}: ${object.name}, ${def.title} ${comment ? 'comment saved' : 'comment cleared'}; ${state.status}`)
+  return { ...state, updatedAt: new Date().toISOString() }
 }
 
 // Source users Discover shows as Not migrated, for the customer to create in their identity provider
@@ -1038,86 +1191,6 @@ export async function setBusinessGroupCreate(args: { waveId: unknown; bgId: unkn
   logInfo(`Plan options saved · ${where(wave, 'access_management')}: business group ${bgId} create ${options ? `(${Object.keys(options.entitlements as object).length} entitlement(s) changed)` : 'back to the source values'}`)
 }
 
-export async function setNetworkPlanOptions(args: { waveId: unknown; objectKey: unknown; targetBgId: unknown }): Promise<void> {
-  const ctx = await assetContext(args.waveId, 'network_configurations', true)
-  const objectKey = args.objectKey === '' ? '' : text(args.objectKey, 'Object id', MAX_ID)
-  if (objectKey !== '') {
-    const row = await getCatalogObject({ orgRole: 'source', orgId: ctx.rootId, module: 'network_configurations', category: 'network_isolation', objectId: objectKey })
-    if (!row) throw new Error('VPC not in the catalog. Sync its business group first.')
-    if (!ctx.scope.some((e) => e.bgId === row.bgId && (!e.envId || e.envId === row.envId))) throw new Error('That VPC is not in the wave scope')
-  }
-  let options: Record<string, unknown> | null = null
-  if (args.targetBgId !== null && args.targetBgId !== '') {
-    const id = text(args.targetBgId, 'Target business group', MAX_ID)
-    if (!(await structure('target')).businessGroups.some((b) => b.id === id)) throw new Error('That business group is not in the target')
-    options = { targetBgId: id }
-  }
-  await planOptions.setPlanOptions({ waveId: ctx.waveId, module: 'network_configurations', objectKey, options, actor: currentActor() })
-  await waves.touchWave(ctx.waveId)
-  const wave = await ownWave(ctx.waveId)
-  logInfo(`Plan options saved · ${where(wave, 'network_configurations')}: ${objectKey === '' ? 'default target business group' : `VPC ${objectKey}`}`)
-}
-
-// Which environments may deploy into every Private Space the wave creates; null = leave the target's default.
-export async function setNetworkEnvironments(args: { waveId: unknown; environments: unknown }): Promise<void> {
-  const ctx = await assetContext(args.waveId, 'network_configurations', true)
-  const choices: SpaceEnvironments[] = ['all', 'sandbox', 'production']
-  const environments = args.environments === null ? null : choices.find((c) => c === args.environments)
-  if (environments === undefined) throw new Error('Environments must be all, sandbox or production')
-  await planOptions.setPlanOptions({
-    waveId: ctx.waveId,
-    module: 'network_configurations',
-    objectKey: ENVIRONMENTS_KEY,
-    options: environments ? { environments } : null,
-    actor: currentActor()
-  })
-  await waves.touchWave(ctx.waveId)
-  const wave = await ownWave(ctx.waveId)
-  logInfo(`Plan options saved · ${where(wave, 'network_configurations')}: Private Space environments ${environments ?? 'cleared'}`)
-}
-
-// Certificate and private key for one TLS context (a network_tls_and_certificates object). The user picks the two
-// files in native dialogs; the content stays in the main process (network/tlsMaterial.ts), the renderer gets names only.
-async function tlsObject(waveId: unknown, objectId: unknown): Promise<{ ctx: AssetContext; objectId: string }> {
-  const ctx = await assetContext(waveId, 'network_configurations', true)
-  const id = text(objectId, 'Object id', MAX_ID)
-  const row = await getCatalogObject({ orgRole: 'source', orgId: ctx.rootId, module: 'network_configurations', category: 'tls_and_certificates', objectId: id })
-  if (!row) throw new Error('TLS context not in the catalog. Sync its business group first.')
-  return { ctx, objectId: id }
-}
-
-export async function chooseTlsFiles(args: { waveId: unknown; objectId: unknown }): Promise<{ chosen: boolean; certFileName?: string; keyFileName?: string }> {
-  const { ctx, objectId } = await tlsObject(args.waveId, args.objectId)
-  const win = BrowserWindow.getFocusedWindow() ?? undefined
-  const pick = async (title: string): Promise<string | undefined> => {
-    const opts = { title, properties: ['openFile' as const], filters: [{ name: 'PEM', extensions: ['pem', 'crt', 'cer', 'key'] }, { name: 'All files', extensions: ['*'] }] }
-    const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
-    return r.canceled ? undefined : r.filePaths[0]
-  }
-  const certPath = await pick('Choose the certificate (PEM, with its chain)')
-  if (!certPath) return { chosen: false }
-  const keyPath = await pick('Choose the private key (unencrypted PEM)')
-  if (!keyPath) return { chosen: false }
-  const [certPem, keyPem] = await Promise.all([readFile(certPath, 'utf8'), readFile(keyPath, 'utf8')])
-  const problem = checkPem(certPem, keyPem)
-  if (problem) throw new Error(problem)
-  const certFileName = path.basename(certPath)
-  const keyFileName = path.basename(keyPath)
-  setTlsMaterial(ctx.waveId, objectId, { certPem, keyPem, certFileName, keyFileName })
-  logInfo(`TLS files chosen for ${objectId}: ${certFileName}, ${keyFileName}`) // names only, never content
-  return { chosen: true, certFileName, keyFileName }
-}
-
-export async function clearTlsFiles(args: { waveId: unknown; objectId: unknown }): Promise<void> {
-  const { ctx, objectId } = await tlsObject(args.waveId, args.objectId)
-  clearTlsMaterial(ctx.waveId, objectId)
-}
-
-export async function tlsFilesChosen(args: { waveId: unknown }): Promise<Record<string, { certFileName: string; keyFileName: string }>> {
-  const ctx = await assetContext(args.waveId, 'network_configurations')
-  return tlsFileNames(ctx.waveId)
-}
-
 // The selected apps' target business groups and where each can deploy:
 // read once per session (deployTargetsFor), so opening the Plan is cheap.
 export async function runtimePlanLookups(args: { waveId: unknown; refresh?: unknown }): Promise<RuntimePlanLookups> {
@@ -1184,10 +1257,12 @@ export async function getRuntimeSecureNames(args: { waveId: unknown }): Promise<
 
 // Plans are built and run here for Access Management (W-4d…e) and Exchange
 // (W-5b…c), API Manager (W-6b…c) and Anypoint MQ (W-7a2…a3); the
-// other modules still plan and run in the renderer.
+// other modules still plan and run in the renderer. Network Configurations is
+// discovery-only: its setup needs work outside Anypoint, so the guide walks through it.
 function planModule(module: unknown): WorkspaceModule {
   const m = moduleArg(module)
-  if (m === 'access_management' || m === 'exchange' || m === 'api_manager' || m === 'anypoint_mq' || m === 'runtime_manager' || m === 'network_configurations') return m
+  if (m === 'access_management' || m === 'exchange' || m === 'api_manager' || m === 'anypoint_mq' || m === 'runtime_manager') return m
+  if (m === 'network_configurations') throw new Error('Network Configurations is discovery-only: nothing is planned or run in the target')
   throw new Error(`Plans aren't built here for ${m} yet`)
 }
 
@@ -1199,7 +1274,6 @@ async function currentPlanInputs(ctx: AssetContext): Promise<{ signature: string
   if (ctx.module === 'anypoint_mq') return buildMqPlan(ctx)
   // Database only: the live reads are Build plan's.
   if (ctx.module === 'runtime_manager') return runtimePlanInputs(ctx)
-  if (ctx.module === 'network_configurations') return buildNetworkPlan(ctx)
   return buildAccessManagementPlan(ctx)
 }
 
@@ -1209,7 +1283,7 @@ export async function getPlan(args: { waveId: unknown; module: unknown }): Promi
   const plan = await plans.getCurrentPlan(wave.id, module)
   if (!plan) return null
   const items = await plans.getPlanItems(plan.id)
-  if (module !== 'access_management' && module !== 'exchange' && module !== 'api_manager' && module !== 'anypoint_mq' && module !== 'runtime_manager' && module !== 'network_configurations') {
+  if (module !== 'access_management' && module !== 'exchange' && module !== 'api_manager' && module !== 'anypoint_mq' && module !== 'runtime_manager') {
     return { plan, items, outOfDate: false, outsideScope: 0 }
   }
   const current = await currentPlanInputs(await assetContext(wave.id, module))
@@ -1234,7 +1308,6 @@ async function buildPlanOnce(args: { waveId: unknown; module: unknown }): Promis
   if (module === 'runtime_manager' && runtimeRunActive()) throw new Error('Runtime Manager Execute is running. Re-plan when it finishes.')
   if (module === 'access_management' && activeRunId() !== null) throw new Error('Access Management Execute is running. Re-plan when it finishes.')
   if (module === 'exchange' && exchangeRunActive()) throw new Error('Exchange Execute is running. Re-plan when it finishes.')
-  if (module === 'network_configurations' && networkRunActive()) throw new Error('Network Configurations Execute is running. Re-plan when it finishes.')
   const ctx = await assetContext(args.waveId, module, true)
   const wave = await ownWave(ctx.waveId)
   const previous = await plans.getCurrentPlan(ctx.waveId, module)
@@ -1251,9 +1324,7 @@ async function buildPlanOnce(args: { waveId: unknown; module: unknown }): Promis
           ? await buildMqPlan(ctx)
           : module === 'runtime_manager'
             ? await buildRuntimePlan(ctx)
-            : module === 'network_configurations'
-              ? await buildNetworkPlan(ctx)
-              : await buildAccessManagementPlan(ctx)
+            : await buildAccessManagementPlan(ctx)
   if (built.items.length === 0) throw new Error('Nothing selected in the wave\'s scope. Select objects in Discover first.')
   const planId = await plans.savePlan({
     waveId: ctx.waveId,
@@ -1277,7 +1348,7 @@ async function buildPlanOnce(args: { waveId: unknown; module: unknown }): Promis
 // both orgs, so neither may sign out until it ends (BROWSER_LOGIN_PLAN.md §4.5).
 export function anyRunActive(): boolean {
   return (
-    activeRunId() !== null || exchangeRunActive() || apiManagerRunActive() || mqRunActive() || runtimeRunActive() || networkRunActive()
+    activeRunId() !== null || exchangeRunActive() || apiManagerRunActive() || mqRunActive() || runtimeRunActive()
   )
 }
 
@@ -1287,8 +1358,7 @@ export async function executePlan(args: { waveId: unknown; module: unknown }): P
   const view = await getPlan({ waveId: args.waveId, module })
   if (!view) throw new Error('Build the plan first')
   if (view.outOfDate) throw new Error('The plan is out of date. Re-plan first.')
-  // Network Configurations has no create steps yet: its run records the follow-ups.
-  if (module !== 'network_configurations' && !view.items.some((i) => i.action === 'create' || i.action === 'update')) {
+  if (!view.items.some((i) => i.action === 'create' || i.action === 'update')) {
     throw new Error('Nothing to create or update')
   }
   const runArgs = {
@@ -1308,9 +1378,7 @@ export async function executePlan(args: { waveId: unknown; module: unknown }): P
       ? await startApiManagerRun({ ...runArgs, ctx: await assetContext(view.plan.waveId, module) })
       : module === 'runtime_manager'
         ? await startRuntimeRun({ ...runArgs, targetOrgId: (await assetContext(view.plan.waveId, module)).targetOrgId })
-        : module === 'network_configurations'
-          ? await startNetworkRun(runArgs)
-          : await (module === 'exchange' ? startExchangeRun : module === 'anypoint_mq' ? startMqRun : startAccessManagementRun)(runArgs)
+        : await (module === 'exchange' ? startExchangeRun : module === 'anypoint_mq' ? startMqRun : startAccessManagementRun)(runArgs)
   await waves.touchWave(view.plan.waveId)
   const [run] = await runs.listRuns(view.plan.id)
   if (!run || run.id !== runId) throw new Error('Run not started')
@@ -1321,7 +1389,7 @@ export async function executePlan(args: { waveId: unknown; module: unknown }): P
 
 // A screen opened (RUN_LOGS_PLAN.md §2.7): one line with the state it shows, so the
 // session log reads as the user's path (Discover → Plan → Execute → Report).
-const VIEW_STAGES = ['discover', 'plan', 'execute', 'report'] as const
+const VIEW_STAGES = ['discover', 'setup', 'plan', 'execute', 'report'] as const
 
 export async function logView(args: { waveId: unknown; module?: unknown; stage?: unknown }): Promise<void> {
   const wave = await ownWave(args.waveId)
@@ -1332,10 +1400,15 @@ export async function logView(args: { waveId: unknown; module?: unknown; stage?:
   const module = moduleArg(args.module)
   const stage = VIEW_STAGES.find((s) => s === args.stage)
   if (!stage) throw new Error('Invalid stage')
-  const label = `${stage[0].toUpperCase()}${stage.slice(1)}`
+  const label = stage === 'setup' ? 'Set up' : `${stage[0].toUpperCase()}${stage.slice(1)}`
   let state: string
   if (stage === 'discover') {
     state = selectionText(await selection.getSelection(wave.id, module))
+  } else if (stage === 'setup') {
+    const { view } = await networkSetupObject(wave.id)
+    state = view.object
+      ? `${view.object.name}; ${view.steps.length ? countText(view.steps, (s) => s.status) : 'no step saved yet'}`
+      : 'nothing picked'
   } else {
     const view = await getPlan({ waveId: wave.id, module })
     const [run] = view ? await runs.listRuns(view.plan.id) : []
@@ -1378,7 +1451,15 @@ function runAborter(module: WorkspaceModule): { ifStale: (runId: number, sourceO
     case 'runtime_manager':
       return { ifStale: abortRuntimeRunIfStale, abort: abortRuntimeRun }
     case 'network_configurations':
-      return { ifStale: abortNetworkRunIfStale, abort: abortNetworkRun }
+      // No network run starts any more, so one still 'running' is from an older version that quit mid-run:
+      // it is marked aborted, and its follow-ups stay as that run left them.
+      return {
+        ifStale: async (runId) => {
+          await abortStaleRun(runId, async () => undefined)
+          return true
+        },
+        abort: (runId) => abortStaleRun(runId, async () => undefined)
+      }
     default:
       return { ifStale: abortIfStale, abort: abortAccessManagementRun }
   }

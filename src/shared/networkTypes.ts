@@ -77,26 +77,3 @@ export interface PrivateSpaceSpec {
   // Why the space can't be created as is, or what to check first. An error blocks creation.
   issues: { level: 'error' | 'warning'; text: string }[]
 }
-
-// Network Configurations Plan options, saved in migration_plan_options: the target business
-// group a Private Space is created in. Object key '' = the wave's default, else one VPC (its
-// object id). With neither, the VPC's own business group's counterpart in the target is used.
-// Which environments may deploy into every Private Space this wave creates (the Environments tab of a space:
-// All Environments / All Sandbox / All Production). Required before a space is planned for creation; no default is assumed.
-export type SpaceEnvironments = 'all' | 'sandbox' | 'production'
-export const SPACE_ENVIRONMENT_LABELS: Record<SpaceEnvironments, string> = {
-  all: 'All Environments',
-  sandbox: 'All Sandbox Environments',
-  production: 'All Production Environments'
-}
-
-export interface NetworkPlanOptions {
-  defaultBgId?: string
-  environments?: SpaceEnvironments
-  spaces: Record<string, { targetBgId?: string }>
-}
-
-// The target business groups a space can be created in.
-export interface NetworkPlanLookups {
-  targetBgs: { id: string; name: string }[]
-}
