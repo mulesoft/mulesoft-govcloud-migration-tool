@@ -52,6 +52,7 @@ before you run Execute.
 | Document | What it covers |
 |---|---|
 | [docs/guide/](docs/guide/README.md) | The user guide shown in the app's guide panel, one chapter per page and module tab. Sign-in and Connected App setup are in [01-connect.md](docs/guide/01-connect.md) |
+| [docs/videos/](docs/videos/README.md) | Short screen recordings: a demo, Connected App setup, and the main module tabs |
 | [Developer guide](https://github.com/mulesoft/mulesoft-govcloud-migration-tool/tree/gh-pages) | Context, architecture, modules, security and safety, and the operating model (the `gh-pages` branch) |
 | [docs/network-current/](docs/network-current/README.md) | Network Configurations design, reference and plan |
 | [docs/leadership/](docs/leadership/LEADERSHIP_OVERVIEW.md) | Leadership overview and diagrams |
