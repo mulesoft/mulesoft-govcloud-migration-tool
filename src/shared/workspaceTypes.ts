@@ -435,7 +435,7 @@ export interface FollowUp {
   module: WorkspaceModule
   category: string
   sourceObjectId: string
-  // D1…D11 or 'other'
+  // The kind's name (FOLLOW_UP_LABELS): manual, blocked, failed or a module's own
   reason: string
   whatToDo: string
   createdBy: string

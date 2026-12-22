@@ -193,8 +193,8 @@ export async function authedPut(
   return authedSend('PUT', label, path, body, opts?.logBody ?? true)
 }
 
-export async function authedPatch(label: 'source' | 'target', path: string, body: unknown): Promise<unknown> {
-  return authedSend('PATCH', label, path, body)
+export async function authedPatch(label: 'source' | 'target', path: string, body: unknown, opts?: { logBody?: boolean }): Promise<unknown> {
+  return authedSend('PATCH', label, path, body, opts?.logBody ?? true)
 }
 
 async function authedSend(

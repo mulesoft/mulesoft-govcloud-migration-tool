@@ -38,6 +38,7 @@ import type {
   ModuleSyncResult
 } from '../shared/workspaceTypes'
 import type { ExchangePlanOptions } from '../shared/exchangeTypes'
+import type { ApimGateway, ApimInstanceGatewayOptions, ApimOmniGatewayEnv, ApimOmniGatewayPick, ApimPlanOptions } from '../shared/apimTypes'
 
 export interface LoginResult {
   ok: true
@@ -297,6 +298,15 @@ const api = {
     ipcRenderer.invoke('workspace:getExchangePlanOptions', args),
   setExchangePlanOptions: (args: { waveId: number; latestOnly: boolean }): Promise<void> =>
     ipcRenderer.invoke('workspace:setExchangePlanOptions', args),
+  // API Manager Plan: the target gateway for API proxies, wave default ('' key) or per instance (its plan key),
+  // and the Omni Gateway per target environment ("gw:orgId/envId").
+  getApimPlanOptions: (args: { waveId: number }): Promise<ApimPlanOptions> => ipcRenderer.invoke('workspace:getApimPlanOptions', args),
+  setApimPlanOptions: (args: {
+    waveId: number
+    objectKey: string
+    options: { gateway: ApimGateway } | ApimInstanceGatewayOptions | ApimOmniGatewayPick | null
+  }): Promise<void> => ipcRenderer.invoke('workspace:setApimPlanOptions', args),
+  apimOmniGateways: (args: { waveId: number }): Promise<ApimOmniGatewayEnv[]> => ipcRenderer.invoke('workspace:apimOmniGateways', args),
   transformPomFiles: (args: { spaceName?: string; publicUrl?: string }): Promise<{ saved: boolean; poms: number; changes: number; reportPath?: string }> =>
     ipcRenderer.invoke('transform:pomFiles', args),
   exportNetworkBlueprint: (args: { waveId: number }): Promise<{ saved: boolean; path?: string }> =>

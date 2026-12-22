@@ -19,8 +19,24 @@ import type {
   ApimPlanItem,
   ApimPlanResult,
   ApimProxyEnv,
-  ApimSelectionRefs
+  ApimSelectionRefs,
+  ApimInstanceGateway,
+  ApimOmniGateway,
+  ApimOmniGatewayPick
 } from '../../shared/apimTypes'
+import { defaultOmniBasePath, normaliseBasePath } from '../../shared/apimTypes'
+import {
+  OMNI_PORT,
+  OMNI_TECHNOLOGY,
+  instanceTechnology,
+  linkedGateway,
+  omniDeployment,
+  omniInstanceBody,
+  omniLinkBody,
+  omniUpstream
+} from './omniInstance'
+import { apisOnGatewayPath, listOmniGateways } from './omniGateways'
+import { implementationFor, omniAssetId, publishedVersions, ruleTechnologies } from './policyVersions'
 
 // API Manager Plan + Execute (API_MANAGER_PLAN.md AP-2 … AP-4). Plan re-reads
 // the ticked source objects in main, checks them against the target and keeps
@@ -42,6 +58,8 @@ const PHASE = 'api_management'
 // D3: source → target instance ids, read by Runtime for api.id.
 const INSTANCE_CATEGORY = 'api_instances'
 const MASKED = /^\*{3,}$/
+// Template versions checked for an implementation, newest first (P3).
+const MAX_POLICY_VERSIONS = 15
 
 interface Internal {
   item: ApimPlanItem
@@ -211,12 +229,12 @@ function sanitiseConfig(
   for (const [k, p] of Object.entries(props)) if ('default' in obj(p)) cfg[k] = obj(p).default
   for (const [k, v] of Object.entries(src)) {
     if (/tls/i.test(k)) {
-      rows.push(row(ctx.object, ctx.where, 'D5', `TLS setting "${k}" not copied`, `Set "${k}" on the target policy by hand`))
+      rows.push(row(ctx.object, ctx.where, 'settings_not_copied', `TLS setting "${k}" not copied`, `Set "${k}" on the target policy by hand`))
       continue
     }
     if (closed && known.length > 0 && !known.includes(k)) {
       rows.push(
-        row(ctx.object, ctx.where, 'D5', `"${k}" is not in the latest template version`, 'Check if the new version needs an equivalent setting')
+        row(ctx.object, ctx.where, 'settings_not_copied', `"${k}" is not in the latest template version`, 'Check if the new version needs an equivalent setting')
       )
       continue
     }
@@ -226,7 +244,7 @@ function sanitiseConfig(
     }
     const notes = new Set<string>()
     cfg[k] = remap(v, ctx, notes)
-    for (const n of notes) rows.push(row(ctx.object, ctx.where, 'D5', `"${k}" ${n}`, `Check "${k}" on the target policy`))
+    for (const n of notes) rows.push(row(ctx.object, ctx.where, 'settings_not_copied', `"${k}" ${n}`, `Check "${k}" on the target policy`))
   }
   fillRequired(cfg, schema)
   const missing = strings(schema.required).filter((k) => !(k in cfg) && !masked.includes(k))
@@ -403,17 +421,21 @@ function instanceAssetId(i: Json): string | undefined {
 // `taken`: target instances already matched to another source instance. One
 // target instance stands for one source instance only: the source can have
 // several instances of the same asset, version and label in an env.
+// `technology`: the target instance's gateway, so a Mule Gateway instance of
+// the API doesn't stand for the Omni Gateway one, or the other way round.
 function findInstance(
   list: Json[],
   spec: { assetId: string; version: string },
-  label?: string,
-  taken: Set<string> = new Set()
+  label: string | undefined,
+  taken: Set<string>,
+  technology: string
 ): string | undefined {
   const hit = list.find(
     (i) =>
       instanceAssetId(i) === spec.assetId &&
       str(i.assetVersion) === spec.version &&
       (str(i.instanceLabel) ?? '') === (label ?? '') &&
+      instanceTechnology(i) === technology &&
       !taken.has(idOf(i.id) ?? '')
   )
   return idOf(hit?.id)
@@ -430,7 +452,19 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
     automatedPolicies: Array.isArray(refs?.automatedPolicies) ? refs.automatedPolicies : [],
     groupInstances: Array.isArray(refs?.groupInstances) ? refs.groupInstances : [],
     clientAppIds: strings(refs?.clientAppIds),
-    proxyTargets: obj(refs?.proxyTargets) as Record<string, string>
+    proxyTargets: obj(refs?.proxyTargets) as Record<string, string>,
+    omni: Object.fromEntries(
+      Object.entries(obj(refs?.omni)).map(([k, v]) => {
+        const basePath = str(obj(v).basePath)
+        return [k, basePath ? { basePath: normaliseBasePath(basePath) ?? undefined } : {}]
+      })
+    ),
+    omniGateways: Object.fromEntries(
+      Object.entries(obj(refs?.omniGateways)).flatMap(([k, v]) => {
+        const id = str(obj(v).id)
+        return id && UUID.test(id) ? [[k, { id, name: str(obj(v).name) ?? id }]] : []
+      })
+    ) as Record<string, ApimOmniGatewayPick>
   }
   for (const r of [...sel.instances, ...sel.automatedPolicies, ...sel.groupInstances]) {
     if (!UUID.test(r.orgId) || !UUID.test(r.envId) || !/^\d{1,12}$/.test(String(r.id))) throw new Error('Selection holds an invalid id')
@@ -444,6 +478,24 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
   const cache = memo()
   const list = (label: 'source' | 'target', path: string, key: string, params: Record<string, string | number | boolean> = {}): Promise<Json[]> =>
     cache(`${label} ${path} ${JSON.stringify(params)}`, () => listAll(path, key, params, label))
+
+  // One source instance's detail, read once for the automated policies and the instance steps.
+  const sourceInstance = (o: string, e: string, id: string): Promise<Json> =>
+    cache(`source instance ${o}/${e}/${id}`, async () => obj(await authedGet('source', `${am(o, e)}/apis/${ENC(id)}`)))
+  // Whether the wave moves an API of this source env to Omni Gateway: only proxies can (A2).
+  // An instance that can't be read counts, so the automated policy still covers Omni Gateway.
+  const omniInEnv = (o: string, e: string): Promise<boolean> =>
+    cache(`omni in ${o}/${e}`, async () => {
+      for (const k of Object.keys(sel.omni ?? {})) {
+        if (!k.startsWith(`${o}/${e}/`)) continue
+        try {
+          if (str(obj((await sourceInstance(o, e, k.slice(o.length + e.length + 2))).endpoint).proxyUri)) return true
+        } catch {
+          return true
+        }
+      }
+      return false
+    })
 
   const mapping: BusinessGroupMapping = await businessGroupMapping()
   const bgName = new Map(mapping.sourceGroups.map((g) => [g.id, g.name]))
@@ -489,6 +541,8 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
     assetId: string
     version: string
     schema: Json
+    // Published versions, newest first.
+    versions: string[]
   }
   // Latest template version visible in the target env (D6). Custom policies
   // must sit under the mapped business group (or their original group).
@@ -503,21 +557,93 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
     const g = str(hit?.groupId)
     const v = str(hit?.version)
     if (!hit || !g || !v) return undefined
-    const detail = obj(
-      await cache(`tpld ${env.t}/${g}/${asset.assetId}/${v}`, () =>
-        authedGet('target', `${xam(env.t!)}/exchange-policy-templates/${ENC(g)}/${ENC(asset.assetId)}/${ENC(v)}`, {
-          includeAllVersions: true,
-          splitModel: true
-        })
-      )
-    )
+    const detail = await templateDetail(env.t!, g, asset.assetId, v)
     return {
       id: idOf(detail.id) ?? idOf(hit.id) ?? '',
       groupId: g,
       assetId: asset.assetId,
       version: str(detail.version) ?? v,
-      schema: parseSchema(detail.configuration)
+      schema: parseSchema(detail.configuration),
+      versions: publishedVersions(detail, str(detail.version) ?? v)
     }
+  }
+  const templateDetail = async (t: string, g: string, a: string, v: string): Promise<Json> =>
+    obj(
+      await cache(`tpld ${t}/${g}/${a}/${v}`, () =>
+        authedGet('target', `${xam(t)}/exchange-policy-templates/${ENC(g)}/${ENC(a)}/${ENC(v)}`, { includeAllVersions: true, splitModel: true })
+      )
+    )
+  const implementations = async (t: string, g: string, a: string, v: string): Promise<Json[]> => {
+    const body = obj(
+      await cache(`tpli ${t}/${g}/${a}/${v}`, () => authedGet('target', `${xam(t)}/exchange-policy-templates/${ENC(g)}/${ENC(a)}/${ENC(v)}/implementations`))
+    )
+    return (Array.isArray(body.implementations) ? (body.implementations as unknown[]) : []).map(obj)
+  }
+
+  // One version of a resolved template (its own id and schema).
+  const templateAt = async (env: Env, latest: Template, v: string): Promise<Template> => {
+    if (v === latest.version) return latest
+    const detail = await templateDetail(env.t!, latest.groupId, latest.assetId, v)
+    return { ...latest, id: idOf(detail.id) ?? latest.id, version: str(detail.version) ?? v, schema: parseSchema(detail.configuration) }
+  }
+
+  // An automated policy (P4): the newest version with an implementation for every
+  // gateway it must run on; else the newest for the first of them (Mule Gateway),
+  // with the gateways it misses. Today's latest when the implementations can't be read.
+  const resolveForAll = async (env: Env, latest: Template, technologies: string[]): Promise<{ tpl: Template; missing: string[] }> => {
+    let fallback: { v: string; missing: string[] } | undefined
+    for (const v of latest.versions.slice(0, MAX_POLICY_VERSIONS)) {
+      let impls: Json[]
+      try {
+        impls = await implementations(env.t!, latest.groupId, latest.assetId, v)
+      } catch {
+        return { tpl: latest, missing: [] }
+      }
+      const missing = technologies.filter((t) => !implementationFor(impls, t))
+      if (!missing.length) return { tpl: await templateAt(env, latest, v), missing }
+      if (!fallback && !missing.includes(technologies[0])) fallback = { v, missing }
+    }
+    return fallback ? { tpl: await templateAt(env, latest, fallback.v), missing: fallback.missing } : { tpl: latest, missing: [] }
+  }
+
+  // The newest template version with an implementation for the instance's gateway
+  // (A5, P3): latest first, then older published versions. On Omni Gateway a
+  // Mule-only policy goes to its Omni twin, and with a gateway picked the version
+  // must run on it. `manual`: Omni Gateway has no version of the policy at all.
+  type Resolved = { tpl: Template; minGatewayVersion?: string } | { problem: string; manual?: boolean }
+  const resolveForGateway = async (
+    env: Env,
+    asset: { groupId: string; assetId: string },
+    technology: string,
+    gw?: { name: string; version?: string }
+  ): Promise<Resolved> => {
+    const omni = technology === OMNI_TECHNOLOGY
+    const assetId = omni ? omniAssetId(asset.assetId) : asset.assetId
+    const latest = await resolveTemplate(env, { groupId: asset.groupId, assetId })
+    if (!latest) return { problem: `Policy ${assetId} not available in the target — run Exchange first for custom policies` }
+    let tooNew: string | undefined
+    for (const v of latest.versions.slice(0, MAX_POLICY_VERSIONS)) {
+      let fit
+      try {
+        fit = implementationFor(await implementations(env.t!, latest.groupId, assetId, v), technology, gw?.version)
+      } catch (err) {
+        // Mule Gateway keeps today's latest when the implementations can't be read.
+        if (!omni) return { tpl: latest }
+        return { problem: `The Omni Gateway implementations of ${assetId} ${v} couldn't be read: ${message(err)}` }
+      }
+      if (!fit) continue
+      if (!fit.fits) {
+        tooNew ??= fit.minGatewayVersion
+        continue
+      }
+      return { tpl: await templateAt(env, latest, v), minGatewayVersion: fit.minGatewayVersion }
+    }
+    if (tooNew && gw) {
+      return { problem: `Needs Omni Gateway ${tooNew} or later; ${gw.name} runs ${gw.version ?? 'an unknown version'}: upgrade the gateway or pick another` }
+    }
+    if (omni) return { problem: `No Omni Gateway version of ${asset.assetId}`, manual: true }
+    // No Mule 4 implementation listed: today's latest, as before.
+    return { tpl: latest }
   }
 
   const blockedEnv = (env: Env, key: string, kind: ApimItemKind, label: string): boolean => {
@@ -546,10 +672,23 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
       const name = `${asset.assetId}${label ? ` (${label})` : ''}`
       const base = { key, kind: 'automated_policy' as const, label: name, where: env.where, targetOrgName: env.tName }
       if (blockedEnv(env, key, 'automated_policy', name)) continue
-      const tpl = await resolveTemplate(env, asset)
-      if (!tpl) {
+      const latest = await resolveTemplate(env, asset)
+      if (!latest) {
         add({ ...base, action: 'blocked', reason: `Policy ${asset.assetId} not available in the target — run Exchange first for custom policies` })
         continue
+      }
+      const omni = await omniInEnv(ref.orgId, ref.envId)
+      const { tpl, missing: noImpl } = await resolveForAll(env, latest, ruleTechnologies(obj(raw.ruleOfApplication), omni))
+      if (noImpl.includes(OMNI_TECHNOLOGY)) {
+        manual.push(
+          row(
+            `Automated policy ${name}`,
+            env.where,
+            'omni_policy',
+            `No version of ${asset.assetId} runs on Omni Gateway: it won't apply to the Omni Gateway APIs`,
+            'Apply an Omni Gateway policy that does the same to those APIs by hand'
+          )
+        )
       }
       const existing = (
         await list('target', `${xam(env.t!)}/automated-policies`, 'automatedPolicies', { environmentId: env.te! })
@@ -568,24 +707,30 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
       })
       manual.push(...s.rows)
       if (s.sensitive.length) {
-        manual.push(row(`Automated policy ${name}`, env.where, 'D5', `Secret value(s) the source doesn't return: ${s.sensitive.join(', ')}`, 'Create this automated policy by hand'))
+        manual.push(row(`Automated policy ${name}`, env.where, 'settings_not_copied', `Secret value(s) the source doesn't return: ${s.sensitive.join(', ')}`, 'Create this automated policy by hand'))
         add({ ...base, action: 'manual', reason: `Secret value(s) the source doesn't return: ${s.sensitive.join(', ')}` })
         continue
       }
       if (s.masked.length) {
-        manual.push(row(`Automated policy ${name}`, env.where, 'D5', `Masked value(s): ${s.masked.join(', ')}`, 'Create this automated policy by hand'))
+        manual.push(row(`Automated policy ${name}`, env.where, 'settings_not_copied', `Masked value(s): ${s.masked.join(', ')}`, 'Create this automated policy by hand'))
         add({ ...base, action: 'manual', reason: 'Has masked (secret) config values' })
         continue
       }
       if (s.missing.length) {
-        manual.push(row(`Automated policy ${name}`, env.where, 'D5', `Required value(s) not readable from the source: ${s.missing.join(', ')}`, 'Create this automated policy by hand'))
+        manual.push(row(`Automated policy ${name}`, env.where, 'settings_not_copied', `Required value(s) not readable from the source: ${s.missing.join(', ')}`, 'Create this automated policy by hand'))
         add({ ...base, action: 'manual', reason: `Required value(s) not readable from the source: ${s.missing.join(', ')}` })
         continue
       }
       if (raw.disabled === true) {
         manual.push(row(`Automated policy ${name}`, env.where, 'other', 'Disabled in the source', 'Disable it in the target by hand'))
       }
-      const reason = tpl.version !== str(raw.assetVersion) ? `${str(raw.assetVersion) ?? '?'} → ${tpl.version} (latest)` : undefined
+      const reason =
+        [
+          tpl.version !== str(raw.assetVersion) ? `${str(raw.assetVersion) ?? '?'} → ${tpl.version} (newest for its gateways)` : undefined,
+          noImpl.includes(OMNI_TECHNOLOGY) ? 'not for Omni Gateway' : undefined
+        ]
+          .filter(Boolean)
+          .join(', ') || undefined
       add({ ...base, action: 'create', reason }, async () => {
         const rows: ApimManualRow[] = []
         const again = (
@@ -629,22 +774,31 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
     for (const [k, id] of targetIds) if (k.startsWith('inst:') && k !== key) out.add(id)
     return out
   }
+  // Gateway paths this plan already gives an API: "gateway id|base path" → its name.
+  const claimedPaths = new Map<string, string>()
   for (const ref of [...sel.instances].sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }))) {
     const key = `inst:${ref.orgId}/${ref.envId}/${ref.id}`
     const env = await envCtx(ref.orgId, ref.envId)
     try {
       const base = `${am(ref.orgId, ref.envId)}/apis/${ENC(String(ref.id))}`
-      const detail = obj(await authedGet('source', base))
+      const detail = await sourceInstance(ref.orgId, ref.envId, String(ref.id))
       const spec = { groupId: str(detail.groupId) ?? '', assetId: str(detail.assetId) ?? '', version: str(detail.assetVersion) ?? '' }
       const label = str(detail.instanceLabel)
       const name = `${spec.assetId} ${spec.version}${label ? ` · ${label}` : ''}`
       const technology = str(detail.technology) ?? 'mule4'
       const ep = obj(detail.endpoint)
       const proxy = !!str(ep.proxyUri)
-      const item = { key, kind: 'instance' as const, label: name, where: env.where, targetOrgName: env.tName }
+      // Only a proxy can move to Omni Gateway (A2); the rest stay on Mule Gateway.
+      const omniPick = proxy ? sel.omni?.[`${ref.orgId}/${ref.envId}/${ref.id}`] : undefined
+      const gateway: ApimInstanceGateway = {
+        proxy,
+        gateway: omniPick ? 'omni' : 'mule',
+        ...(proxy && { basePath: omniPick?.basePath ?? defaultOmniBasePath(str(ep.proxyUri), spec.assetId) })
+      }
+      const item = { key, kind: 'instance' as const, label: name, where: env.where, targetOrgName: env.tName, gateway }
       if (technology === 'mule3') {
         manual.push(
-          row(`API ${name}`, env.where, 'D11', `Mule 3 instance (${str(ep.deploymentType) ?? 'runtime unknown'})`, 'Migrate by hand or plan a Mule 4 upgrade')
+          row(`API ${name}`, env.where, 'mule3_api', `Mule 3 instance (${str(ep.deploymentType) ?? 'runtime unknown'})`, 'Migrate by hand or plan a Mule 4 upgrade')
         )
         add({ ...item, action: 'manual', reason: 'Mule 3 — not migrated' })
         continue
@@ -659,11 +813,46 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
       }
       const tSpec = { groupId: tGroup, assetId: spec.assetId, version: spec.version }
       instanceSpec.set(key, { ...tSpec, versionGroup: str(detail.productVersion) ?? 'v1', name })
+      // Omni Gateway (P2): the source proxy's implementation URL as the upstream.
+      const omni = gateway.gateway === 'omni'
+      const upstream = omni ? omniUpstream(ep) : undefined
+      if (omni && !upstream) {
+        add({ ...item, action: 'blocked', reason: 'Omni Gateway needs an upstream: the source proxy has no http(s) implementation URL' })
+        continue
+      }
+      const targetTechnology = omni ? OMNI_TECHNOLOGY : technology
+      // The Omni Gateway picked for the target env, still there (live); none picked = config only.
+      let omniGateway: (ApimOmniGatewayPick & { version?: string }) | undefined
+      const pick = omni ? sel.omniGateways?.[`${t}/${te}`] : undefined
+      if (pick) {
+        let gateways: ApimOmniGateway[]
+        try {
+          gateways = await cache(`omni gateways ${t}/${te}`, () => listOmniGateways(t, te))
+        } catch (err) {
+          add({ ...item, action: 'blocked', reason: `The Omni Gateways of the target environment couldn't be read: ${message(err)}` })
+          continue
+        }
+        const g = gateways.find((x) => x.id === pick.id)
+        if (!g) {
+          add({ ...item, action: 'blocked', reason: `Omni Gateway "${pick.name}" is not in the target environment any more: pick another on the Plan` })
+          continue
+        }
+        omniGateway = { id: g.id, name: g.name, version: g.version }
+        gateway.omniGateway = g.name
+      }
 
       // D4 and D5 for the instance, raised once it's known whether it's in the target (Q3).
       const reminders: ApimManualRow[] = []
       let proxyTarget: { id: string; name: string } | undefined
-      if (proxy) {
+      if (omniGateway) {
+        reminders.push(
+          row(`API ${name}`, env.where, 'omni_to_deploy', `Linked to Omni Gateway ${omniGateway.name}, not deployed`, 'Deploy it from API Manager when the gateway is ready')
+        )
+      } else if (omni) {
+        reminders.push(
+          row(`API ${name}`, env.where, 'omni_to_deploy', 'Omni Gateway config copied, not deployed to a gateway', 'Deploy it to an Omni Gateway in this environment from API Manager')
+        )
+      } else if (proxy) {
         const pkey = `${t}/${te}`
         const targets = await cache(`ch2 ${t}`, async () =>
           (await listDeployTargets({ orgId: t })).filter((x) => x.kind === 'cloudhub2').map((x) => ({ id: x.id, name: x.name, detail: x.detail }))
@@ -677,7 +866,7 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
           continue
         }
         if (choice === 'none') {
-          reminders.push(row(`API ${name}`, env.where, 'D4', 'Proxy config copied, proxy not deployed', 'Deploy the proxy from API Manager'))
+          reminders.push(row(`API ${name}`, env.where, 'proxy_to_deploy', 'Proxy config copied, proxy not deployed', 'Deploy the proxy from API Manager'))
         } else {
           proxyTarget = targets.find((x) => x.id === choice)
           if (!proxyTarget) {
@@ -687,7 +876,7 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
         }
       }
       if (Array.isArray(ep.tlsContexts) ? ep.tlsContexts.length > 0 : !!ep.tlsContexts) {
-        reminders.push(row(`API ${name}`, env.where, 'D5', 'Endpoint TLS contexts not copied', 'Set the TLS contexts on the target instance'))
+        reminders.push(row(`API ${name}`, env.where, 'settings_not_copied', 'Endpoint TLS contexts not copied', 'Set the TLS contexts on the target instance'))
       }
 
       const [policies, tiers, contracts] = await Promise.all([
@@ -697,18 +886,96 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
       ])
 
       const targetList = await list('target', `${xam(t, te)}/apis`, 'instances', API_FAMILY)
-      const ids = new Set(targetList.map((i) => idOf(i.id)))
+      const technologyOf = new Map(targetList.map((i) => [idOf(i.id), instanceTechnology(i)]))
       const fromMap = instMap.get(String(ref.id))
       const taken = takenFor(key)
       const existing =
-        fromMap && fromMap.env === `${t}/${te}` && ids.has(fromMap.targetId) && !taken.has(fromMap.targetId)
+        fromMap && fromMap.env === `${t}/${te}` && technologyOf.get(fromMap.targetId) === targetTechnology && !taken.has(fromMap.targetId)
           ? fromMap.targetId
-          : findInstance(targetList, spec, label, taken)
+          : findInstance(targetList, spec, label, taken, targetTechnology)
+      // Linked to a gateway, nothing else may listen on the base path there (an instance already in the target may).
+      const linkedNow = omniGateway && existing ? linkedGateway(obj(await authedGet('target', `${am(t, te)}/apis/${ENC(existing)}`))) : undefined
+      if (omniGateway && !linkedNow) {
+        let clash: string[]
+        try {
+          clash = (await apisOnGatewayPath(t, te, omniGateway.id, OMNI_PORT, gateway.basePath!)).filter((id) => id !== existing)
+        } catch (err) {
+          add({ ...item, action: 'blocked', reason: `The base paths in use on Omni Gateway ${omniGateway.name} couldn't be read: ${message(err)}` })
+          continue
+        }
+        if (clash.length) {
+          add({
+            ...item,
+            action: 'blocked',
+            reason: `Base path ${gateway.basePath} is already used on Omni Gateway ${omniGateway.name} (API ${clash.join(', ')}): change this step's base path`
+          })
+          continue
+        }
+        const pathKey = `${omniGateway.id}|${gateway.basePath}`
+        const other = claimedPaths.get(pathKey)
+        if (other) {
+          add({
+            ...item,
+            action: 'blocked',
+            reason: `Base path ${gateway.basePath} on Omni Gateway ${omniGateway.name} is also planned for ${other}: change this step's base path`
+          })
+          continue
+        }
+        claimedPaths.set(pathKey, name)
+      }
       manual.push(...reminders.map((r) => (existing ? { ...r, onlyIfNew: true } : r)))
-      if (existing) {
+      if (existing && omniGateway && !linkedNow) {
+        // An Omni instance made config only (or by hand) gets linked to the picked gateway: the plan's only update.
+        const apiId = existing
+        const gw = omniGateway
+        targetIds.set(key, apiId)
+        await recordInstance(env, String(ref.id), name, apiId, 'exists')
+        add({ ...item, action: 'update', reason: `Already in the target (API ${apiId}): link it to Omni Gateway ${gw.name}, not deployed` }, async () => {
+          const now = obj(await authedGet('target', `${am(t, te)}/apis/${ENC(apiId)}`, { includeProxyConfiguration: true, includeTlsContexts: true }))
+          const already = linkedGateway(now)
+          if (already) return done('skipped', `Already linked to Omni Gateway ${already.name ?? already.id}`)
+          const ups = obj(await authedGet('target', `${am(t, te)}/apis/${ENC(apiId)}/upstreams`))
+          const upstreams = (Array.isArray(ups.upstreams) ? (ups.upstreams as unknown[]) : []).map(obj)
+          await authedPatch('target', `${xam(t, te)}/apis/${ENC(apiId)}`, omniLinkBody({ instance: now, upstreams, deployment: omniDeployment(te, gw) }), {
+            logBody: false
+          })
+          logInfo(`API Manager: linked API ${apiId} (${name}) to Omni Gateway ${gw.name}, not deployed`, 'target')
+          return done('updated', `API ${apiId} linked to Omni Gateway ${gw.name} (not deployed)`)
+        })
+      } else if (existing) {
         targetIds.set(key, existing)
         await recordInstance(env, String(ref.id), name, existing, 'exists')
-        add({ ...item, action: 'skip', reason: `Already in the target (API ${existing})` })
+        add({
+          ...item,
+          action: 'skip',
+          reason: `Already in the target (API ${existing})${linkedNow ? `, linked to Omni Gateway ${linkedNow.name ?? linkedNow.id}` : ''}`
+        })
+      } else if (omni) {
+        const onGateway = omniGateway ? `Omni Gateway ${omniGateway.name}, not deployed` : 'Omni Gateway (config only, no gateway picked)'
+        add({ ...item, action: 'create', reason: `${onGateway}, base path ${gateway.basePath} → ${upstream}` }, async () => {
+          const again = findInstance(await listAll(`${xam(t, te)}/apis`, 'instances', API_FAMILY, 'target'), spec, label, takenFor(key), OMNI_TECHNOLOGY)
+          if (again) {
+            targetIds.set(key, again)
+            await recordInstance(env, String(ref.id), name, again, 'exists')
+            return done('skipped', `Already in the target (API ${again})`)
+          }
+          const body = omniInstanceBody({
+            detail,
+            endpoint: ep,
+            spec: tSpec,
+            label,
+            basePath: gateway.basePath!,
+            upstream: upstream!,
+            ...(omniGateway && { deployment: omniDeployment(te, omniGateway) })
+          })
+          const created = obj(await authedPost('target', `${xam(t, te)}/apis`, body, { logBody: false }))
+          const apiId = idOf(created.id)
+          if (!apiId) throw new Error('target: API Manager did not return the new API id')
+          targetIds.set(key, apiId)
+          await recordInstance(env, String(ref.id), name, apiId, 'created')
+          logInfo(`API Manager: created API ${apiId} for ${name} (source ${ref.id}) on ${onGateway}`, 'target')
+          return done('created', `API ${apiId} — ${omniGateway ? `linked to Omni Gateway ${omniGateway.name} (not deployed)` : 'Omni Gateway, config only (not deployed)'}`)
+        })
       } else {
         if (technology === 'flexGateway') {
           manual.push(
@@ -720,11 +987,11 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
         const proxyUri = rtfProxyUri(targetDeploymentType, str(ep.proxyUri))
         if (proxyUri.fromPort) {
           manual.push(
-            row(`API ${name}`, env.where, 'D4', `Proxy port ${proxyUri.fromPort} → 8081 (CloudHub 2.0 / Runtime Fabric take 8081 for HTTP)`, 'Check the proxy URI on the target instance')
+            row(`API ${name}`, env.where, 'proxy_to_deploy', `Proxy port ${proxyUri.fromPort} → 8081 (CloudHub 2.0 / Runtime Fabric take 8081 for HTTP)`, 'Check the proxy URI on the target instance')
           )
         }
         add({ ...item, action: 'create', reason: proxyTarget ? `Proxy → ${proxyTarget.name}` : undefined }, async () => {
-          const again = findInstance(await listAll(`${xam(t, te)}/apis`, 'instances', API_FAMILY, 'target'), spec, label, takenFor(key))
+          const again = findInstance(await listAll(`${xam(t, te)}/apis`, 'instances', API_FAMILY, 'target'), spec, label, takenFor(key), technology)
           if (again) {
             targetIds.set(key, again)
             await recordInstance(env, String(ref.id), name, again, 'exists')
@@ -816,12 +1083,31 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
         const plabel = str(p.label)
         const pname = `${asset.assetId}${plabel ? ` (${plabel})` : ''} on ${name}`
         const pitem = { key: pkey, kind: 'policy' as const, label: pname, where: env.where, targetOrgName: env.tName, dependsOn: [key] }
-        const tpl = await resolveTemplate(env, asset)
-        if (!tpl) {
-          add({ ...pitem, action: 'blocked', reason: `Policy ${asset.assetId} not available in the target — run Exchange first for custom policies` })
+        let resolved: Resolved
+        try {
+          resolved = await resolveForGateway(env, asset, targetTechnology, omniGateway)
+        } catch (err) {
+          add({ ...pitem, action: 'blocked', reason: message(err) })
           continue
         }
-        const hit = targetPolicies.find((x) => str(x.assetId) === asset.assetId && (str(x.label) ?? '') === (plabel ?? ''))
+        if ('problem' in resolved) {
+          if (resolved.manual) {
+            const custom = mapping.sourceOrgIds.has(asset.groupId)
+            manual.push(
+              row(
+                `Policy ${pname}`,
+                env.where,
+                'omni_policy',
+                custom ? 'Mule custom policy, with no Omni Gateway implementation' : `${asset.assetId} has no Omni Gateway version`,
+                custom ? 'Rewrite it as an Omni Gateway (PDK) policy and apply it by hand' : 'Apply an Omni Gateway policy that does the same by hand, or leave it out'
+              )
+            )
+          }
+          add({ ...pitem, action: resolved.manual ? 'manual' : 'blocked', reason: resolved.problem })
+          continue
+        }
+        const { tpl, minGatewayVersion } = resolved
+        const hit = targetPolicies.find((x) => str(x.assetId) === tpl.assetId && (str(x.label) ?? '') === (plabel ?? ''))
         if (hit) {
           targetIds.set(pkey, idOf(hit.id) ?? 'exists')
           add({ ...pitem, action: 'skip', reason: 'Already in the target' })
@@ -830,28 +1116,33 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
         const s = sanitiseConfig(obj(p.configurationData), tpl.schema, {
           object: `Policy ${pname}`,
           where: env.where,
-          assetId: asset.assetId,
+          assetId: tpl.assetId,
           orgIds: mapping.orgIdMapping,
           sourceHost
         })
         manual.push(...s.rows)
         if (s.sensitive.length) {
-          manual.push(row(`Policy ${pname}`, env.where, 'D5', `Secret value(s) the source doesn't return: ${s.sensitive.join(', ')}`, 'Apply this policy by hand'))
+          manual.push(row(`Policy ${pname}`, env.where, 'settings_not_copied', `Secret value(s) the source doesn't return: ${s.sensitive.join(', ')}`, 'Apply this policy by hand'))
           add({ ...pitem, action: 'manual', reason: `Secret value(s) the source doesn't return: ${s.sensitive.join(', ')}` })
           continue
         }
         if (s.masked.length) {
-          manual.push(row(`Policy ${pname}`, env.where, 'D5', `Masked value(s): ${s.masked.join(', ')}`, 'Apply this policy by hand'))
+          manual.push(row(`Policy ${pname}`, env.where, 'settings_not_copied', `Masked value(s): ${s.masked.join(', ')}`, 'Apply this policy by hand'))
           add({ ...pitem, action: 'manual', reason: 'Has masked (secret) config values' })
           continue
         }
         if (s.missing.length) {
-          manual.push(row(`Policy ${pname}`, env.where, 'D5', `Required value(s) not readable from the source: ${s.missing.join(', ')}`, 'Apply this policy by hand'))
+          manual.push(row(`Policy ${pname}`, env.where, 'settings_not_copied', `Required value(s) not readable from the source: ${s.missing.join(', ')}`, 'Apply this policy by hand'))
           add({ ...pitem, action: 'manual', reason: `Required value(s) not readable from the source: ${s.missing.join(', ')}` })
           continue
         }
+        const renamed = tpl.assetId !== asset.assetId ? `${asset.assetId} → ${tpl.assetId} ` : ''
         const reason = [
-          tpl.version !== str(p.assetVersion) ? `${str(p.assetVersion) ?? '?'} → ${tpl.version} (latest)` : undefined,
+          renamed || tpl.version !== str(p.assetVersion)
+            ? `${renamed}${str(p.assetVersion) ?? '?'} → ${tpl.version} (${omni ? 'newest for Omni Gateway' : 'latest for Mule Gateway'})`
+            : undefined,
+          // The gateway it needs, when more than any Omni Gateway runs.
+          omni && minGatewayVersion && minGatewayVersion !== '1.0.0' ? `needs Omni Gateway ${minGatewayVersion} or later` : undefined,
           p.disabled === true ? 'disabled' : undefined
         ]
           .filter(Boolean)
@@ -861,7 +1152,7 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
           const rows: ApimManualRow[] = []
           const path = `${am(t, te)}/apis/${ENC(api)}/policies`
           const again = (await listAll(path, 'policies', { fullInfo: false }, 'target')).find(
-            (x) => str(x.assetId) === asset.assetId && (str(x.label) ?? '') === (plabel ?? '')
+            (x) => str(x.assetId) === tpl.assetId && (str(x.label) ?? '') === (plabel ?? '')
           )
           if (again) {
             targetIds.set(pkey, idOf(again.id) ?? 'exists')
@@ -971,7 +1262,7 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
           const aid = idOf(m.id) ?? ''
           const mkey = `inst:${g.o}/${gi.e}/${aid}`
           const planned = next.get(mkey)
-          if (planned && (planned.item.action === 'create' || planned.item.action === 'skip')) {
+          if (planned && (planned.item.action === 'create' || planned.item.action === 'skip' || planned.item.action === 'update')) {
             if (planned.item.action === 'create') deps.push(mkey)
             continue
           }
@@ -1012,7 +1303,7 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
           await authedPost('target', `${xam(t, env.te!)}/groupInstances/${ENC(idOf(tgi.id) ?? '')}/publish`, { name: gname, version }, { logBody: false })
           return true
         } catch (err) {
-          rows.push(row(`API group ${gname}`, env.where, 'D5', `Exchange publish failed: ${message(err)}`, 'Publish the group to Exchange by hand'))
+          rows.push(row(`API group ${gname}`, env.where, 'settings_not_copied', `Exchange publish failed: ${message(err)}`, 'Publish the group to Exchange by hand'))
           return false
         }
       }
@@ -1210,13 +1501,13 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
     // D2 and D7: for an app already in the target, only if the wave never had them (Q3).
     const once = hit ? { onlyIfNew: true } : {}
     if (a.providerName && !/anypoint/i.test(a.providerName)) {
-      manual.push({ ...row(`Client app ${a.name}`, where, 'D2', `Source client provider: ${a.providerName}`, 'Created on the default (Anypoint) provider — move it if needed'), ...once })
+      manual.push({ ...row(`Client app ${a.name}`, where, 'client_provider', `Source client provider: ${a.providerName}`, 'Created on the default (Anypoint) provider — move it if needed'), ...once })
     }
     const owners = a.owners.map((o) => o.email ?? o.username).filter(Boolean)
-    if (owners.length) manual.push({ ...row(`Client app ${a.name}`, where, 'D7', `Source owner(s): ${owners.join(', ')}`, 'Add these owners in the target'), ...once })
+    if (owners.length) manual.push({ ...row(`Client app ${a.name}`, where, 'client_app_owners', `Source owner(s): ${owners.join(', ')}`, 'Add these owners in the target'), ...once })
     if (hit) {
       targetIds.set(key, hit.id)
-      manual.push(row(`Client app ${a.name}`, where, 'D1', `client_id ${a.clientId ?? '?'} → ${hit.clientId ?? '?'}`, 'Give the consumer the new client_id / secret'))
+      manual.push(row(`Client app ${a.name}`, where, 'new_client_credentials', `client_id ${a.clientId ?? '?'} → ${hit.clientId ?? '?'}`, 'Give the consumer the new client_id / secret'))
       add({ ...item, action: 'skip', reason: 'Already in the target' })
       continue
     }
@@ -1232,7 +1523,7 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
       if (again && idOf(again.id)) {
         targetIds.set(key, idOf(again.id)!)
         return done('skipped', 'Already in the target', [
-          row(`Client app ${a.name}`, where, 'D1', `client_id ${a.clientId ?? '?'} → ${str(again.clientId) ?? '?'}`, 'Give the consumer the new client_id / secret')
+          row(`Client app ${a.name}`, where, 'new_client_credentials', `client_id ${a.clientId ?? '?'} → ${str(again.clientId) ?? '?'}`, 'Give the consumer the new client_id / secret')
         ])
       }
       // The response carries clientSecret: only id and clientId are read from it.
@@ -1255,7 +1546,7 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
       if (!id) throw new Error('target: Exchange did not return the new application id')
       targetIds.set(key, id)
       return done('created', `Client app ${id}`, [
-        row(`Client app ${a.name}`, where, 'D1', `client_id ${a.clientId ?? '?'} → ${str(created.clientId) ?? '?'}`, 'Give the consumer the new client_id / secret')
+        row(`Client app ${a.name}`, where, 'new_client_credentials', `client_id ${a.clientId ?? '?'} → ${str(created.clientId) ?? '?'}`, 'Give the consumer the new client_id / secret')
       ])
     })
   }
@@ -1313,6 +1604,20 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
       if (known && targetContracts.some((x) => contractOf(x).applicationId === known)) {
         targetIds.set(key, 'exists')
         add({ ...item, action: 'skip', reason: 'Already in the target' })
+        continue
+      }
+      // A contract made before its API had tiers: the target refuses it once the tiers are there (HTTP 400).
+      if (!ci.tierId && c.tierKeys.size > 0) {
+        manual.push(
+          row(
+            `Contract ${label}`,
+            env.where,
+            'other',
+            'No SLA tier in the source, but the API has tiers, so the target needs one',
+            `Request access for ${appName} with the right tier by hand${status === 'APPROVED' ? ' and approve it' : ''}`
+          )
+        )
+        add({ ...item, action: 'manual', reason: 'No SLA tier in the source; the API has tiers, so the target needs one' })
         continue
       }
       add({ ...item, action: 'create', reason: status, dependsOn: deps }, async () => {
@@ -1393,7 +1698,7 @@ export async function planApim(refs: ApimSelectionRefs): Promise<ApimPlanResult>
   const items = [...next.values()].map((x) => x.item)
   const count = (a: ApimPlanItem['action']): number => items.filter((i) => i.action === a).length
   logInfo(
-    `API Manager plan: ${items.length} item(s) — ${count('create')} to create, ${count('skip')} skip, ` +
+    `API Manager plan: ${items.length} item(s) — ${count('create')} to create, ${count('update')} to update, ${count('skip')} skip, ` +
       `${count('blocked')} blocked, ${count('manual')} manual; ${manual.length} follow-up row(s) (source ${sRoot})`,
     'target'
   )

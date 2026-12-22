@@ -9,10 +9,11 @@ import { bgMap, envMap } from '../catalog/structure'
 import { selectedForPlan, type AssetContext, type PlanSourceRow } from '../db/repositories/assets'
 import { planApim } from '../apiManager/apimPlan'
 import { raisedFollowUps } from '../db/repositories/followUps'
-import type { ApimManualRow, ApimPlanItem, ApimSelectionRefs } from '../../shared/apimTypes'
+import { followUpHashReason, type ApimManualRow, type ApimPlanItem, type ApimSelectionRefs } from '../../shared/apimTypes'
 import type { PlanItem } from '../../shared/workspaceTypes'
 import { followUpKindLabel } from '../../shared/followUpLabels'
 import type { BuiltPlan } from './accessManagementPlan'
+import { omniRefs, readApimPlanOptions } from './apiManagerPlanOptions'
 
 // API Manager Plan (MIGRATION_WORKSPACE_PLAN.md §9.1, W-6b). The wave's
 // selected rows in scope, from the last sync, become ApimSelectionRefs;
@@ -39,7 +40,7 @@ function envRef(objectId: string): { orgId: string; envId: string; id: string } 
 }
 
 export async function apiManagerPlanInputs(ctx: AssetContext): Promise<Inputs> {
-  const { rows, outsideScope } = await selectedForPlan(ctx)
+  const [{ rows, outsideScope }, options] = await Promise.all([selectedForPlan(ctx), readApimPlanOptions(ctx.waveId)])
   const refs: ApimSelectionRefs = { instances: [], automatedPolicies: [], groupInstances: [], clientAppIds: [], proxyTargets: {} }
   for (const row of rows) {
     if (row.category === 'client_apps') {
@@ -52,9 +53,15 @@ export async function apiManagerPlanInputs(ctx: AssetContext): Promise<Inputs> {
     else if (row.category === 'automated_policies') refs.automatedPolicies.push(ref)
     else if (row.category === 'group_instances') refs.groupInstances.push(ref)
   }
+  refs.omni = omniRefs(options, refs.instances)
+  refs.omniGateways = options.omniGateways
+  const sorted = (o: Record<string, unknown>): [string, unknown][] => Object.entries(o).sort(([a], [b]) => a.localeCompare(b))
   const signature = sha({
     scope: ctx.scope.map((e) => `${e.bgId}/${e.envId ?? ''}`).sort(),
-    selected: rows.map((r) => `${r.category}:${r.objectId}`).sort()
+    selected: rows.map((r) => `${r.category}:${r.objectId}`).sort(),
+    // Only when set, so plans built before the gateway options stay up to date.
+    ...(Object.keys(refs.omni).length > 0 && { omni: sorted(refs.omni) }),
+    ...(Object.keys(refs.omniGateways).length > 0 && { omniGateways: sorted(refs.omniGateways) })
   })
   const version = sha(rows.map((r) => [r.category, r.objectId, r.reconcileStatus, r.targetObjectId]))
   return { rows, refs, signature, version, outsideScope }
@@ -105,7 +112,7 @@ function ordered(items: ApimPlanItem[]): ApimPlanItem[] {
   return out
 }
 
-const followUpKey = (r: ApimManualRow): string => `fu:${sha([r.object, r.where, r.reason, r.detail]).slice(0, 32)}`
+const followUpKey = (r: ApimManualRow): string => `fu:${sha([r.object, r.where, followUpHashReason(r.reason), r.detail]).slice(0, 32)}`
 
 export async function buildApiManagerPlan(ctx: AssetContext): Promise<BuiltPlan> {
   const inputs = await apiManagerPlanInputs(ctx)
@@ -140,6 +147,12 @@ export async function buildApiManagerPlan(ctx: AssetContext): Promise<BuiltPlan>
         where: p.where,
         ...(p.targetOrgName && { targetOrgName: p.targetOrgName }),
         ...(p.envs?.length && { envs: p.envs }),
+        ...(p.gateway && {
+          proxy: p.gateway.proxy,
+          gateway: p.gateway.gateway,
+          ...(p.gateway.basePath && { basePath: p.gateway.basePath }),
+          ...(p.gateway.omniGateway && { omniGateway: p.gateway.omniGateway })
+        }),
         ...(deps.length > 0 && { dependsOnSeqs: deps })
       }
     })

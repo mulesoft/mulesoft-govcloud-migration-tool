@@ -40,7 +40,9 @@ import { abortAccessManagementRun, abortIfStale, activeRunId, startAccessManagem
 import { requestStop, stopRequestedBy } from './runStop'
 import { recheckExchangeAsset, syncExchangeBusinessGroup } from '../exchange/exchangeSync'
 import { apimEnvUnits, envUnitKey, recheckApimObject, syncApimClientApps, syncApimEnvironment } from '../apiManager/apimSync'
-import { APIM_APPS_UNIT } from '../../shared/apimTypes'
+import { APIM_APPS_UNIT, type ApimOmniGatewayEnv, type ApimPlanOptions } from '../../shared/apimTypes'
+import { defaultsArg, instanceOptionsArg, omniGatewayArg, omniRefs, readApimPlanOptions } from './apiManagerPlanOptions'
+import { listOmniGateways } from '../apiManager/omniGateways'
 import { NETWORK_CATEGORIES } from '../../shared/networkTypes'
 import { recheckMqObject, syncMqEnvironment, targetRegionsSaved } from '../mq/mqSync'
 import { recheckRuntimeApp, syncRuntimeEnvironment } from '../runtime/runtimeSync'
@@ -812,6 +814,87 @@ export async function setExchangePlanOptions(args: { waveId: unknown; latestOnly
   await waves.touchWave(ctx.waveId)
   const wave = await ownWave(ctx.waveId)
   logInfo(`Plan options saved · ${where(wave, 'exchange')}: ${args.latestOnly ? 'only the latest versions' : 'all versions'}`)
+}
+
+// API Manager Plan option: the target gateway for API proxies, wave default ('' key)
+// or one selected instance (its plan key "inst:bgId/envId/id"), and the Omni Gateway
+// an Omni API is linked to per target environment ("gw:orgId/envId"). Changing it puts the plan out of date.
+export async function getApimPlanOptions(args: { waveId: unknown }): Promise<ApimPlanOptions> {
+  const wave = await ownWave(args.waveId)
+  return readApimPlanOptions(wave.id)
+}
+
+export async function setApimPlanOptions(args: { waveId: unknown; objectKey: unknown; options: unknown }): Promise<void> {
+  const ctx = await assetContext(args.waveId, 'api_manager', true)
+  if (typeof args.objectKey !== 'string') throw new Error('objectKey must be a string')
+  const objectKey = args.objectKey
+  let options: Record<string, unknown> | null
+  if (objectKey === '') {
+    options = defaultsArg(args.options)
+  } else if (objectKey.startsWith('gw:')) {
+    options = omniGatewayArg(args.options) as Record<string, unknown> | null
+    // Clearing is always allowed (the env may have left the wave's Omni APIs).
+    if (options && !(await omniTargetEnvs(ctx)).has(objectKey.slice('gw:'.length))) {
+      throw new Error('Not a target environment of an Omni Gateway API in this wave')
+    }
+  } else {
+    const objectId = objectKey.startsWith('inst:') ? objectKey.slice('inst:'.length) : ''
+    const { rows } = await assets.selectedForPlan(ctx)
+    if (!rows.some((r) => r.category === 'instances' && r.objectId === objectId)) throw new Error('Not a selected API instance of this wave')
+    options = instanceOptionsArg(args.options) as Record<string, unknown> | null
+  }
+  await planOptions.setPlanOptions({ waveId: ctx.waveId, module: 'api_manager', objectKey, options, actor: currentActor() })
+  await waves.touchWave(ctx.waveId)
+  const wave = await ownWave(ctx.waveId)
+  const what =
+    objectKey === ''
+      ? `proxies default to ${options ? 'Omni Gateway' : 'Mule Gateway'}`
+      : objectKey.startsWith('gw:')
+        ? `Omni Gateway for ${objectKey.slice('gw:'.length)}: ${options ? String(options.name) : 'none (config only)'}`
+        : `API ${objectKey.split('/').pop()}: ${options ? JSON.stringify(options) : 'wave default'}`
+  logInfo(`Plan options saved · ${where(wave, 'api_manager')}: ${what}`)
+}
+
+// The target environments ("targetOrgId/targetEnvId") of the wave's selected
+// instances on Omni Gateway (by the stored structure), with their names.
+async function omniTargetEnvs(ctx: AssetContext): Promise<Map<string, { orgId: string; envId: string; orgName: string; envName: string }>> {
+  const [{ rows }, options, bgs, envs, target] = await Promise.all([
+    assets.selectedForPlan(ctx),
+    readApimPlanOptions(ctx.waveId),
+    bgMap(),
+    envMap(),
+    structure('target')
+  ])
+  const instances = rows.flatMap((r) => {
+    const [orgId, envId, id, ...rest] = r.objectId.split('/')
+    return r.category === 'instances' && orgId && envId && id && !rest.length ? [{ orgId, envId, id }] : []
+  })
+  const omni = omniRefs(options, instances)
+  const out = new Map<string, { orgId: string; envId: string; orgName: string; envName: string }>()
+  for (const r of instances) {
+    if (!omni[`${r.orgId}/${r.envId}/${r.id}`]) continue
+    const t = bgs.targetFor.get(r.orgId)
+    const te = t ? envs.get(`${r.orgId}:${r.envId}`) : undefined
+    if (!t || !te) continue
+    const envName = target.environments.find((e) => e.id === te)?.name ?? te
+    out.set(`${t.id}/${te}`, { orgId: t.id, envId: te, orgName: t.name, envName })
+  }
+  return out
+}
+
+// The Omni Gateways (live) of each target environment an Omni Gateway API goes to, for the Plan picker.
+export async function apimOmniGateways(args: { waveId: unknown }): Promise<ApimOmniGatewayEnv[]> {
+  const ctx = await assetContext(args.waveId, 'api_manager')
+  const envs = [...(await omniTargetEnvs(ctx))].sort(([, a], [, b]) => `${a.orgName} ${a.envName}`.localeCompare(`${b.orgName} ${b.envName}`))
+  return Promise.all(
+    envs.map(async ([key, e]) => {
+      try {
+        return { key, orgName: e.orgName, envName: e.envName, gateways: await listOmniGateways(e.orgId, e.envId) }
+      } catch (err) {
+        return { key, orgName: e.orgName, envName: e.envName, gateways: [], error: err instanceof Error ? err.message : String(err) }
+      }
+    })
+  )
 }
 
 // The network inventory (Discover's export), from the discovered network of every business
@@ -1635,7 +1718,7 @@ export async function resolveFollowUp(args: { followUpId: unknown; note: unknown
   if (!(await followUps.resolveFollowUp(followUp.id, currentActor(), note))) throw new Error('Follow-up is already resolved')
   logInfo(
     `Follow-up #${followUp.id} resolved · ${where(wave, followUp.module)}: ${followUp.category} ${followUp.sourceObjectId} ` +
-      `(${followUp.reason}), was "${followUp.whatToDo}"; reason: "${note}"`
+      `(${followUpKindLabel(followUp.reason)}), was "${followUp.whatToDo}"; reason: "${note}"`
   )
 }
 

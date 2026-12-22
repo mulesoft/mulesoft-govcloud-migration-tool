@@ -23,13 +23,15 @@ What it doesn't migrate:
 | Endpoint TLS contexts | The instance is created without them. Set them on the target instance |
 | Policies with secret or masked values | The source doesn't return the values, so the policy's step is **Manual**. Apply it by hand |
 | Rejected contracts | Their step is **Manual**: the consumer requests access again if needed |
+| Omni Gateway deployments | An API proxy you move to Omni Gateway is linked to the gateway you pick, but not deployed (see [Mule Gateway or Omni Gateway](#plan)). Deploy it from API Manager in the target |
 | Flex Gateway registration | A Flex Gateway instance is created as configuration only. Register a gateway in the target environment and deploy the API to it |
 | Client secrets | Never read or kept. The target gives each new client app a new secret (see [Client app client ids](#report-client-ids)) |
 | Objects in Design environments | Design environments aren't read on this tab |
 | Agent, broker, MCP and LLM instances | Only standard API instances are read |
 
-A run creates objects; it also disables a policy that is disabled in the source, and approves or revokes a contract
-to match the source. It doesn't delete anything in the target.
+A run creates objects; it also disables a policy that is disabled in the source, approves or revokes a contract
+to match the source, and links an Omni Gateway API already in the target to the gateway you picked. It doesn't
+delete anything in the target.
 
 ## Discover {#discover}
 
@@ -95,8 +97,36 @@ instance; `grant_types` for a client app. Empty fields are left out; `grant_type
 ## Plan {#plan}
 
 Building the plan reads both orgs again: each selected object in the source, with its policies, SLA tiers and
-contracts, and what's already in the target. So **Building…** takes a while (see [Build plan](#plan/build)). The
-tab has no plan options.
+contracts, and what's already in the target. So **Building…** takes a while (see [Build plan](#plan/build)).
+
+### Mule Gateway or Omni Gateway
+
+Above the steps, **Gateway for API proxies** chooses where the wave's API proxies go in the target: **Mule Gateway**,
+as in the source (the default), or **Omni Gateway**. Only proxies can move. An API whose Mule app is the API (not a proxy) stays on
+Mule Gateway, whatever you pick; its step's drawer says "Stays on Mule Gateway: the Mule app is the API, not a proxy."
+
+With Omni Gateway, the target API sends requests to the source proxy's implementation URL, listens on port 8081, and
+takes the path of the source proxy (else the API's asset id) as its base path.
+
+**Omni Gateway per environment** shows once the plan has an Omni Gateway API. It lists, for each target environment,
+the Omni Gateways there (name, status, version and where it runs), read live:
+
+| Pick | What happens |
+|---|---|
+| A gateway | The APIs going to that environment are linked to it, at their base path, and left undeployed: you deploy them from API Manager when the gateway is ready |
+| **None — config only** | The APIs are copied as configuration only, linked to no gateway |
+
+"No Omni Gateway in this environment yet: the APIs are copied config only." means the environment has none to pick.
+
+To choose for one API only, open its API instance step: **Gateway for this proxy** (**Wave default**, **Mule Gateway**
+or **Omni Gateway**) and, for Omni Gateway, **Base path on Omni Gateway**. Click **Save gateway**. Every choice is saved
+with the wave: **↻ Re-plan** after a change.
+
+Policies go by the gateway too. A Mule Gateway API gets the newest version of each policy that runs on Mule Gateway;
+an Omni Gateway API, the newest that runs on Omni Gateway and on the picked gateway's version. IP allowlist and
+blocklist policies take their Omni Gateway names. A policy with no Omni Gateway version, a Mule custom policy for
+instance, is a **Manual** step with a **Policy to redo on Omni Gateway** follow-up. An automated policy gets the newest
+version that runs on every gateway it applies to.
 
 The sections, in run order:
 
@@ -111,15 +141,18 @@ organization"). The [step details](#plan/step-drawer) show **Where** and **Targe
 
 | Section | One step, as named | Create reason | Skip reason |
 |---|---|---|---|
-| Automated policies | *policy* (*label*): the policy, in the latest version of its template in the target | "*old* → *new* (latest)" when the version changes, else "Not in the target" | "Already in the target" |
-| API instances | *assetId* *version* · *label*: the instance and its endpoint. A CloudHub instance (`CH`, or none given) becomes CloudHub 2.0 (`CH2`) | "Not in the target" | "Already in the target (API *id*)" |
+| Automated policies | *policy* (*label*): the policy, in the newest version of its template in the target that runs on its gateways | "*old* → *new* (newest for its gateways)" when the version changes, else "Not in the target"; "not for Omni Gateway" when no version runs there | "Already in the target" |
+| API instances | *assetId* *version* · *label*: the instance and its endpoint. A CloudHub instance (`CH`, or none given) becomes CloudHub 2.0 (`CH2`). On Omni Gateway, the instance with its base path and upstream | "Not in the target"; on Omni Gateway "Omni Gateway *gateway*, not deployed, base path *path* → *URL*", or "Omni Gateway (config only, no gateway picked), …" | "Already in the target (API *id*)" |
 | SLA tiers | *tier* tier on *instance*, matched by name | "Not in the target" | "Already in the target" |
-| Policies | *policy* (*label*) on *instance*, in the source's order, in the latest template version | The version change and/or "disabled", e.g. "1.2.0 → 1.4.1 (latest), disabled" | "Already in the target" |
+| Policies | *policy* (*label*) on *instance*, in the source's order, in the newest template version for its gateway | The version change and/or "disabled", e.g. "1.2.0 → 1.4.1 (latest for Mule Gateway), disabled" or "1.2.0 → 1.5.1 (newest for Omni Gateway), needs Omni Gateway 1.10.0 or later" | "Already in the target" |
 | API groups | API group *name*: the group with its versions and instances, then published to Exchange | "Not in the target"; for a group already in the target with an instance not yet in Exchange: "In the target, not published to Exchange: publish it" | "Already in the target" |
 | API group SLA tiers | *tier* tier on group *name*, matched by name | "Not in the target" | "Already in the target" |
 | Client apps | Client app *name*, in the target's root org | "Not in the target" | "Already in the target" |
 | Contracts | *app* → *instance* (*tier*), or *app* → group *name* (*tier*) | The source state as stored, e.g. `APPROVED`, `PENDING` | "Already in the target" (the target instance has a contract for that app); "Client app "*X*" not ticked and not in the target" |
 | Follow-ups | One step per [follow-up kind](#report-codes) the plan already found: always **Manual** | | |
+
+One step is an update: an Omni Gateway API already in the target and linked to no gateway gets "Already in the target (API
+*id*): link it to Omni Gateway *gateway*, not deployed".
 
 A Follow-ups step's reason is "*kind*: *detail*. *todo*", e.g. "Settings not copied: Endpoint TLS contexts
 not copied. Set the TLS contexts on the target instance" or "other: Disabled in the source. Disable it in the target
@@ -138,6 +171,16 @@ by hand".
 | "Member API(s) ticked but not created by this plan: *name* (Blocked)" (API groups) | Fix that member's own step first (its reason says why), then **↻ Re-plan** |
 | An error message (an API instance or automated policy that couldn't be read, e.g. deleted from the source after the sync). The step is named "API *id*" or "Automated policy *id*" | Sync again. Check you're still signed in ([Sign in: if something goes wrong](#connect/problems)), then **↻ Re-plan** |
 
+Blocked on Omni Gateway:
+
+| Reason | Fix |
+|---|---|
+| "Omni Gateway needs an upstream: the source proxy has no http(s) implementation URL" | Keep the API on Mule Gateway, or set an http(s) implementation URL on the source proxy and sync |
+| "Omni Gateway "*X*" is not in the target environment any more: pick another on the Plan" | Pick another gateway (or **None — config only**) in **Omni Gateway per environment**, **↻ Re-plan** |
+| "Base path *path* is already used on Omni Gateway *X* (API *id*): change this step's base path" | Set another **Base path on Omni Gateway** on the step, **Save gateway**, **↻ Re-plan** |
+| "Needs Omni Gateway *version* or later; *X* runs *version*: upgrade the gateway or pick another" (policies) | Upgrade the gateway in the target, or pick a newer one, then **↻ Re-plan** |
+| "The Omni Gateways of the target environment couldn't be read: …", "The base paths in use on Omni Gateway *X* couldn't be read: …", "The Omni Gateway implementations of *policy* *version* couldn't be read: …" | Check you're still signed in to the target, then **↻ Re-plan** |
+
 A blocked API instance or API group has no tier, policy or contract steps: they appear once it's unblocked.
 
 ### Manual steps
@@ -149,6 +192,8 @@ A blocked API instance or API group has no tier, policy or contract steps: they 
 | "Has masked (secret) config values" | Apply the policy by hand |
 | "Required value(s) not readable from the source: …" | Apply the policy by hand |
 | "Rejected in the source" (contracts) | Nothing: the contract isn't migrated. The consumer requests access again if needed |
+| "No SLA tier in the source; the API has tiers, so the target needs one" (contracts) | The contract was made before the API had tiers, and the target refuses a contract with no tier there. Request access for the app with the right tier by hand (and approve it if it was approved) |
+| "No Omni Gateway version of *policy*" | Apply an Omni Gateway policy that does the same by hand, or leave it out. For a Mule custom policy, rewrite it as an Omni Gateway (PDK) policy |
 
 ### Policy settings the plan changes or flags
 
@@ -172,7 +217,7 @@ first; dependencies go first. Proxies are not deployed."
 
 ### What each step does in the target
 
-Only create steps run, one at a time, in plan order. The others are recorded **skipped** with "*action*: *reason*",
+Only create steps, and the update that links an Omni Gateway API to its gateway, run, one at a time, in plan order. The others are recorded **skipped** with "*action*: *reason*",
 e.g. "skip: Already in the target" or "manual: Settings not copied: Endpoint TLS contexts not copied. Set the TLS contexts on the
 target instance". Each create step looks at the target just before it writes; if the object is there already it
 ends **skipped** ("Already in the target", for an instance "Already in the target (API *id*)"), so a second run never
@@ -181,7 +226,7 @@ creates twice.
 | Section | What it does | **Details** when created |
 |---|---|---|
 | Automated policies | Creates the policy in the target environment, with the source's settings | "Automated policy *id* (*version*)" |
-| API instances | Creates the instance on the same Exchange asset version, with the source's endpoint, without TLS contexts. A proxy's port changes to 8081 on CloudHub 2.0 and Runtime Fabric | "API *id*" |
+| API instances | Creates the instance on the same Exchange asset version, with the source's endpoint, without TLS contexts. A proxy's port changes to 8081 on CloudHub 2.0 and Runtime Fabric. On Omni Gateway: the instance with its base path and upstream, linked to the picked gateway and not deployed; or an existing one linked to it | "API *id*"; on Omni Gateway "API *id* — linked to Omni Gateway *X* (not deployed)" or "API *id* — Omni Gateway, config only (not deployed)"; linked: **updated** "API *id* linked to Omni Gateway *X* (not deployed)" |
 | SLA tiers | Creates the tier with its limits on the target instance | "Tier *id*" |
 | Policies | Applies the policy, then disables it if it's disabled in the source. A label already used in the target org is dropped | "Policy *id* (*version*)", or "Policy *id* (*version*, disabled)" |
 | API groups | Creates the group with its versions and member instances, then publishes each instance not yet in Exchange. On an existing group, only publishes. If the group turns up just before the create, the step ends **skipped** and still publishes | "API group *id*" or "API group *id*, published to Exchange"; on an existing group: "API group *id*: *n* instance(s) published to Exchange" (**skipped** when none was published) |
@@ -189,7 +234,8 @@ creates twice.
 | Client apps | Creates the app in the target's root org with its name, description, redirect URIs, grant types and URL. The target makes a new client id and secret | "Client app *id*" |
 | Contracts | Requests access for the client app to the target instance or group, on the matching tier, then approves or revokes it to match the source | "Contract *id* — *STATE*" |
 
-Results are **created**, **skipped** or **failed**; never **updated**. The target id is only in **Details**, not on
+Results are **created**, **skipped** or **failed**, and **updated** for an Omni Gateway API linked to its gateway (**skipped**
+"Already linked to Omni Gateway *X*" if it already was). The target id is only in **Details**, not on
 a **Target** line. A contract already there for the app ends **skipped**, but its state is still set to match the
 source. A pending source contract can come out approved, when the target tier approves it by itself; a follow-up
 says so.
@@ -228,7 +274,8 @@ After the latest results comes [Client app client ids](#report-client-ids), once
 open **New client credentials** follow-up.
 
 On the **Follow-ups** card, the **Kind** column shows this tab's own kinds, **New client credentials**, **Client provider**,
-**Proxy to deploy or check**, **Settings not copied**, **Client app owners**, **Mule 3 API** and **Other** (see
+**Proxy to deploy or check**, **Omni Gateway to deploy**, **Policy to redo on Omni Gateway**, **Settings not copied**,
+**Client app owners**, **Mule 3 API** and **Other** (see
 [Follow-up kinds](#report-codes)), as well as **Manual**, **Blocked** and **Failed**. One of this tab's own follow-ups shows its
 **Follow-ups** step's name ("*object* — *where*"), or just the object for one a run raised, with **Follow-ups** under
 it.
@@ -255,18 +302,18 @@ No other tab needs API Manager first. Hand over what the target needs from peopl
 
 1. Give each client app's consumers their new client id and a new secret (see
    [Client app client ids](#report-client-ids)).
-2. Deploy each proxy (**Proxy to deploy or check**) and register each Flex Gateway (**Other**).
-3. Apply the manual policies and set the settings not copied (**Settings not copied**).
+2. Deploy each proxy (**Proxy to deploy or check**), deploy each Omni Gateway API (**Omni Gateway to deploy**) and
+   register each Flex Gateway (**Other**).
+3. Apply the manual policies and set the settings not copied (**Settings not copied**, **Policy to redo on Omni
+   Gateway**).
 4. Add the client apps' owners (**Client app owners**).
 5. Check contracts that were pending in the source and came out approved.
 6. Resolve each follow-up once its work is done.
 
 ## Follow-up kinds on this tab {#report-codes}
 
-API Manager raises its own follow-up kinds besides **Manual**, **Blocked** and **Failed**. Each is stored with a code
-for tracing (**New client credentials** D1, **Client provider** D2, **Proxy to deploy or check** D4, **Settings not
-copied** D5, **Client app owners** D7, **Mule 3 API** D11, **Other** `other`): point at the **Kind** to see it; the
-follow-ups CSV has it in `reason`. **What to do** reads
+API Manager raises its own follow-up kinds besides **Manual**, **Blocked** and **Failed**. The follow-ups CSV has the
+kind in `reason`, as a name, e.g. `new_client_credentials` or `omni_policy`. **What to do** reads
 "*object* — *where*: *detail*. *todo*", e.g. "API orders-api 1.0.0 · v1 — Sales / Production: Endpoint TLS contexts
 not copied. Set the TLS contexts on the target instance".
 
@@ -276,6 +323,9 @@ not copied. Set the TLS contexts on the target instance".
 | **Client provider** | A client app whose source client provider isn't Anypoint | "Source client provider: *X*. Created on the default (Anypoint) provider — move it if needed" |
 | **Proxy to deploy or check** | Each selected proxy instance | "Proxy config copied, proxy not deployed. Deploy the proxy from API Manager" |
 | **Proxy to deploy or check** | A new proxy instance on CloudHub 2.0 or Runtime Fabric whose HTTP proxy port isn't 8081 | "Proxy port *port* → 8081 (CloudHub 2.0 / Runtime Fabric take 8081 for HTTP). Check the proxy URI on the target instance" |
+| **Omni Gateway to deploy** | Each API proxy moved to Omni Gateway | "Linked to Omni Gateway *X*, not deployed. Deploy it from API Manager when the gateway is ready"; with no gateway picked: "Omni Gateway config copied, not deployed to a gateway. Deploy it to an Omni Gateway in this environment from API Manager" |
+| **Policy to redo on Omni Gateway** | A policy of an Omni Gateway API with no Omni Gateway version | "*policy* has no Omni Gateway version. Apply an Omni Gateway policy that does the same by hand, or leave it out"; a Mule custom policy: "Mule custom policy, with no Omni Gateway implementation. Rewrite it as an Omni Gateway (PDK) policy and apply it by hand" |
+| **Policy to redo on Omni Gateway** | An automated policy with no version for Omni Gateway, in an environment where the wave moves APIs to it | "No version of *policy* runs on Omni Gateway: it won't apply to the Omni Gateway APIs. Apply an Omni Gateway policy that does the same to those APIs by hand" |
 | **Settings not copied** | Each selected instance with endpoint TLS contexts | "Endpoint TLS contexts not copied. Set the TLS contexts on the target instance" |
 | **Settings not copied** | A policy with secret, masked or unreadable required values | "Secret value(s) the source doesn't return: …", "Masked value(s): …" or "Required value(s) not readable from the source: …", then "Apply this policy by hand" (automated policies: "Create this automated policy by hand") |
 | **Settings not copied** | A policy setting not copied, or changed (see [Policy settings the plan changes or flags](#plan), in Plan) | "TLS setting "*k*" not copied. Set "*k*" on the target policy by hand"; ""*k*" is not in the latest template version. Check if the new version needs an equivalent setting"; ""*k*" had a source business group id — replaced with the target one. Check "*k*" on the target policy"; ""*k*" points at the source control plane (*host*) — copied unchanged. Check "*k*" on the target policy" |
@@ -290,6 +340,7 @@ not copied. Set the TLS contexts on the target instance".
 | **Other** | A new API group whose instance wasn't found afterwards | "Target group instance not found after create. Check the group in API Manager" |
 | **Other** | Per-API limits of a group tier that couldn't be copied | "Per-API limit for API *id* not copied. Set it by hand", or "Per-API limits not set: …. Set them by hand" |
 | **Other** | A contract rejected in the source | "Rejected in the source. Not migrated — request access again if needed" |
+| **Other** | A contract with no SLA tier, on an API that has tiers | "No SLA tier in the source, but the API has tiers, so the target needs one. Request access for *app* with the right tier by hand" (and "and approve it" when it was approved) |
 | **Other** | A contract whose state couldn't be set | "Could not set state *STATE*: …. Set it to *STATE* by hand" |
 | **Other** | A contract pending in the source that the target approved | "Pending in the source, auto-approved in the target. Revoke it by hand if it must wait" |
 | **Other** | Contracts the plan couldn't read (object "Contracts", where "—") | "Could not plan some contracts: …. Run Plan again" |
@@ -336,6 +387,9 @@ from the target. Resolve its New client credentials follow-up below once it's ha
 | A step **failed**: "Blocked — …" | It became blocked after the plan was built, or its source object was deleted. Fix the reason (or sync), **↻ Re-plan** |
 | "Not attempted — … did not complete" | A step it needs didn't complete in this run. Fix that one, **↻ Re-plan** |
 | A pending contract is approved in the target | Its target tier approved it by itself. Revoke it by hand if it must wait |
+| **Omni Gateway per environment** doesn't show | No API proxy of the plan goes to Omni Gateway. Pick **Omni Gateway** in **Gateway for API proxies** or on a step, **↻ Re-plan** |
+| "Couldn't read the Omni Gateways: …" under an environment | The target's gateways couldn't be read. Check the target sign-in, **↻ Re-plan** |
+| A policy of an Omni Gateway API is **Manual** | It has no Omni Gateway version. See its **Policy to redo on Omni Gateway** follow-up |
 | One of this tab's own follow-ups you resolved is open again | Every run whose plan still finds it raises it again. See [How these follow-ups close and reopen](#report) |
 | One of this tab's own follow-ups stays open though the problem is gone | Only you close it: resolve it |
 | A client app is missing from **Client app client ids** | Its **New client credentials** follow-up is resolved. The next run brings it back |

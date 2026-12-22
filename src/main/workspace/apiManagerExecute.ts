@@ -19,7 +19,7 @@ import { logStepOutcome, logRunFinished } from './activityLog'
 import { clearStop, stopRequestedBy, stoppedMessage } from './runStop'
 import { retryAfterSignIn } from './sessionPause'
 import { abortStaleRun, failRun } from './interruptedRun'
-import type { ApimManualRow } from '../../shared/apimTypes'
+import { followUpHashReason, type ApimManualRow } from '../../shared/apimTypes'
 import type { PlanItem, RunItemStatus } from '../../shared/workspaceTypes'
 import { buildApiManagerPlan } from './apiManagerModulePlan'
 
@@ -116,7 +116,9 @@ async function execute(
     await runs.recordRunItem({ runId, seq, status: o.status, message: o.message, targetObjectId })
     await logStepOutcome(runId, bySeq.get(seq)!, o.status, o.message)
   }
-  const creates = run.items.filter((i) => i.action === 'create')
+  // Steps that write to the target: creates, and the update that links an Omni instance to its gateway.
+  const runnable = (i: PlanItem): boolean => i.action === 'create' || i.action === 'update'
+  const creates = run.items.filter(runnable)
 
   // planApim's steps for this plan, back in memory. Live reads too, so an
   // expired session pauses for sign-in here as well (F74).
@@ -127,7 +129,7 @@ async function execute(
   const gone = creates.filter((i) => !again.has(i.sourceObjectId))
   if (gone.length) {
     for (const it of run.items) {
-      await record(it.seq, it.action === 'create' ? { status: 'failed', message: 'The plan changed since it was built. Re-plan first.' } : { status: 'skipped', message: `${it.action}: ${it.reason ?? ''}`.trim() })
+      await record(it.seq, runnable(it) ? { status: 'failed', message: 'The plan changed since it was built. Re-plan first.' } : { status: 'skipped', message: `${it.action}: ${it.reason ?? ''}`.trim() })
     }
     try {
       await writeFollowUps(run, outcomes, new Set())
@@ -144,7 +146,7 @@ async function execute(
   const stopped = new Set<number>()
   let done = 0
   for (const it of run.items) {
-    if (it.action !== 'create') {
+    if (!runnable(it)) {
       await record(it.seq, { status: 'skipped', message: `${it.action}: ${it.reason ?? ''}`.trim() })
       continue
     }
@@ -172,8 +174,8 @@ async function execute(
       await writeAddedRows(run, res.manual).catch((err) =>
         logError(`Execute run #${runId}: follow-ups of step #${it.seq} not written: ${(err as Error).message}`)
       )
-      await record(it.seq, { status: res.status === 'created' ? 'created' : 'skipped', message: res.detail })
-      if (res.status === 'created') done++
+      await record(it.seq, { status: res.status === 'created' || res.status === 'updated' ? res.status : 'skipped', message: res.detail })
+      if (res.status === 'created' || res.status === 'updated') done++
     } catch (err) {
       failed.add(it.seq)
       await record(it.seq, { status: 'failed', message: (err as Error).message })
@@ -223,7 +225,7 @@ async function recheckTouched(runId: number, creates: PlanItem[]): Promise<void>
   }
 }
 
-// Follow-up reasons: the D-code for follow-up steps and rows added while
+// Follow-up reasons: the kind's name for follow-up steps and rows added while
 // running; manual, blocked, failed for the other steps.
 function followUpFor(it: PlanItem, o: Outcome | undefined): { reason: string; whatToDo: string } | null {
   if (it.category === 'follow_up') {
@@ -231,7 +233,7 @@ function followUpFor(it: PlanItem, o: Outcome | undefined): { reason: string; wh
     return { reason: String(p.reason ?? 'other'), whatToDo: `${String(p.object)} — ${String(p.where)}: ${String(p.detail)}. ${String(p.todo)}` }
   }
   if (it.action === 'blocked' || it.action === 'manual') return { reason: it.action, whatToDo: it.reason ?? `${it.action} step` }
-  if (it.action !== 'create' || !o) return null
+  if ((it.action !== 'create' && it.action !== 'update') || !o) return null
   if (o.status === 'failed') return { reason: 'failed', whatToDo: `${o.message ?? 'Failed'}. Fix it, then re-plan and run again.` }
   if (o.status === 'skipped' && o.message?.startsWith('Not run')) {
     return { reason: 'failed', whatToDo: `${o.message}. Fix that step, then re-plan and run again.` }
@@ -240,7 +242,7 @@ function followUpFor(it: PlanItem, o: Outcome | undefined): { reason: string; wh
 }
 
 const rowKey = (r: ApimManualRow): string =>
-  `fu:${createHash('sha256').update(JSON.stringify([r.object, r.where, r.reason, r.detail])).digest('hex').slice(0, 32)}`
+  `fu:${createHash('sha256').update(JSON.stringify([r.object, r.where, followUpHashReason(r.reason), r.detail])).digest('hex').slice(0, 32)}`
 
 // Steps not run because of a stop keep their follow-ups as they were.
 async function writeFollowUps(

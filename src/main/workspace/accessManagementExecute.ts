@@ -238,7 +238,7 @@ function manualText(details: StepDetails | undefined): string | undefined {
   return parts.length ? parts.join(' ') : undefined
 }
 
-// Follow-up reason codes for Access Management (the column's D1…D11 are API Manager's).
+// Follow-up kinds for Access Management: manual, blocked, failed.
 function followUpFor(it: PlanItem, o: Outcome | undefined): { reason: string; whatToDo: string } | null {
   if (it.action === 'manual' || it.action === 'blocked') return { reason: it.action, whatToDo: it.reason ?? `${it.action} step` }
   if (it.action === 'skip' || !o) return null
