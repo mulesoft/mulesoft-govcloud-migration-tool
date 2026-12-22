@@ -151,7 +151,7 @@ path, the HTTP status, how long it took and any retries.
 | **Step #**, **Object id**, **HTTP status**, **Search text** | Narrow the entries. Press Enter or select **Apply** |
 | **Clear** | Removes every filter |
 | **Show all** | On a long message, shows the rest |
-| **Export JSONL**, **Export CSV** | Saves the whole session's log as a file |
+| **Export JSONL**, **Export CSV** | Saves the whole session's log as a file. The **CSV encoding** list next to them picks UTF-8 with BOM (for Excel) or plain UTF-8 |
 | **Close** | Closes the log |
 
 **To find why a step failed:** change **All levels** to **Errors**. The failed step's line names its step number, type, name

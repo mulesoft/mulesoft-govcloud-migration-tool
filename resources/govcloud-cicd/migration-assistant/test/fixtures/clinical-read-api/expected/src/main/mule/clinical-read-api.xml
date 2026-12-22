@@ -1,0 +1,809 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:sdc="http://www.mulesoft.org/schema/mule/sdc" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd http://www.mulesoft.org/schema/mule/sdc http://www.mulesoft.org/schema/mule/sdc/current/mule-sdc.xsd ">
+    <http:listener-config name="clinical-read-api-httpListenerConfig">
+        <http:listener-connection host="${http.host}" port="${http.port}"></http:listener-connection>
+    </http:listener-config>
+    <apikit:config api="resource::37b248f7-174b-48fd-985e-3da1c598fb67:clinical-read-api:1.0.0:raml:zip:clinical-read-api.raml" httpStatusVarName="httpStatus" name="clinical-read-api-config" outboundHeadersMapName="outboundHeaders"></apikit:config>
+    <flow name="clinical-read-api-main">
+        <http:listener config-ref="clinical-read-api-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="clinical-read-api-config"></apikit:router>
+        <error-handler>
+            <on-error-propagate doc:name="APP:BAD_REQUEST" type="APP:BAD_REQUEST">
+                <set-variable doc:name="Set errorCode" value="BAD_REQUEST" variableName="errorCode"></set-variable>
+                <set-variable doc:name="Set errorMessage" value="#[error.description]" variableName="errorMessage"></set-variable>
+                <flow-ref doc:name="Build Error Envelope" name="build-error-envelope"></flow-ref>
+                <set-variable doc:name="Set httpStatus" value="400" variableName="httpStatus"></set-variable>
+            </on-error-propagate>
+            <on-error-propagate doc:name="APP:NOT_FOUND" type="APP:NOT_FOUND">
+                <set-variable doc:name="Set errorCode" value="NOT_FOUND" variableName="errorCode"></set-variable>
+                <set-variable doc:name="Set errorMessage" value="#[error.description]" variableName="errorMessage"></set-variable>
+                <flow-ref doc:name="Build Error Envelope" name="build-error-envelope"></flow-ref>
+                <set-variable doc:name="Set httpStatus" value="404" variableName="httpStatus"></set-variable>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <set-variable doc:name="Set errorCode" value="BAD_REQUEST" variableName="errorCode"></set-variable>
+                <set-variable doc:name="Set errorMessage" value="Bad request" variableName="errorMessage"></set-variable>
+                <flow-ref doc:name="Build Error Envelope" name="build-error-envelope"></flow-ref>
+                <set-variable doc:name="Set httpStatus" value="400" variableName="httpStatus"></set-variable>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <set-variable doc:name="Set errorCode" value="NOT_FOUND" variableName="errorCode"></set-variable>
+                <set-variable doc:name="Set errorMessage" value="Resource not found" variableName="errorMessage"></set-variable>
+                <flow-ref doc:name="Build Error Envelope" name="build-error-envelope"></flow-ref>
+                <set-variable doc:name="Set httpStatus" value="404" variableName="httpStatus"></set-variable>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate doc:name="ANY (500)" type="ANY">
+                <set-variable doc:name="Set errorCode" value="INTERNAL_ERROR" variableName="errorCode"></set-variable>
+                <set-variable doc:name="Set errorMessage" value="#[error.description]" variableName="errorMessage"></set-variable>
+                <flow-ref doc:name="Build Error Envelope" name="build-error-envelope"></flow-ref>
+                <set-variable doc:name="Set httpStatus" value="500" variableName="httpStatus"></set-variable>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="get:\admissions:clinical-read-api-config">
+        <choice doc:name="patientId present?">
+            <when expression="#[isEmpty(attributes.queryParams.patientId default '')]">
+                <raise-error description="Query parameter 'patientId' is required." doc:name="Raise BAD_REQUEST" type="APP:BAD_REQUEST"></raise-error>
+            </when>
+        </choice>
+        <set-variable doc:name="Set patientId" value="#[attributes.queryParams.patientId]" variableName="patientId"></set-variable>
+        <flow-ref doc:name="Apply Pagination" name="apply-pagination"></flow-ref>
+        <ee:transform doc:name="Build WHERE clause">
+            <ee:variables>
+                <ee:set-variable variableName="whereClause"><![CDATA[%dw 2.0
+output text/plain
+var admissionStatus = attributes.queryParams.admissionStatus default null
+---
+"\"Patient_ID__c\" = '" ++ (vars.patientId replace "'" with "''") ++ "'"
+++ (if (admissionStatus != null) " AND \"Admission_Status__c\" = '" ++ (admissionStatus replace "'" with "''") ++ "'" else "")]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Build Admissions Query Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT \"Admission_ID__c\", \"KQ_Admission_ID__c\", \"Patient_ID__c\", \"Admission_Date__c\", \"Admission_Time__c\", \"Admission_Type__c\", \"Admission_Status__c\", \"Admitting_Doctor__c\", \"Department__c\", \"Ward__c\", \"Bed_Number__c\", \"Room_Number__c\", \"Reason_for_Admission__c\", \"Condition_on_Admission__c\", \"Initial_Diagnosis__c\", \"Final_Diagnosis__c\", \"Treatment_Provided__c\", \"Current_Medications__c\", \"Allergies__c\", \"Vitals_BP__c\", \"Vitals_Pulse__c\", \"Vitals_Temp_C__c\", \"Weight_kg__c\", \"Discharge_Date__c\", \"Expected_Discharge_Date__c\", \"Discharge_Summary__c\", \"Estimated_Cost__c\", \"Advance_Paid__c\", \"Insurance_Provider__c\", \"Insurance_Policy_Number__c\", \"Attender_Name__c\", \"Attender_Phone__c\", \"Attender_Relationship__c\", \"Notes__c\", \"DataSource__c\", \"DataSourceObject__c\" FROM \"Medical_Agent_Admission_Records__dlm\" WHERE " ++ vars.whereClause ++ " LIMIT " ++ (vars.pageLimit as String) ++ " OFFSET " ++ (vars.pageOffset as String) }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Query Admissions" doc:id="query-admissions"></sdc:query>
+        <set-variable doc:name="Set admissionsResult" value="#[payload]" variableName="admissionsResult"></set-variable>
+        <ee:transform doc:name="Build Admissions Count Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT COUNT(*) AS total FROM \"Medical_Agent_Admission_Records__dlm\" WHERE " ++ vars.whereClause }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Count Admissions" doc:id="count-admissions"></sdc:query>
+        <set-variable doc:name="Set admissionsCount" value="#[payload]" variableName="admissionsCount"></set-variable>
+        <ee:transform doc:name="Map Admissions Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  data: (vars.admissionsResult.data default []) map (item) -> {
+    admissionId: item.Admission_ID__c,
+    kqAdmissionId: item.KQ_Admission_ID__c,
+    patientId: item.Patient_ID__c,
+    admissionDate: item.Admission_Date__c,
+    admissionTime: item.Admission_Time__c,
+    admissionType: item.Admission_Type__c,
+    admissionStatus: item.Admission_Status__c,
+    admittingDoctor: item.Admitting_Doctor__c,
+    department: item.Department__c,
+    ward: item.Ward__c,
+    bedNumber: item.Bed_Number__c,
+    roomNumber: item.Room_Number__c,
+    reasonForAdmission: item.Reason_for_Admission__c,
+    conditionOnAdmission: item.Condition_on_Admission__c,
+    initialDiagnosis: item.Initial_Diagnosis__c,
+    finalDiagnosis: item.Final_Diagnosis__c,
+    treatmentProvided: item.Treatment_Provided__c,
+    currentMedications: item.Current_Medications__c,
+    allergies: item.Allergies__c,
+    vitalsBp: item.Vitals_BP__c,
+    vitalsPulse: item.Vitals_Pulse__c as Number { class: "java.lang.Integer" },
+    vitalsTempC: item.Vitals_Temp_C__c as Number,
+    weightKg: item.Weight_kg__c as Number,
+    dischargeDate: item.Discharge_Date__c,
+    expectedDischargeDate: item.Expected_Discharge_Date__c,
+    dischargeSummary: item.Discharge_Summary__c,
+    estimatedCost: item.Estimated_Cost__c as Number,
+    advancePaid: item.Advance_Paid__c as Number,
+    insuranceProvider: item.Insurance_Provider__c,
+    insurancePolicyNumber: item.Insurance_Policy_Number__c,
+    attenderName: item.Attender_Name__c,
+    attenderPhone: item.Attender_Phone__c,
+    attenderRelationship: item.Attender_Relationship__c,
+    notes: item.Notes__c,
+    dataSource: item.DataSource__c,
+    dataSourceObject: item.DataSourceObject__c
+  },
+  pagination: {
+    limit: vars.pageLimit,
+    offset: vars.pageOffset,
+    total: (vars.admissionsCount.data default [])[0].total default 0
+  }
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\conditions:clinical-read-api-config">
+        <flow-ref doc:name="Apply Pagination" name="apply-pagination"></flow-ref>
+        <ee:transform doc:name="Build Conditions Query Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT \"condition_id__c\", \"KQ_condition_id__c\", \"condition_name__c\", \"category__c\", \"disease_type__c\", \"affected_system__c\", \"onset_type__c\", \"severity_level__c\", \"clinical_description__c\", \"symptom_description__c\", \"common_symptoms__c\", \"advanced_stage_symptoms__c\", \"rare_symptoms__c\", \"synonyms__c\", \"diagnostic_tests_openQuestions__c\", \"DataSource__c\", \"DataSourceObject__c\" FROM \"Medical_Agent_medical_condition__dlm\" LIMIT " ++ (vars.pageLimit as String) ++ " OFFSET " ++ (vars.pageOffset as String) }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Query Conditions" doc:id="query-conditions"></sdc:query>
+        <set-variable doc:name="Set conditionsResult" value="#[payload]" variableName="conditionsResult"></set-variable>
+        <ee:transform doc:name="Build Conditions Count Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT COUNT(*) AS total FROM \"Medical_Agent_medical_condition__dlm\"" }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Count Conditions" doc:id="count-conditions"></sdc:query>
+        <set-variable doc:name="Set conditionsCount" value="#[payload]" variableName="conditionsCount"></set-variable>
+        <ee:transform doc:name="Map Conditions Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  data: (vars.conditionsResult.data default []) map (item) -> {
+    conditionId: item.condition_id__c,
+    kqConditionId: item.KQ_condition_id__c,
+    conditionName: item.condition_name__c,
+    category: item.category__c,
+    diseaseType: item.disease_type__c,
+    affectedSystem: item.affected_system__c,
+    onsetType: item.onset_type__c,
+    severityLevel: item.severity_level__c,
+    clinicalDescription: item.clinical_description__c,
+    symptomDescription: item.symptom_description__c,
+    commonSymptoms: item.common_symptoms__c,
+    advancedStageSymptoms: item.advanced_stage_symptoms__c,
+    rareSymptoms: item.rare_symptoms__c,
+    synonyms: item.synonyms__c,
+    diagnosticTestsOpenQuestions: item.diagnostic_tests_openQuestions__c,
+    dataSource: item.DataSource__c,
+    dataSourceObject: item.DataSourceObject__c
+  },
+  pagination: {
+    limit: vars.pageLimit,
+    offset: vars.pageOffset,
+    total: (vars.conditionsCount.data default [])[0].total default 0
+  }
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\patients\(id)\context:clinical-read-api-config">
+        <set-variable doc:name="Set patientId" value="#[attributes.uriParams.id]" variableName="patientId"></set-variable>
+        <ee:transform doc:name="Build Patient Query Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT \"Patient_ID__c\", \"KQ_Patient_ID__c\", \"First_Name__c\", \"Last_Name__c\", \"Date_of_Birth__c\", \"Age__c\", \"Gender__c\", \"Blood_Group__c\", \"Height_cm__c\", \"Weight_kg__c\", \"Allergies__c\", \"Conditions__c\", \"Current_Medications__c\", \"Email__c\", \"Phone_Number__c\", \"Address__c\", \"City__c\", \"State__c\", \"Country__c\", \"Postal_Code__c\", \"Emergency_Contact_Name__c\", \"Emergency_Contact_Phone__c\", \"Primary_Contact_Name__c\", \"Primary_Contact_Phone__c\", \"Primary_Contact_Relationship__c\", \"Doctor_Assigned__c\", \"DataSource__c\", \"DataSourceObject__c\" FROM \"Medical_Agent_patientDetails__dlm\" WHERE \"Patient_ID__c\" = '" ++ (vars.patientId replace "'" with "''") ++ "'" }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Query Patient" doc:id="query-patient"></sdc:query>
+        <set-variable doc:name="Set patientResult" value="#[payload]" variableName="patientResult"></set-variable>
+        <choice doc:name="Patient found?">
+            <when expression="#[isEmpty(vars.patientResult.data default [])]">
+                <raise-error description="Patient not found." doc:name="Raise NOT_FOUND" type="APP:NOT_FOUND"></raise-error>
+            </when>
+        </choice>
+        <ee:transform doc:name="Build OPD Visits For Patient Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT \"Visit_ID__c\", \"KQ_Visit_ID__c\", \"Patient_ID__c\", \"Visit_Date__c\", \"Visit_Time__c\", \"Visit_Type__c\", \"Visit_Status__c\", \"Token_Number__c\", \"Doctor_Name__c\", \"Department__c\", \"Chief_Complaint__c\", \"Diagnosis__c\", \"Prescription__c\", \"Lab_Tests_Ordered__c\", \"Vitals_BP__c\", \"Vitals_Pulse__c\", \"Vitals_Temp_C__c\", \"Weight_kg__c\", \"Follow_Up_Date__c\", \"Billing_Amount__c\", \"Payment_Status__c\", \"Notes__c\", \"DataSource__c\", \"DataSourceObject__c\" FROM \"Medical_Agent_OPD_visits__dlm\" WHERE \"Patient_ID__c\" = '" ++ (vars.patientId replace "'" with "''") ++ "'" }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Query OPD Visits For Patient" doc:id="query-opd-visits-for-patient"></sdc:query>
+        <set-variable doc:name="Set opdVisitsResult" value="#[payload]" variableName="opdVisitsResult"></set-variable>
+        <ee:transform doc:name="Build Admissions For Patient Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT \"Admission_ID__c\", \"KQ_Admission_ID__c\", \"Patient_ID__c\", \"Admission_Date__c\", \"Admission_Time__c\", \"Admission_Type__c\", \"Admission_Status__c\", \"Admitting_Doctor__c\", \"Department__c\", \"Ward__c\", \"Bed_Number__c\", \"Room_Number__c\", \"Reason_for_Admission__c\", \"Condition_on_Admission__c\", \"Initial_Diagnosis__c\", \"Final_Diagnosis__c\", \"Treatment_Provided__c\", \"Current_Medications__c\", \"Allergies__c\", \"Vitals_BP__c\", \"Vitals_Pulse__c\", \"Vitals_Temp_C__c\", \"Weight_kg__c\", \"Discharge_Date__c\", \"Expected_Discharge_Date__c\", \"Discharge_Summary__c\", \"Estimated_Cost__c\", \"Advance_Paid__c\", \"Insurance_Provider__c\", \"Insurance_Policy_Number__c\", \"Attender_Name__c\", \"Attender_Phone__c\", \"Attender_Relationship__c\", \"Notes__c\", \"DataSource__c\", \"DataSourceObject__c\" FROM \"Medical_Agent_Admission_Records__dlm\" WHERE \"Patient_ID__c\" = '" ++ (vars.patientId replace "'" with "''") ++ "'" }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Query Admissions For Patient" doc:id="query-admissions-for-patient"></sdc:query>
+        <set-variable doc:name="Set admissionsResult" value="#[payload]" variableName="admissionsResult"></set-variable>
+        <ee:transform doc:name="Build Condition Names IN clause">
+            <ee:variables>
+                <ee:set-variable variableName="conditionNames"><![CDATA[%dw 2.0
+output application/java
+var raw = (vars.patientResult.data[0].Conditions__c default "") as String
+---
+raw splitBy "," map (n) -> trim(n) filter ($ != "")]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <choice doc:name="Any conditions to resolve?">
+            <when expression="#[not isEmpty(vars.conditionNames)]">
+                <ee:transform doc:name="Build IN clause">
+                    <ee:variables>
+                        <ee:set-variable variableName="conditionNamesInClause"><![CDATA[%dw 2.0
+output text/plain
+---
+(vars.conditionNames map (n) -> "'" ++ (n replace "'" with "''") ++ "'") joinBy ", "]]></ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+                <ee:transform doc:name="Build Resolved Conditions Payload">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT \"condition_id__c\", \"KQ_condition_id__c\", \"condition_name__c\", \"category__c\", \"disease_type__c\", \"affected_system__c\", \"onset_type__c\", \"severity_level__c\", \"clinical_description__c\", \"symptom_description__c\", \"common_symptoms__c\", \"advanced_stage_symptoms__c\", \"rare_symptoms__c\", \"synonyms__c\", \"diagnostic_tests_openQuestions__c\", \"DataSource__c\", \"DataSourceObject__c\" FROM \"Medical_Agent_medical_condition__dlm\" WHERE \"condition_name__c\" IN (" ++ vars.conditionNamesInClause ++ ")" }]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+                <sdc:query config-ref="sdcConfig" doc:name="Query Resolved Conditions" doc:id="query-resolved-conditions"></sdc:query>
+                <set-variable doc:name="Set resolvedConditionsResult" value="#[payload]" variableName="resolvedConditionsResult"></set-variable>
+                <set-variable doc:name="Unwrap Resolved Conditions" value="#[vars.resolvedConditionsResult.data default []]" variableName="resolvedConditionsResult"></set-variable>
+            </when>
+            <otherwise>
+                <set-variable doc:name="No conditions" value="#[[]]" variableName="resolvedConditionsResult"></set-variable>
+            </otherwise>
+        </choice>
+        <ee:transform doc:name="Map Composite Context Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var p = vars.patientResult.data[0]
+---
+{
+  patient: {
+    patientId: p.Patient_ID__c,
+    kqPatientId: p.KQ_Patient_ID__c,
+    firstName: p.First_Name__c,
+    lastName: p.Last_Name__c,
+    dateOfBirth: p.Date_of_Birth__c,
+    age: p.Age__c as Number { class: "java.lang.Integer" },
+    gender: p.Gender__c,
+    bloodGroup: p.Blood_Group__c,
+    heightCm: p.Height_cm__c as Number,
+    weightKg: p.Weight_kg__c as Number,
+    allergies: p.Allergies__c,
+    conditions: p.Conditions__c,
+    currentMedications: p.Current_Medications__c,
+    email: p.Email__c,
+    phoneNumber: p.Phone_Number__c,
+    address: p.Address__c,
+    city: p.City__c,
+    state: p.State__c,
+    country: p.Country__c,
+    postalCode: p.Postal_Code__c,
+    emergencyContactName: p.Emergency_Contact_Name__c,
+    emergencyContactPhone: p.Emergency_Contact_Phone__c,
+    primaryContactName: p.Primary_Contact_Name__c,
+    primaryContactPhone: p.Primary_Contact_Phone__c,
+    primaryContactRelationship: p.Primary_Contact_Relationship__c,
+    doctorAssigned: p.Doctor_Assigned__c,
+    dataSource: p.DataSource__c,
+    dataSourceObject: p.DataSourceObject__c
+  },
+  opdVisits: (vars.opdVisitsResult.data default []) map (item) -> {
+    visitId: item.Visit_ID__c,
+    kqVisitId: item.KQ_Visit_ID__c,
+    patientId: item.Patient_ID__c,
+    visitDate: item.Visit_Date__c,
+    visitTime: item.Visit_Time__c,
+    visitType: item.Visit_Type__c,
+    visitStatus: item.Visit_Status__c,
+    tokenNumber: item.Token_Number__c,
+    doctorName: item.Doctor_Name__c,
+    department: item.Department__c,
+    chiefComplaint: item.Chief_Complaint__c,
+    diagnosis: item.Diagnosis__c,
+    prescription: item.Prescription__c,
+    labTestsOrdered: item.Lab_Tests_Ordered__c,
+    vitalsBp: item.Vitals_BP__c,
+    vitalsPulse: item.Vitals_Pulse__c as Number { class: "java.lang.Integer" },
+    vitalsTempC: item.Vitals_Temp_C__c as Number,
+    weightKg: item.Weight_kg__c as Number,
+    followUpDate: item.Follow_Up_Date__c,
+    billingAmount: item.Billing_Amount__c as Number,
+    paymentStatus: item.Payment_Status__c,
+    notes: item.Notes__c,
+    dataSource: item.DataSource__c,
+    dataSourceObject: item.DataSourceObject__c
+  },
+  admissions: (vars.admissionsResult.data default []) map (item) -> {
+    admissionId: item.Admission_ID__c,
+    kqAdmissionId: item.KQ_Admission_ID__c,
+    patientId: item.Patient_ID__c,
+    admissionDate: item.Admission_Date__c,
+    admissionTime: item.Admission_Time__c,
+    admissionType: item.Admission_Type__c,
+    admissionStatus: item.Admission_Status__c,
+    admittingDoctor: item.Admitting_Doctor__c,
+    department: item.Department__c,
+    ward: item.Ward__c,
+    bedNumber: item.Bed_Number__c,
+    roomNumber: item.Room_Number__c,
+    reasonForAdmission: item.Reason_for_Admission__c,
+    conditionOnAdmission: item.Condition_on_Admission__c,
+    initialDiagnosis: item.Initial_Diagnosis__c,
+    finalDiagnosis: item.Final_Diagnosis__c,
+    treatmentProvided: item.Treatment_Provided__c,
+    currentMedications: item.Current_Medications__c,
+    allergies: item.Allergies__c,
+    vitalsBp: item.Vitals_BP__c,
+    vitalsPulse: item.Vitals_Pulse__c as Number { class: "java.lang.Integer" },
+    vitalsTempC: item.Vitals_Temp_C__c as Number,
+    weightKg: item.Weight_kg__c as Number,
+    dischargeDate: item.Discharge_Date__c,
+    expectedDischargeDate: item.Expected_Discharge_Date__c,
+    dischargeSummary: item.Discharge_Summary__c,
+    estimatedCost: item.Estimated_Cost__c as Number,
+    advancePaid: item.Advance_Paid__c as Number,
+    insuranceProvider: item.Insurance_Provider__c,
+    insurancePolicyNumber: item.Insurance_Policy_Number__c,
+    attenderName: item.Attender_Name__c,
+    attenderPhone: item.Attender_Phone__c,
+    attenderRelationship: item.Attender_Relationship__c,
+    notes: item.Notes__c,
+    dataSource: item.DataSource__c,
+    dataSourceObject: item.DataSourceObject__c
+  },
+  resolvedConditions: (vars.resolvedConditionsResult default []) map (item) -> {
+    conditionId: item.condition_id__c,
+    kqConditionId: item.KQ_condition_id__c,
+    conditionName: item.condition_name__c,
+    category: item.category__c,
+    diseaseType: item.disease_type__c,
+    affectedSystem: item.affected_system__c,
+    onsetType: item.onset_type__c,
+    severityLevel: item.severity_level__c,
+    clinicalDescription: item.clinical_description__c,
+    symptomDescription: item.symptom_description__c,
+    commonSymptoms: item.common_symptoms__c,
+    advancedStageSymptoms: item.advanced_stage_symptoms__c,
+    rareSymptoms: item.rare_symptoms__c,
+    synonyms: item.synonyms__c,
+    diagnosticTestsOpenQuestions: item.diagnostic_tests_openQuestions__c,
+    dataSource: item.DataSource__c,
+    dataSourceObject: item.DataSourceObject__c
+  }
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\opd-visits:clinical-read-api-config">
+        <choice doc:name="patientId present?">
+            <when expression="#[isEmpty(attributes.queryParams.patientId default '')]">
+                <raise-error description="Query parameter 'patientId' is required." doc:name="Raise BAD_REQUEST" type="APP:BAD_REQUEST"></raise-error>
+            </when>
+        </choice>
+        <set-variable doc:name="Set patientId" value="#[attributes.queryParams.patientId]" variableName="patientId"></set-variable>
+        <flow-ref doc:name="Apply Pagination" name="apply-pagination"></flow-ref>
+        <ee:transform doc:name="Build WHERE clause">
+            <ee:variables>
+                <ee:set-variable variableName="whereClause"><![CDATA[%dw 2.0
+output text/plain
+var fromDate = attributes.queryParams.fromDate default null
+var toDate = attributes.queryParams.toDate default null
+---
+"\"Patient_ID__c\" = '" ++ (vars.patientId replace "'" with "''") ++ "'"
+++ (if (fromDate != null and toDate != null) " AND \"Visit_Date__c\" BETWEEN '" ++ (fromDate replace "'" with "''") ++ "' AND '" ++ (toDate replace "'" with "''") ++ "'" else "")]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <ee:transform doc:name="Build OPD Visits Query Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT \"Visit_ID__c\", \"KQ_Visit_ID__c\", \"Patient_ID__c\", \"Visit_Date__c\", \"Visit_Time__c\", \"Visit_Type__c\", \"Visit_Status__c\", \"Token_Number__c\", \"Doctor_Name__c\", \"Department__c\", \"Chief_Complaint__c\", \"Diagnosis__c\", \"Prescription__c\", \"Lab_Tests_Ordered__c\", \"Vitals_BP__c\", \"Vitals_Pulse__c\", \"Vitals_Temp_C__c\", \"Weight_kg__c\", \"Follow_Up_Date__c\", \"Billing_Amount__c\", \"Payment_Status__c\", \"Notes__c\", \"DataSource__c\", \"DataSourceObject__c\" FROM \"Medical_Agent_OPD_visits__dlm\" WHERE " ++ vars.whereClause ++ " LIMIT " ++ (vars.pageLimit as String) ++ " OFFSET " ++ (vars.pageOffset as String) }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Query OPD Visits" doc:id="query-opd-visits"></sdc:query>
+        <set-variable doc:name="Set opdVisitsResult" value="#[payload]" variableName="opdVisitsResult"></set-variable>
+        <ee:transform doc:name="Build OPD Visits Count Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT COUNT(*) AS total FROM \"Medical_Agent_OPD_visits__dlm\" WHERE " ++ vars.whereClause }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Count OPD Visits" doc:id="count-opd-visits"></sdc:query>
+        <set-variable doc:name="Set opdVisitsCount" value="#[payload]" variableName="opdVisitsCount"></set-variable>
+        <ee:transform doc:name="Map OPD Visits Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  data: (vars.opdVisitsResult.data default []) map (item) -> {
+    visitId: item.Visit_ID__c,
+    kqVisitId: item.KQ_Visit_ID__c,
+    patientId: item.Patient_ID__c,
+    visitDate: item.Visit_Date__c,
+    visitTime: item.Visit_Time__c,
+    visitType: item.Visit_Type__c,
+    visitStatus: item.Visit_Status__c,
+    tokenNumber: item.Token_Number__c,
+    doctorName: item.Doctor_Name__c,
+    department: item.Department__c,
+    chiefComplaint: item.Chief_Complaint__c,
+    diagnosis: item.Diagnosis__c,
+    prescription: item.Prescription__c,
+    labTestsOrdered: item.Lab_Tests_Ordered__c,
+    vitalsBp: item.Vitals_BP__c,
+    vitalsPulse: item.Vitals_Pulse__c as Number { class: "java.lang.Integer" },
+    vitalsTempC: item.Vitals_Temp_C__c as Number,
+    weightKg: item.Weight_kg__c as Number,
+    followUpDate: item.Follow_Up_Date__c,
+    billingAmount: item.Billing_Amount__c as Number,
+    paymentStatus: item.Payment_Status__c,
+    notes: item.Notes__c,
+    dataSource: item.DataSource__c,
+    dataSourceObject: item.DataSourceObject__c
+  },
+  pagination: {
+    limit: vars.pageLimit,
+    offset: vars.pageOffset,
+    total: (vars.opdVisitsCount.data default [])[0].total default 0
+  }
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\patients:clinical-read-api-config">
+        <flow-ref doc:name="Apply Pagination" name="apply-pagination"></flow-ref>
+        <ee:transform doc:name="Build Patients Query Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT \"Patient_ID__c\", \"KQ_Patient_ID__c\", \"First_Name__c\", \"Last_Name__c\", \"Date_of_Birth__c\", \"Age__c\", \"Gender__c\", \"Blood_Group__c\", \"Height_cm__c\", \"Weight_kg__c\", \"Allergies__c\", \"Conditions__c\", \"Current_Medications__c\", \"Email__c\", \"Phone_Number__c\", \"Address__c\", \"City__c\", \"State__c\", \"Country__c\", \"Postal_Code__c\", \"Emergency_Contact_Name__c\", \"Emergency_Contact_Phone__c\", \"Primary_Contact_Name__c\", \"Primary_Contact_Phone__c\", \"Primary_Contact_Relationship__c\", \"Doctor_Assigned__c\", \"DataSource__c\", \"DataSourceObject__c\" FROM \"Medical_Agent_patientDetails__dlm\" OFFSET " ++ (vars.pageOffset as String)  ++ " LIMIT " ++ (vars.pageLimit as String) }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Query Patients" doc:id="query-patients"></sdc:query>
+        <set-variable doc:name="Set patientsResult" value="#[payload]" variableName="patientsResult"></set-variable>
+        <ee:transform doc:name="Build Patients Count Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT COUNT(*) AS total FROM \"Medical_Agent_patientDetails__dlm\"" }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Count Patients" doc:id="count-patients"></sdc:query>
+        <set-variable doc:name="Set patientsCount" value="#[payload]" variableName="patientsCount"></set-variable>
+        <ee:transform doc:name="Map Patients Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  data: (vars.patientsResult.data default []) map (item) -> {
+    patientId: item.Patient_ID__c,
+    kqPatientId: item.KQ_Patient_ID__c,
+    firstName: item.First_Name__c,
+    lastName: item.Last_Name__c,
+    dateOfBirth: item.Date_of_Birth__c,
+    age: item.Age__c as Number { class: "java.lang.Integer" },
+    gender: item.Gender__c,
+    bloodGroup: item.Blood_Group__c,
+    heightCm: item.Height_cm__c,
+    weightKg: item.Weight_kg__c ,
+    allergies: item.Allergies__c,
+    conditions: item.Conditions__c,
+    currentMedications: item.Current_Medications__c,
+    email: item.Email__c,
+    phoneNumber: item.Phone_Number__c,
+    address: item.Address__c,
+    city: item.City__c,
+    state: item.State__c,
+    country: item.Country__c,
+    postalCode: item.Postal_Code__c,
+    emergencyContactName: item.Emergency_Contact_Name__c,
+    emergencyContactPhone: item.Emergency_Contact_Phone__c,
+    primaryContactName: item.Primary_Contact_Name__c,
+    primaryContactPhone: item.Primary_Contact_Phone__c,
+    primaryContactRelationship: item.Primary_Contact_Relationship__c,
+    doctorAssigned: item.Doctor_Assigned__c,
+    dataSource: item.DataSource__c,
+    dataSourceObject: item.DataSourceObject__c
+  },
+  pagination: {
+    limit: vars.pageLimit,
+    offset: vars.pageOffset,
+    total: (vars.patientsCount.data default [])[0].total default 0
+  }
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\opd-visits\(id):clinical-read-api-config">
+        <set-variable doc:name="Set visitId" value="#[attributes.uriParams.id]" variableName="visitId"></set-variable>
+        <ee:transform doc:name="Build OPD Visit By Id Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT \"Visit_ID__c\", \"KQ_Visit_ID__c\", \"Patient_ID__c\", \"Visit_Date__c\", \"Visit_Time__c\", \"Visit_Type__c\", \"Visit_Status__c\", \"Token_Number__c\", \"Doctor_Name__c\", \"Department__c\", \"Chief_Complaint__c\", \"Diagnosis__c\", \"Prescription__c\", \"Lab_Tests_Ordered__c\", \"Vitals_BP__c\", \"Vitals_Pulse__c\", \"Vitals_Temp_C__c\", \"Weight_kg__c\", \"Follow_Up_Date__c\", \"Billing_Amount__c\", \"Payment_Status__c\", \"Notes__c\", \"DataSource__c\", \"DataSourceObject__c\" FROM \"Medical_Agent_OPD_visits__dlm\" WHERE \"Visit_ID__c\" = '" ++ (vars.visitId replace "'" with "''") ++ "'" }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Query OPD Visit By Id" doc:id="query-opd-visit-by-id"></sdc:query>
+        <set-variable doc:name="Set opdVisitResult" value="#[payload]" variableName="opdVisitResult"></set-variable>
+        <choice doc:name="Found?">
+            <when expression="#[isEmpty(vars.opdVisitResult.data default [])]">
+                <raise-error description="OPD visit not found." doc:name="Raise NOT_FOUND" type="APP:NOT_FOUND"></raise-error>
+            </when>
+        </choice>
+        <ee:transform doc:name="Map OPD Visit Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var item = vars.opdVisitResult.data[0]
+---
+{
+  visitId: item.Visit_ID__c,
+  kqVisitId: item.KQ_Visit_ID__c,
+  patientId: item.Patient_ID__c,
+  visitDate: item.Visit_Date__c,
+  visitTime: item.Visit_Time__c,
+  visitType: item.Visit_Type__c,
+  visitStatus: item.Visit_Status__c,
+  tokenNumber: item.Token_Number__c,
+  doctorName: item.Doctor_Name__c,
+  department: item.Department__c,
+  chiefComplaint: item.Chief_Complaint__c,
+  diagnosis: item.Diagnosis__c,
+  prescription: item.Prescription__c,
+  labTestsOrdered: item.Lab_Tests_Ordered__c,
+  vitalsBp: item.Vitals_BP__c,
+  vitalsPulse: item.Vitals_Pulse__c as Number { class: "java.lang.Integer" },
+  vitalsTempC: item.Vitals_Temp_C__c as Number,
+  weightKg: item.Weight_kg__c as Number,
+  followUpDate: item.Follow_Up_Date__c,
+  billingAmount: item.Billing_Amount__c as Number,
+  paymentStatus: item.Payment_Status__c,
+  notes: item.Notes__c,
+  dataSource: item.DataSource__c,
+  dataSourceObject: item.DataSourceObject__c
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\patients\(id):clinical-read-api-config">
+        <set-variable doc:name="Set patientId" value="#[attributes.uriParams.id]" variableName="patientId"></set-variable>
+        <ee:transform doc:name="Build Patient By Id Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT \"Patient_ID__c\", \"KQ_Patient_ID__c\", \"First_Name__c\", \"Last_Name__c\", \"Date_of_Birth__c\", \"Age__c\", \"Gender__c\", \"Blood_Group__c\", \"Height_cm__c\", \"Weight_kg__c\", \"Allergies__c\", \"Conditions__c\", \"Current_Medications__c\", \"Email__c\", \"Phone_Number__c\", \"Address__c\", \"City__c\", \"State__c\", \"Country__c\", \"Postal_Code__c\", \"Emergency_Contact_Name__c\", \"Emergency_Contact_Phone__c\", \"Primary_Contact_Name__c\", \"Primary_Contact_Phone__c\", \"Primary_Contact_Relationship__c\", \"Doctor_Assigned__c\", \"DataSource__c\", \"DataSourceObject__c\" FROM \"Medical_Agent_patientDetails__dlm\" WHERE \"Patient_ID__c\" = '" ++ (vars.patientId replace "'" with "''") ++ "'" }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Query Patient By Id" doc:id="query-patient-by-id"></sdc:query>
+        <set-variable doc:name="Set patientResult" value="#[payload]" variableName="patientResult"></set-variable>
+        <choice doc:name="Found?">
+            <when expression="#[isEmpty(vars.patientResult.data default [])]">
+                <raise-error description="Patient not found." doc:name="Raise NOT_FOUND" type="APP:NOT_FOUND"></raise-error>
+            </when>
+        </choice>
+        <ee:transform doc:name="Map Patient Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var item = vars.patientResult.data[0]
+---
+{
+  patientId: item.Patient_ID__c,
+  kqPatientId: item.KQ_Patient_ID__c,
+  firstName: item.First_Name__c,
+  lastName: item.Last_Name__c,
+  dateOfBirth: item.Date_of_Birth__c,
+  age: item.Age__c as Number { class: "java.lang.Integer" },
+  gender: item.Gender__c,
+  bloodGroup: item.Blood_Group__c,
+  heightCm: item.Height_cm__c as Number,
+  weightKg: item.Weight_kg__c as Number,
+  allergies: item.Allergies__c,
+  conditions: item.Conditions__c,
+  currentMedications: item.Current_Medications__c,
+  email: item.Email__c,
+  phoneNumber: item.Phone_Number__c,
+  address: item.Address__c,
+  city: item.City__c,
+  state: item.State__c,
+  country: item.Country__c,
+  postalCode: item.Postal_Code__c,
+  emergencyContactName: item.Emergency_Contact_Name__c,
+  emergencyContactPhone: item.Emergency_Contact_Phone__c,
+  primaryContactName: item.Primary_Contact_Name__c,
+  primaryContactPhone: item.Primary_Contact_Phone__c,
+  primaryContactRelationship: item.Primary_Contact_Relationship__c,
+  doctorAssigned: item.Doctor_Assigned__c,
+  dataSource: item.DataSource__c,
+  dataSourceObject: item.DataSourceObject__c
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\admissions\(id):clinical-read-api-config">
+        <set-variable doc:name="Set admissionId" value="#[attributes.uriParams.id]" variableName="admissionId"></set-variable>
+        <ee:transform doc:name="Build Admission By Id Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT \"Admission_ID__c\", \"KQ_Admission_ID__c\", \"Patient_ID__c\", \"Admission_Date__c\", \"Admission_Time__c\", \"Admission_Type__c\", \"Admission_Status__c\", \"Admitting_Doctor__c\", \"Department__c\", \"Ward__c\", \"Bed_Number__c\", \"Room_Number__c\", \"Reason_for_Admission__c\", \"Condition_on_Admission__c\", \"Initial_Diagnosis__c\", \"Final_Diagnosis__c\", \"Treatment_Provided__c\", \"Current_Medications__c\", \"Allergies__c\", \"Vitals_BP__c\", \"Vitals_Pulse__c\", \"Vitals_Temp_C__c\", \"Weight_kg__c\", \"Discharge_Date__c\", \"Expected_Discharge_Date__c\", \"Discharge_Summary__c\", \"Estimated_Cost__c\", \"Advance_Paid__c\", \"Insurance_Provider__c\", \"Insurance_Policy_Number__c\", \"Attender_Name__c\", \"Attender_Phone__c\", \"Attender_Relationship__c\", \"Notes__c\", \"DataSource__c\", \"DataSourceObject__c\" FROM \"Medical_Agent_Admission_Records__dlm\" WHERE \"Admission_ID__c\" = '" ++ (vars.admissionId replace "'" with "''") ++ "'" }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Query Admission By Id" doc:id="query-admission-by-id"></sdc:query>
+        <set-variable doc:name="Set admissionResult" value="#[payload]" variableName="admissionResult"></set-variable>
+        <choice doc:name="Found?">
+            <when expression="#[isEmpty(vars.admissionResult.data default [])]">
+                <raise-error description="Admission not found." doc:name="Raise NOT_FOUND" type="APP:NOT_FOUND"></raise-error>
+            </when>
+        </choice>
+        <ee:transform doc:name="Map Admission Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var item = vars.admissionResult.data[0]
+---
+{
+  admissionId: item.Admission_ID__c,
+  kqAdmissionId: item.KQ_Admission_ID__c,
+  patientId: item.Patient_ID__c,
+  admissionDate: item.Admission_Date__c,
+  admissionTime: item.Admission_Time__c,
+  admissionType: item.Admission_Type__c,
+  admissionStatus: item.Admission_Status__c,
+  admittingDoctor: item.Admitting_Doctor__c,
+  department: item.Department__c,
+  ward: item.Ward__c,
+  bedNumber: item.Bed_Number__c,
+  roomNumber: item.Room_Number__c,
+  reasonForAdmission: item.Reason_for_Admission__c,
+  conditionOnAdmission: item.Condition_on_Admission__c,
+  initialDiagnosis: item.Initial_Diagnosis__c,
+  finalDiagnosis: item.Final_Diagnosis__c,
+  treatmentProvided: item.Treatment_Provided__c,
+  currentMedications: item.Current_Medications__c,
+  allergies: item.Allergies__c,
+  vitalsBp: item.Vitals_BP__c,
+  vitalsPulse: item.Vitals_Pulse__c as Number { class: "java.lang.Integer" },
+  vitalsTempC: item.Vitals_Temp_C__c as Number,
+  weightKg: item.Weight_kg__c as Number,
+  dischargeDate: item.Discharge_Date__c,
+  expectedDischargeDate: item.Expected_Discharge_Date__c,
+  dischargeSummary: item.Discharge_Summary__c,
+  estimatedCost: item.Estimated_Cost__c as Number,
+  advancePaid: item.Advance_Paid__c as Number,
+  insuranceProvider: item.Insurance_Provider__c,
+  insurancePolicyNumber: item.Insurance_Policy_Number__c,
+  attenderName: item.Attender_Name__c,
+  attenderPhone: item.Attender_Phone__c,
+  attenderRelationship: item.Attender_Relationship__c,
+  notes: item.Notes__c,
+  dataSource: item.DataSource__c,
+  dataSourceObject: item.DataSourceObject__c
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="get:\conditions\(id):clinical-read-api-config">
+        <set-variable doc:name="Set conditionId" value="#[attributes.uriParams.id]" variableName="conditionId"></set-variable>
+        <ee:transform doc:name="Build Condition By Id Payload">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{ sql: "SELECT \"condition_id__c\", \"KQ_condition_id__c\", \"condition_name__c\", \"category__c\", \"disease_type__c\", \"affected_system__c\", \"onset_type__c\", \"severity_level__c\", \"clinical_description__c\", \"symptom_description__c\", \"common_symptoms__c\", \"advanced_stage_symptoms__c\", \"rare_symptoms__c\", \"synonyms__c\", \"diagnostic_tests_openQuestions__c\", \"DataSource__c\", \"DataSourceObject__c\" FROM \"Medical_Agent_medical_condition__dlm\" WHERE \"condition_id__c\" = '" ++ (vars.conditionId replace "'" with "''") ++ "'" }]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <sdc:query config-ref="sdcConfig" doc:name="Query Condition By Id" doc:id="query-condition-by-id"></sdc:query>
+        <set-variable doc:name="Set conditionResult" value="#[payload]" variableName="conditionResult"></set-variable>
+        <choice doc:name="Found?">
+            <when expression="#[isEmpty(vars.conditionResult.data default [])]">
+                <raise-error description="Condition not found." doc:name="Raise NOT_FOUND" type="APP:NOT_FOUND"></raise-error>
+            </when>
+        </choice>
+        <ee:transform doc:name="Map Condition Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var item = vars.conditionResult.data[0]
+---
+{
+  conditionId: item.condition_id__c,
+  kqConditionId: item.KQ_condition_id__c,
+  conditionName: item.condition_name__c,
+  category: item.category__c,
+  diseaseType: item.disease_type__c,
+  affectedSystem: item.affected_system__c,
+  onsetType: item.onset_type__c,
+  severityLevel: item.severity_level__c,
+  clinicalDescription: item.clinical_description__c,
+  symptomDescription: item.symptom_description__c,
+  commonSymptoms: item.common_symptoms__c,
+  advancedStageSymptoms: item.advanced_stage_symptoms__c,
+  rareSymptoms: item.rare_symptoms__c,
+  synonyms: item.synonyms__c,
+  diagnosticTestsOpenQuestions: item.diagnostic_tests_openQuestions__c,
+  dataSource: item.DataSource__c,
+  dataSourceObject: item.DataSourceObject__c
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+</mule>

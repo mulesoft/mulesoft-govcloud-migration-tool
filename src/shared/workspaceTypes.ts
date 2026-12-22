@@ -173,9 +173,89 @@ export interface AssetQuery {
 
 // A source user's sign-in and memberships, as the Users sync read them (USER_ONBOARDING_PLAN.md P1).
 export interface UserAccess {
-  identityProviders: { name: string; idpUserName: string | null; federated: boolean }[]
+  // providerId: absent on rows synced before schema v7.
+  identityProviders: { providerId?: string; name: string; idpUserName: string | null; federated: boolean }[]
   teams: { name: string; membershipType: string; viaIdpGroups: boolean }[]
   roleGroups: { name: string; bgId: string }[]
+}
+
+// An org's identity provider (GET .../identityProviders). type: "SAML 2.0", "OpenID Connect", as Anypoint names it.
+export interface IdentityProvider {
+  id: string
+  name: string
+  type: string | null
+}
+
+// One source identity provider on Discover's Identity providers card (USER_ONBOARDING_PLAN.md P3).
+export interface IdentityProviderLinkRow {
+  source: IdentityProvider
+  // Source users with a profile on this provider.
+  users: number
+  // null: not linked (no target provider has the same name, or set to Not in target by the user).
+  target: IdentityProvider | null
+  // same_name: linked automatically; user: set on Discover; none: not linked.
+  linkedBy: 'same_name' | 'user' | 'none'
+  linkedByUser: string | null
+  linkedAt: string | null
+  // Set by the user to a target provider the last sync didn't find any more.
+  targetGone: boolean
+}
+
+export interface IdentityProviderLinks {
+  rows: IdentityProviderLinkRow[]
+  targetProviders: IdentityProvider[]
+  // When the Users sync last read the providers; null = not read yet.
+  syncedAt: string | null
+}
+
+// User matching (USER_ONBOARDING_PLAN.md P4): the mapping statuses besides today's, and what Discover shows for them.
+export const USER_MATCH_STATUSES = ['ambiguous', 'conflict', 'idp_mismatch', 'idp_not_linked'] as const
+export type UserMatchStatus = (typeof USER_MATCH_STATUSES)[number]
+export const USER_MATCH_STATUS_TEXT: Record<UserMatchStatus, string> = {
+  ambiguous: 'Ambiguous',
+  conflict: 'Conflict',
+  idp_mismatch: 'Different identity provider',
+  idp_not_linked: 'Identity provider not linked'
+}
+
+export interface UserMatchCandidate {
+  id: string
+  username: string
+  email: string
+  name: string
+  // Provider names; [] = signs in with an Anypoint password.
+  identityProviders: string[]
+}
+
+// Kept on the user's mapping row by each Users sync (object_migration_mapping.match_json).
+export interface UserMatchInfo {
+  // The source user's identity providers; [] = a local user.
+  sourceProviders: string[]
+  target: UserMatchCandidate | null
+  // Every target user with the same email.
+  candidates: UserMatchCandidate[]
+  // Chosen on Discover; none = "None of these".
+  byHand: { by: string; at: string; none: boolean } | null
+  // Conflict: the source user (username) that keeps the target user.
+  heldBy: string | null
+  // Matched users (P5): access listed, not counted. Absent on rows synced before.
+  access?: UserAccessInfo
+}
+
+// A matched user's access the comparison lists but doesn't count ("Team x", "Role group y").
+export interface UserAccessInfo {
+  // From an SSO group mapping: the identity provider gives it.
+  fromIdentityProvider: string[]
+  onlyInTarget: string[]
+}
+
+// The drawer's Target user panel.
+export interface UserMatchView {
+  reconcileStatus: string | null
+  detail: string | null
+  match: UserMatchInfo | null
+  // Target user id -> the source user (username) it is chosen for by hand, other than this one.
+  takenBy: Record<string, string>
 }
 
 // One line of the "users not in target" CSV; lists are "; "-joined.

@@ -6,7 +6,7 @@
 
 import StepMessage from './StepMessage'
 import RunStepDrawer from './RunStepDrawer'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react'
 import type { RunItem, RunItemStatus, RunStatus, RunSummary, WorkspaceModule } from '../../../shared/workspaceTypes'
 import { invalidateCatalog, useCatalogQuery } from './useCatalogQuery'
 import { MODULE_CATEGORIES, PLAN_SECTION_LABELS, RUN_RESULT_PILL, ageText } from './workspaceView'

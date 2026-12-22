@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type JSX } from 'react'
 import { SPACE_ENVIRONMENT_LABELS, type NetworkPlanLookups, type NetworkPlanOptions, type SpaceEnvironments } from '../../../shared/networkTypes'
 import type { PlanItem } from '../../../shared/workspaceTypes'
 import HelpButton from '../help/HelpButton'

@@ -4,6 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import type { JSX } from 'react'
 import type { WorkspaceModule } from '../../../shared/workspaceTypes'
 import HelpButton from '../help/HelpButton'
 import { useHelpPage } from '../help/HelpContext'

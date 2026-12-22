@@ -32,9 +32,10 @@ describe('schema', () => {
     expect([...names('table'), ...names('view')].sort()).toEqual([...EXPECTED_TABLES].sort())
   })
 
-  it('has every earlier index and unique key (76), plus the v2 log-order and v4 follow-up Discover indexes', () => {
-    expect(names('index')).toHaveLength(78)
+  it('has every earlier index and unique key (76), plus the v2 log-order, v4 follow-up Discover and v8 user pick indexes', () => {
+    expect(names('index')).toHaveLength(79)
     expect(names('index')).toContain('idx_log_entry_time')
+    expect(names('index')).toContain('uq_user_target_pick_target')
     expect(names('index')).toContain('idx_migration_follow_up_discover')
   })
 

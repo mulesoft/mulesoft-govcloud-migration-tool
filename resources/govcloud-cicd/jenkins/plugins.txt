@@ -1,0 +1,16 @@
+# Installed at image build time (latest compatible versions; the build log records them).
+configuration-as-code
+job-dsl
+workflow-aggregator
+git
+credentials-binding
+config-file-provider
+pipeline-utility-steps
+generic-webhook-trigger
+lockable-resources
+timestamper
+ws-cleanup
+# Build agents: one container per stage, through the socket proxy (B5 §4)
+docker-plugin
+# UI only: shows each stage of a run as a graph
+pipeline-graph-view

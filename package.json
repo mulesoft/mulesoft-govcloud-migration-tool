@@ -27,23 +27,26 @@
     "adm-zip": "^0.6.1"
   },
   "devDependencies": {
+    "@rolldown/binding-wasm32-wasi": "file:./stubs/rolldown-binding-wasm32-wasi",
     "@types/adm-zip": "^0.5.8",
-    "@types/node": "^22.10.2",
-    "@types/react": "^18.3.18",
-    "@types/react-dom": "^18.3.5",
-    "@vitejs/plugin-react": "^4.3.4",
-    "electron": "44.10.0",
-    "electron-vite": "^3.0.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "45.5.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
-    "typescript": "^5.7.2",
-    "vite": "^6.0.5",
-    "vitest": "4.1.12"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "5.1.2"
   },
   "allowScripts": {
-    "esbuild@0.25.12": true,
     "fsevents@2.3.3": true
+  },
+  "overrides": {
+    "@rolldown/binding-wasm32-wasi": "$@rolldown/binding-wasm32-wasi"
   }
 }

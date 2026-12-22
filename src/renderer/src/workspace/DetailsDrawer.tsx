@@ -4,11 +4,12 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type JSX } from 'react'
 import type { AssetRow, FollowUp, WorkspaceModule } from '../../../shared/workspaceTypes'
 import ComparedFields from './ComparedFields'
 import ResolveFollowUpDialog from './ResolveFollowUpDialog'
 import RuntimeLivePanel from './RuntimeLivePanel'
+import UserMatchPanel from './UserMatchPanel'
 import { invalidateCatalog, useCatalogQuery } from './useCatalogQuery'
 import { kindLabel, typeLabel } from './followUpView'
 import { ASSET_STATUS_PILL, assetStatusText, bgLabel } from './workspaceView'
@@ -158,6 +159,8 @@ export default function DetailsDrawer({ waveId, module, row, categoryLabel, onCl
       {d && module === 'anypoint_mq' && !d.targetObjectId && d.detail && <p className="muted">{d.detail}</p>}
 
       {d && isRuntime && d.detail && <p className="muted">{d.detail}</p>}
+
+      {module === 'access_management' && row.category === 'users' && <UserMatchPanel waveId={waveId} sourceUserId={row.objectId} />}
 
       {d && !isApim && !isRuntime && (
         <>

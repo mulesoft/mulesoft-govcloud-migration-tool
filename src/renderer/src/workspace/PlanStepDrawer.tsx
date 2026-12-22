@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, type ReactNode, type JSX } from 'react'
 import type { PlanItem } from '../../../shared/workspaceTypes'
 import HelpButton from '../help/HelpButton'
 

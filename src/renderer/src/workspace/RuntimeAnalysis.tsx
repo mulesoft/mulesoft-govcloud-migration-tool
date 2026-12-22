@@ -4,6 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import type { JSX } from 'react'
 import type { StoredArtifact } from '../runtimeTypes'
 
 // A downloaded JAR's analysis: prerequisites for the target org, connectors,

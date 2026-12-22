@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type JSX } from 'react'
 import type { ScopeStructure, Wave, WaveScopeEntry, WaveStatus } from '../../../shared/workspaceTypes'
 import HelpButton from '../help/HelpButton'
 import { isProductionEnv } from './workspaceView'
@@ -202,6 +202,8 @@ export default function ScopePicker({ structure, wave, scope, owner, onSave, onC
         )}
         {readOnly && <p className="muted">The scope can&apos;t change while the wave is {status}. Set Status to Open to edit it.</p>}
 
+        {/* Two fieldsets: the list must be a direct child of the dialog to scroll (Chromium doesn't
+            size a fieldset's contents to the fieldset). */}
         <fieldset className="plain-fieldset" disabled={readOnly}>
         <div className="scope-quick">
           <span className="muted">Quick picks:</span>
@@ -215,8 +217,10 @@ export default function ScopePicker({ structure, wave, scope, owner, onSave, onC
             Clear
           </button>
         </div>
+        </fieldset>
 
         <div className="scope-tree">
+        <fieldset className="plain-fieldset" disabled={readOnly}>
           {ordered.map((bgId) => {
             const bg = bgById.get(bgId)
             if (!bg) return null
@@ -258,8 +262,8 @@ export default function ScopePicker({ structure, wave, scope, owner, onSave, onC
               </div>
             )
           })}
-        </div>
         </fieldset>
+        </div>
 
         {error && <p className="status-error">{error}</p>}
         <div className="actions">

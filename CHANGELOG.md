@@ -4,6 +4,36 @@ All notable changes to the GovCloud Plus Migration Tool are recorded here. The f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **CI/CD Setup chapters** in the in-app guide (15 to 18): Jenkins, Vault, the migration-cac repo and the
+  pipelines that build and deploy each app to the target org. The guide hands out the `govcloud-cicd`
+  repo as a zip.
+- **Idle sign-out**: pick how long the app may sit idle on the sign-in page; it warns, then signs both
+  orgs out.
+- **Access Management**: identity providers, user matching with target picks, a user access diff, and
+  connected app scope and grant updates.
+- **Callback ports** for browser sign-in are configurable.
+- `JENKINS_PORT` and `VAULT_PORT` (in a `.env` beside the compose file) move the local Jenkins and Vault
+  off 8080 and 8200 when those ports are taken.
+- `scripts/license-report.py` regenerates and checks the dependency license report.
+
+### Changed
+
+- Browser sign-in is the only sign-in path.
+- Drop-down lists open inside the app window instead of in the system's pop-up.
+- A temporary Exchange file that can't be deleted no longer fails a publish.
+- The Report's CSV export is UTF-8 with a byte-order mark, so Excel reads it correctly.
+- Updated Electron 44 to 45, TypeScript 5.9 to 7, React 18 to 19, Vite 6 to 8, electron-vite 3 to 6 and
+  vitest 4 to 5, plus patch updates.
+
+### Fixed
+
+- The business group list in the New wave dialog now scrolls when there are many groups, so every group
+  can be selected.
+
 ## [1.0.1] - 2026-12-09
 
 ### Added

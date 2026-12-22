@@ -4,6 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { USER_MATCH_STATUS_TEXT, type UserMatchStatus } from '../../../shared/workspaceTypes'
 import type { AssetStatus, RunItemStatus, ScopeStructure, WaveScopeEntry, WorkspaceModule } from '../../../shared/workspaceTypes'
 import { EXCHANGE_ASSET_TYPES } from '../../../shared/exchangeTypes'
 import { NETWORK_CATEGORIES, NETWORK_PLATFORM_LABELS } from '../../../shared/networkTypes'
@@ -12,8 +13,11 @@ import { NETWORK_CATEGORIES, NETWORK_PLATFORM_LABELS } from '../../../shared/net
 // stage were open is a per-machine view preference, so it lives in
 // localStorage; waves, scope and (from W-4) stage data live in the DB.
 
-export type WorkspaceTab = 'overview' | WorkspaceModule
+// 'cicd': the CI/CD Setup guide, a tab of its own but not a module (no waves, sync or plan).
+export type WorkspaceTab = 'overview' | WorkspaceModule | 'cicd'
 export type Stage = 'discover' | 'plan' | 'execute' | 'report'
+// Each CI/CD Setup stage is a guide chapter, by its id.
+export type CicdStage = 'cicd-setup' | 'cicd-vault' | 'cicd-migration-cac' | 'cicd-pipelines'
 
 // A business group as "name:id" (just the id when the name isn't known), so the group can be told apart by either.
 export const bgLabel = (name: string | null | undefined, id: string): string => (name && name !== id ? `${name}:${id}` : id)
@@ -29,7 +33,8 @@ export const TABS: { key: WorkspaceTab; label: string }[] = [
   { key: 'api_manager', label: 'API Manager' },
   { key: 'anypoint_mq', label: 'Anypoint MQ' },
   { key: 'network_configurations', label: 'Network Configurations' },
-  { key: 'runtime_manager', label: 'Runtime Manager' }
+  { key: 'runtime_manager', label: 'Runtime Manager' },
+  { key: 'cicd', label: 'CI/CD Setup' }
 ]
 
 export const STAGES: { key: Stage; label: string }[] = [
@@ -37,6 +42,13 @@ export const STAGES: { key: Stage; label: string }[] = [
   { key: 'plan', label: 'Plan' },
   { key: 'execute', label: 'Execute' },
   { key: 'report', label: 'Report' }
+]
+
+export const CICD_STAGES: { key: CicdStage; label: string; line: string }[] = [
+  { key: 'cicd-setup', label: 'Setup', line: 'Pieces, prerequisites, order' },
+  { key: 'cicd-vault', label: 'Vault', line: 'Secrets and logins' },
+  { key: 'cicd-migration-cac', label: 'migration-cac', line: 'The config repo' },
+  { key: 'cicd-pipelines', label: 'Pipelines', line: 'The Jenkins jobs' }
 ]
 
 // Asset table categories per module, in dependency order (§7).
@@ -133,7 +145,13 @@ export function assetStatusText(status: AssetStatus, reconcileStatus: string | n
   const n = (diffCount ?? 0) + followUps
   if (status === 'differs' && n) return `Differs (${n})`
   const base =
-    reconcileStatus === 'invited' ? 'Invited' : reconcileStatus === 'differs_acknowledged' ? 'Migrated (acknowledged)' : ASSET_STATUS_LABELS[status]
+    reconcileStatus === 'invited'
+      ? 'Invited'
+      : reconcileStatus === 'differs_acknowledged'
+        ? 'Migrated (acknowledged)'
+        : reconcileStatus && reconcileStatus in USER_MATCH_STATUS_TEXT
+          ? USER_MATCH_STATUS_TEXT[reconcileStatus as UserMatchStatus]
+          : ASSET_STATUS_LABELS[status]
   return followUps ? `${base} · ${followUps} follow-up${followUps === 1 ? '' : 's'}` : base
 }
 
@@ -149,6 +167,7 @@ export interface DiscoverFocus {
 export interface WorkspaceView {
   tab: WorkspaceTab
   stages: Partial<Record<WorkspaceModule, Stage>>
+  cicdStage?: CicdStage
 }
 
 const DEFAULT_VIEW: WorkspaceView = { tab: 'overview', stages: {} }

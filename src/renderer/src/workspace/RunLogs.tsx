@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type JSX } from 'react'
 import {
   LOG_PAGE_SIZE,
   type LogEntryPage,
@@ -15,6 +15,8 @@ import {
 } from '../../../shared/workspaceTypes'
 import HelpButton from '../help/HelpButton'
 import { TABS, ageText } from './workspaceView'
+import { download } from './reportExport'
+import CsvEncodingSelect from './CsvEncodingSelect'
 
 // Session logs on the wave page (RUN_LOGS_PLAN.md §2.6): one log per login session,
 // holding login, the screens used and every Discover / Plan / Execute started in it,
@@ -38,21 +40,12 @@ const KIND_LABEL: Record<LogRunSummary['kind'], string> = {
   session: 'Login & screens'
 }
 
-const MODULES = TABS.filter((t) => t.key !== 'overview') as { key: WorkspaceModule; label: string }[]
+const MODULES = TABS.filter((t) => t.key !== 'overview' && t.key !== 'cicd') as { key: WorkspaceModule; label: string }[]
 const moduleLabel = (m: string): string => MODULES.find((t) => t.key === m)?.label ?? m
 const stageLabel = (r: LogRunSummary): string => (r.kind === 'session' ? KIND_LABEL.session : `${moduleLabel(r.module)} ${KIND_LABEL[r.kind]}`)
 const statusText = (s: LogRunSummary['status']): string => (s === 'running' ? 'active' : s)
 const SESSION_PAGE = 10
 const LONG_MESSAGE = 400
-
-function download(name: string, type: string, body: string): void {
-  const url = URL.createObjectURL(new Blob([body], { type }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  URL.revokeObjectURL(url)
-}
 
 function durationText(ms: number | null): string {
   if (ms === null) return ''
@@ -188,6 +181,7 @@ function LogViewer({ log, initialSearch, onClose }: { log: LoginSession; initial
           <button type="button" disabled={exporting || log.entryCount === 0} onClick={() => void exportAs('csv')}>
             Export CSV
           </button>
+          <CsvEncodingSelect />
           <button type="button" onClick={onClose}>
             Close
           </button>

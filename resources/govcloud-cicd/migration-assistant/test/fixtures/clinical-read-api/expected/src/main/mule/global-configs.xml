@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+  xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+  xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+  xmlns:sdc="http://www.mulesoft.org/schema/mule/sdc"
+  xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway"
+  xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="
+    http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+    http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+    http://www.mulesoft.org/schema/mule/sdc http://www.mulesoft.org/schema/mule/sdc/current/mule-sdc.xsd
+    http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/mule/api-gateway/current/mule-api-gateway.xsd
+    http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd">
+
+  <configuration-properties doc:name="App properties" file="local.app.properties" />
+
+  <secure-properties:config name="Secure_Properties_Config"
+      file="local.secure.properties"
+      key="${encryption.key}"
+      doc:name="Secure Properties Config">
+      <secure-properties:encrypt algorithm="AES" mode="CBC" />
+  </secure-properties:config>
+
+  <sdc:sdc-config name="sdcConfig" doc:name="Salesforce Data Cloud Config">
+    <sdc:oauth-client-credentials-connection
+      consumerKey="${secure::datacloud_consumerKey}"
+      consumerSecret="${secure::datacloud_consumerSecret}"
+      tokenEndpoint="${secure::datacloud_tokenEndpoint}"
+      dataSpace="${datacloud.dataSpace}" />
+  </sdc:sdc-config>
+
+  <api-gateway:autodiscovery apiId="${api.instance.id}" flowRef="clinical-read-api-main" ignoreBasePath="true" doc:name="API Autodiscovery" />
+
+  <sub-flow name="apply-pagination" doc:name="Apply Pagination">
+    <ee:transform doc:name="Resolve limit/offset">
+      <ee:variables>
+        <ee:set-variable variableName="pageLimit"><![CDATA[%dw 2.0
+output application/java
+var rawLimit = attributes.queryParams.limit default "20"
+var parsed = rawLimit as Number {class: "java.lang.Integer"} default -1
+---
+if (parsed < 0 or parsed > 100) -1 else parsed]]></ee:set-variable>
+        <ee:set-variable variableName="pageOffset"><![CDATA[%dw 2.0
+output application/java
+var rawOffset = attributes.queryParams.offset default "0"
+var parsed = rawOffset as Number {class: "java.lang.Integer"} default -1
+---
+if (parsed < 0) -1 else parsed]]></ee:set-variable>
+      </ee:variables>
+    </ee:transform>
+    <choice doc:name="Valid pagination?">
+      <when expression="#[vars.pageLimit == -1 or vars.pageOffset == -1]">
+        <raise-error type="APP:BAD_REQUEST" description="Invalid 'limit' or 'offset' query parameter." doc:name="Raise BAD_REQUEST" />
+      </when>
+    </choice>
+  </sub-flow>
+
+  <sub-flow name="build-error-envelope" doc:name="Build Error Envelope">
+    <ee:transform doc:name="Set error payload">
+      <ee:message>
+        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  error: {
+    code: vars.errorCode default "INTERNAL_ERROR",
+    message: vars.errorMessage default "An unexpected error occurred.",
+    details: vars.errorDetails default []
+  }
+}]]></ee:set-payload>
+      </ee:message>
+    </ee:transform>
+  </sub-flow>
+
+</mule>

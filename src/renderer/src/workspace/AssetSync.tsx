@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type JSX } from 'react'
 import type { WorkspaceModule } from '../../../shared/workspaceTypes'
 import { invalidateCatalog } from './useCatalogQuery'
 import { ageText, bgLabel, isStale, loadAutoSync } from './workspaceView'

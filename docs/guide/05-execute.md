@@ -236,16 +236,15 @@ again**.
 - Not on Network Configurations: there, a step whose session expired just fails (see
   [its chapter](#network-configurations/execute)).
 
-The dialog uses the method that card signed in with (see [Ways to sign in](#connect/methods)):
+The dialog uses browser sign-in, with the SSO portal if that card used one (see [Ways to sign in](#connect/methods)):
 
 | Button or field | When you see it | What it does |
 |---|---|---|
-| **Sign in with browser** | Browser sign-in | Opens Anypoint's sign-in page in your browser. The dialog says "Waiting for browser sign-in… finish signing in in the browser tab that opened." |
-| **Sign in from the SSO portal** | Browser sign-in from a portal | Opens the portal. The dialog says "In the portal tab, open the Anypoint app and sign in. Once Anypoint has opened, select **Finish sign-in**." |
+| **Sign in with browser** | No SSO portal link | Opens Anypoint's sign-in page in your browser. The dialog says "Waiting for browser sign-in… finish signing in in the browser tab that opened." |
+| **Sign in from the SSO portal** | SSO portal link on that card | Opens the portal. The dialog says "In the portal tab, open the Anypoint app and sign in. Once Anypoint has opened, select **Finish sign-in**." |
 | **Finish sign-in** | Waiting for the portal | Completes the sign-in with the browser's Anypoint session |
 | **Open sign-in page again**, **Open portal again** | Waiting for the browser or portal | Reopens the page, e.g. after you closed the tab |
 | **Cancel sign-in** | Waiting for the browser or portal | Stops waiting for that sign-in ("Sign-in was cancelled" shows in red). The run stays paused: sign in again or stop it |
-| **Username**, **Password**, **Client secret** and **Sign in** | Password sign-in | **Username** is filled in from your last sign-in; enter your password again. **Client secret** shows when the tool didn't keep it ("not saved, entered each session"). The button reads **Signing in…** while it works |
 | **Stop run** | Always; greyed out once signed in or stopping | Stops the run, as **Stop after the current step**: the step stays failed and the rest isn't run. The dialog shows "Stopping the run…" |
 
 If a sign-in fails, the reason shows in red in the dialog.

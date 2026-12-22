@@ -6,6 +6,7 @@
 
 import { query, type Param, type Row } from '../db'
 import { isoOrNull } from './sqlTime'
+import { parseJson } from './jsonParam'
 import { phaseCategories } from '../../../shared/phases'
 import type {
   AssetDetail,
@@ -16,6 +17,7 @@ import type {
   AssetSort,
   AssetStatus,
   ConsolidatedRow,
+  UserMatchInfo,
   WaveScopeEntry,
   WorkspaceModule
 } from '../../../shared/workspaceTypes'
@@ -46,12 +48,16 @@ type Where = Clause & { joins: Join[] }
 // The status from the last sync alone (open follow-ups not counted); m = the mapping row.
 export const STATUS_SQL = `CASE
   WHEN m.reconcile_status IS NULL OR m.reconcile_status = 'pending' THEN 'not_migrated'
-  WHEN m.reconcile_status = 'differs' THEN 'differs'
+  WHEN m.reconcile_status IN ('differs', 'ambiguous', 'conflict', 'idp_mismatch', 'idp_not_linked') THEN 'differs'
   WHEN m.reconcile_status IN ('exists', 'created', 'invited', 'differs_acknowledged') THEN 'migrated'
   WHEN m.reconcile_status = 'failed' THEN 'failed'
   ELSE 'skipped' END`
 
 export const DIFF_COUNT_SQL = `(SELECT COUNT(*) FROM json_each(m.diff_json) d WHERE json_type(d.value, '$.same') = 'false')`
+// A user's missing teams, role groups and direct roles (USER_ONBOARDING_PLAN.md P5: "Team x", "Role group y in …",
+// "Role z in …"), the part of the differences Execute adds (P6).
+const ACCESS_COUNT_SQL = `(SELECT COUNT(*) FROM json_each(m.diff_json) d WHERE json_type(d.value, '$.same') = 'false'
+    AND (json_extract(d.value, '$.field') LIKE 'Team %' OR json_extract(d.value, '$.field') LIKE 'Role %'))`
 
 // What Discover shows (F12): a migrated row with open follow-ups (f) differs until they're resolved.
 const SHOWN_STATUS_SQL = `CASE WHEN COALESCE(f.n, 0) > 0 AND (${STATUS_SQL}) = 'migrated' THEN 'differs' ELSE ${STATUS_SQL} END`
@@ -279,7 +285,7 @@ export async function queryAssets(
       `SELECT v.category, v.object_id, v.name, v.bg_id, bg.name AS bg_name, v.env_id, en.name AS env_name,
               ${SHOWN_STATUS_SQL} AS status, m.reconcile_status, ${DIFF_COUNT_SQL} AS diff_count, COALESCE(f.n, 0) AS follow_ups,
               m.target_object_id, m.target_object_name, m.last_reconciled_at, m.updated_by,
-              s.source_object_id IS NOT NULL AS selected, v.summary_json
+              s.source_object_id IS NOT NULL AS selected, v.summary_json, m.match_json
          FROM (SELECT v.* ${inner.sql} ${w.sql} ${order} LIMIT ? OFFSET ?) v
          ${outer.sql}
          ${order}`,
@@ -304,10 +310,22 @@ export async function queryAssets(
       updatedAt: isoOrNull(r.last_reconciled_at),
       updatedBy: r.updated_by == null ? null : String(r.updated_by),
       selected: Number(r.selected) === 1,
-      summary: json(r.summary_json),
+      summary: withUserMatch(json(r.summary_json), r.match_json),
       noTarget: null,
       followUps: Number(r.follow_ups)
     }))
+  }
+}
+
+// Users: the identity providers each side signs in with and the target user matched, from the last Users sync.
+function withUserMatch(summary: Record<string, unknown> | null, matchJson: unknown): Record<string, unknown> | null {
+  const match = parseJson<UserMatchInfo>(matchJson)
+  if (!match) return summary
+  const providers = (names: string[]): string => (names.length ? names.join(', ') : 'Anypoint password')
+  return {
+    ...summary,
+    identity_provider: providers(match.sourceProviders),
+    ...(match.target ? { target_username: match.target.username, target_identity_provider: providers(match.target.identityProviders) } : {})
   }
 }
 
@@ -464,6 +482,8 @@ export interface PlanSourceRow {
   reconcileStatus: string | null
   targetObjectId: string | null
   diffCount: number | null
+  // Users: how many of the differences are missing access.
+  accessCount: number | null
 }
 
 export async function selectedForPlan(ctx: AssetContext): Promise<{ rows: PlanSourceRow[]; outsideScope: number }> {
@@ -474,7 +494,7 @@ export async function selectedForPlan(ctx: AssetContext): Promise<{ rows: PlanSo
   const [[rows], [total]] = await Promise.all([
     query<Row[]>(
       `SELECT v.category, v.object_id, v.name, v.bg_id, v.env_id, v.parent_object_id, m.reconcile_status,
-              m.target_object_id, ${DIFF_COUNT_SQL} AS diff_count
+              m.target_object_id, ${DIFF_COUNT_SQL} AS diff_count, ${ACCESS_COUNT_SQL} AS access_count
          FROM migration_selection s
          JOIN ${source(ctx)} ON v.category = s.category AND v.object_id = s.source_object_id
          ${m.sql}
@@ -495,7 +515,8 @@ export async function selectedForPlan(ctx: AssetContext): Promise<{ rows: PlanSo
       parentId: str(r.parent_object_id),
       reconcileStatus: str(r.reconcile_status),
       targetObjectId: str(r.target_object_id),
-      diffCount: r.diff_count == null ? null : Number(r.diff_count)
+      diffCount: r.diff_count == null ? null : Number(r.diff_count),
+      accessCount: r.access_count == null ? null : Number(r.access_count)
     })),
     outsideScope: Math.max(0, Number(total[0]?.n ?? 0) - rows.length)
   }

@@ -10,15 +10,6 @@ import { registerSecret } from '../logging/redact'
 import { loginStarted, loginSucceeded } from '../logging/runLog'
 import { fetchWithRetry } from './rateLimit'
 
-export interface LoginArgs {
-  label: 'source' | 'target'
-  baseUrl: string
-  clientId: string
-  clientSecret: string
-  username: string
-  password: string
-}
-
 export interface LoginResult {
   ok: true
   orgName: string
@@ -40,15 +31,14 @@ export interface SessionInfo {
   username: string
 }
 
-export type AuthMethod = 'password' | 'browser'
-
 interface Session extends SessionInfo {
-  authMethod: AuthMethod
   clientId: string
-  // Only kept when a refresh or a browser re-login needs it. Memory only, never stored.
+  // Kept for refreshing the token and for signing in again. Memory only, never stored.
   clientSecret?: string
   // The SSO portal a browser sign-in started from, for signing in again.
   ssoPortalUrl?: string
+  // The callback ports a browser sign-in used, for signing in again.
+  loopbackPorts?: number[]
   accessToken: string
   // Epoch ms; undefined when the token response had no expires_in.
   expiresAt?: number
@@ -252,57 +242,6 @@ export function checkBaseUrl(label: 'source' | 'target', baseUrl: string): URL {
   return parsed
 }
 
-// Implements the Anypoint Platform Access Management (accounts) API: a single
-// password-grant call to POST /accounts/api/v2/oauth2/token (client_id,
-// client_secret, username, password) mints the access token, then
-// GET /accounts/api/profile resolves the org and user identity. This
-// Connected App type only supports grant_type=password — a separate
-// client_credentials call (no username/password) gets rejected with HTTP 400.
-export async function login(args: LoginArgs, opts: ReauthOptions = {}): Promise<LoginResult> {
-  const { label, baseUrl, clientId, clientSecret, username, password } = args
-  // Masked wherever they'd appear in a log line (RUN_LOGS_PLAN.md §2.4).
-  registerSecret(clientSecret, password)
-  // Logging this side in again starts a new login session log (RUN_LOGS_PLAN.md §2.1);
-  // signing in again during a run keeps the current one.
-  if (!opts.expectedOrgId) loginStarted(label, sessions.has(label === 'source' ? 'target' : 'source'))
-
-  logInfo(`Starting login for ${label} org at ${baseUrl}`, label)
-
-  if (!baseUrl.trim() || !clientId.trim() || !clientSecret.trim() || !username.trim() || !password.trim()) {
-    logError('base URL, client ID, client secret, username, and password are all required', label)
-    throw new Error(`${label}: base URL, client ID, client secret, username, and password are all required`)
-  }
-  checkBaseUrl(label, baseUrl)
-
-  logInfo('POST /accounts/api/v2/oauth2/token', label)
-  let tokenRes: Response
-  try {
-    tokenRes = await tokenRequest(label, baseUrl, {
-      grant_type: 'password',
-      client_id: clientId,
-      client_secret: clientSecret,
-      username,
-      password
-    })
-  } catch (err) {
-    logError(`could not reach ${baseUrl} — ${(err as Error).message}`, label)
-    throw new Error(`${label}: could not reach ${baseUrl} — ${(err as Error).message}`)
-  }
-
-  if (tokenRes.status === 401 || tokenRes.status === 403) {
-    logError('invalid username, password, client ID, or client secret', label)
-    throw new Error(`${label}: invalid username, password, client ID, or client secret`)
-  }
-  if (!tokenRes.ok) {
-    const detail = (await tokenRes.text().catch(() => '')).slice(0, 300).trim()
-    logError(`login failed (HTTP ${tokenRes.status})${detail ? ` — ${detail}` : ''}`, label)
-    throw new Error(`${label}: login failed (HTTP ${tokenRes.status})${detail ? ` — ${detail}` : ''}`)
-  }
-
-  const tokenBody = (await tokenRes.json()) as OAuth2TokenResponse
-  return completeLogin(label, baseUrl, tokenBody, { authMethod: 'password', clientId, clientSecret, ...opts })
-}
-
 // Signing in again while a run waits (BROWSER_LOGIN_PLAN.md §4.3): the new
 // session must be for the same org, or it is refused and the old one kept.
 export interface ReauthOptions {
@@ -313,16 +252,16 @@ export interface ReauthOptions {
 export function reauthDetails(
   label: 'source' | 'target'
 ):
-  | { authMethod: AuthMethod; baseUrl: string; clientId: string; clientSecret?: string; ssoPortalUrl?: string; orgId: string; username: string }
+  | { baseUrl: string; clientId: string; clientSecret?: string; ssoPortalUrl?: string; loopbackPorts?: number[]; orgId: string; username: string }
   | undefined {
   const s = sessions.get(label)
   return (
     s && {
-      authMethod: s.authMethod,
       baseUrl: s.baseUrl,
       clientId: s.clientId,
       clientSecret: s.clientSecret,
       ssoPortalUrl: s.ssoPortalUrl,
+      loopbackPorts: s.loopbackPorts,
       orgId: s.orgId,
       username: s.username
     }
@@ -335,7 +274,7 @@ export async function completeLogin(
   label: 'source' | 'target',
   baseUrl: string,
   tokenBody: OAuth2TokenResponse,
-  meta: { authMethod: AuthMethod; clientId: string; clientSecret?: string; ssoPortalUrl?: string } & ReauthOptions
+  meta: { clientId: string; clientSecret?: string; ssoPortalUrl?: string; loopbackPorts?: number[] } & ReauthOptions
 ): Promise<LoginResult> {
   if (!tokenBody.access_token) {
     logError('login response did not include an access token', label)
@@ -363,17 +302,16 @@ export async function completeLogin(
   // Business Group creation needs an ownerId (see replicate.ts) — no verified
   // example response exists for that field, so we default it to the
   // authenticating user's own profile id, the only owner we can vouch for.
-  // The client secret is kept (memory only) when a refresh needs it, or for a
-  // browser sign-in, whose re-login needs it again (BROWSER_LOGIN_PLAN.md §4.3).
-  const keepSecret = Boolean(tokenBody.refresh_token) || meta.authMethod === 'browser'
+  // The client secret is kept (memory only): a refresh and a sign-in again both need it
+  // (BROWSER_LOGIN_PLAN.md §4.3).
   if (devSessionTtlMs) logInfo(`Dev: this session lapses in ${devSessionTtlMs / 1000}s, with no refresh`, label)
   const lifetimeMs = devSessionTtlMs ?? lifetimeOf(tokenBody)
   const session: Session = {
     baseUrl,
-    authMethod: meta.authMethod,
     clientId: meta.clientId,
-    clientSecret: keepSecret ? meta.clientSecret : undefined,
+    clientSecret: meta.clientSecret,
     ssoPortalUrl: meta.ssoPortalUrl,
+    loopbackPorts: meta.loopbackPorts,
     accessToken: tokenBody.access_token,
     expiresAt: lifetimeMs !== undefined ? Date.now() + lifetimeMs : undefined,
     lifetimeMs,

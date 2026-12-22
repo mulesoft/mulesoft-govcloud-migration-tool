@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react'
 import GuideMarkdown from './GuideMarkdown'
 import { HELP_PAGES } from './guide'
 import { useHelp } from './HelpContext'
@@ -103,7 +103,8 @@ export default function HelpPanel(): JSX.Element | null {
       </div>
       <div className="help-toc">
         <select aria-label="Guide chapter" value={page.id} onChange={(e) => open(e.target.value as typeof page.id)}>
-          {HELP_PAGES.map((p) => (
+          {/* The CI/CD Setup chapters are shown whole-page on their own tab, not here. */}
+          {HELP_PAGES.filter((p) => !p.id.startsWith('cicd-') || p.id === page.id).map((p) => (
             <option key={p.id} value={p.id}>
               {p.title}
             </option>

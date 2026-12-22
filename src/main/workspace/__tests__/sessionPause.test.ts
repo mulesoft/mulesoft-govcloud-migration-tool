@@ -11,7 +11,7 @@ vi.mock('electron', () => ({ BrowserWindow: { getAllWindows: () => [] } }))
 vi.mock('../../logging/logger', () => ({ logInfo: vi.fn(), logError: vi.fn() }))
 vi.mock('../../anypoint/authenticate', () => ({
   sessionExpired: (label: string) => auth.expired.has(label),
-  reauthDetails: (label: string) => ({ authMethod: 'browser', orgId: `${label}-org`, clientSecret: 'kept' })
+  reauthDetails: (label: string) => ({ orgId: `${label}-org`, clientSecret: 'kept' })
 }))
 
 import { RELOGIN_TIMEOUT_ACTOR, RELOGIN_WAIT_MS, retryAfterSignIn, setReloginNotifier, type ReloginRequest } from '../sessionPause'
@@ -56,7 +56,7 @@ describe('retryAfterSignIn', () => {
     const pending = retryAfterSignIn(RUN, keepAlive, step)
 
     await vi.advanceTimersByTimeAsync(3 * 60 * 1000)
-    expect(notices).toEqual([{ runId: RUN, label: 'target', orgId: 'target-org', method: 'browser', needsSecret: false, ssoPortal: false, waiting: true }])
+    expect(notices).toEqual([{ runId: RUN, label: 'target', orgId: 'target-org', ssoPortal: false, waiting: true }])
     expect(keepAlive.mock.calls.length).toBeGreaterThanOrEqual(2)
     expect(step).toHaveBeenCalledTimes(1)
 

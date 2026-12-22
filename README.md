@@ -72,8 +72,7 @@ before you run Execute.
   2. **A Connected App (client ID + client secret) in each org**, set up for browser sign-in as
      described in [the Connect chapter of the user guide](docs/guide/01-connect.md): acts on behalf of a user,
      Authorization Code + Refresh Token, redirect URIs `http://127.0.0.1:53682/callback` and
-     `http://127.0.0.1:53683/callback`. The Advanced (password) sign-in needs an app that allows
-     the `password` grant instead.
+     `http://127.0.0.1:53683/callback` (plus one per extra port set under Callback ports).
 - Nothing else: the local database is built in (§5).
 
 ### Install & launch
@@ -97,8 +96,7 @@ See [the Connect chapter of the user guide](docs/guide/01-connect.md).
 ### Using the app
 
 1. **Connect.** In each card, enter the control plane, Connected App client ID and client secret,
-   then **Sign in with browser** and sign in on the page that opens. For a control plane without
-   browser sign-in, use **Advanced: sign in with client secret, username and password**. Sign in to
+   then **Sign in with browser** and sign in on the page that opens. Sign in to
    the source, then the target. Both must be signed in to different orgs before you can continue.
 2. **Create a wave** and pick its scope: the business groups and environments it covers. A wave is
    saved, so you can close the app and come back to it.
@@ -131,9 +129,7 @@ Both orgs are authenticated **independently**. Each has its own session and its 
    opens the portal, then **Finish sign-in** reuses that browser session (no `prompt=login`).
    Main exchanges the code for an access token and a refresh token
    (`POST /accounts/api/v2/oauth2/token`, `scope=full offline_access`).
-3. **Advanced: sign in with client secret, username and password** calls `window.api.login(...)`,
-   which uses the `password` grant. This is for control planes without browser sign-in.
-4. Either way, main reads `GET /accounts/api/profile` for the org and user, and keeps the session
+3. Main reads `GET /accounts/api/profile` for the org and user, and keeps the session
    (tokens, org ID, user ID) in an in-memory `Map<'source' | 'target', Session>`. The renderer only
    gets `{ orgName, orgId, userFullName, username, silentRefresh }`, never a token or a secret.
    The card shows the org ID, because two orgs can share a name. Continue stays disabled while
@@ -156,7 +152,7 @@ work around in code. See [the Connect chapter of the user guide](docs/guide/01-c
 ## 3. Troubleshooting
 
 - **`npm run dev` fails with `Error: Electron uninstall`, or `Cannot find module
-  @rollup/rollup-<platform>`** — these are both npm optional-dependency install glitches, not a
+  @rolldown/binding-<platform>`** — these are both npm optional-dependency install glitches, not a
   problem with this project's code. This repo's `package.json` already has a `postinstall` script
   (`node node_modules/electron/install.js`) that prevents the Electron one going forward. If either
   still happens (e.g. after switching Node/npm versions), do one clean reinstall and it will
@@ -172,9 +168,6 @@ work around in code. See [the Connect chapter of the user guide](docs/guide/01-c
 - **Browser sign-in problems** (an Anypoint error after sign-in, a rejected secret, no silent
   refresh, busy ports) — see the troubleshooting table in
   [the Connect chapter of the user guide](docs/guide/01-connect.md).
-- **`HTTP 400` on password login** — double-check the base URL is the correct regional/gov Anypoint control
-  plane URL for that org, and that client ID/secret belong to a Connected App that allows the
-  `password` grant.
 - **A create call fails with a `400`/`403` naming a specific field** — the Anypoint API's error
   message is authoritative; it usually names the exact disallowed/required field. This has already
   been hit and fixed twice during development (an unsupported `activeOrganizationId` field on
@@ -234,11 +227,11 @@ the main process through a small, explicitly whitelisted IPC surface exposed via
 
 | Layer | Technology | Notes |
 |---|---|---|
-| Desktop shell | **Electron 44** | Cross-platform (macOS/Windows/Linux) native window host |
-| Build/dev tooling | **electron-vite 3** + **Vite 6** | Separate build pipelines for main / preload / renderer; HMR for the renderer in dev |
-| Main process | **Node.js** (via Electron) + **TypeScript 5** | All network calls, session/token storage, IPC handlers |
+| Desktop shell | **Electron 45** | Cross-platform (macOS/Windows/Linux) native window host |
+| Build/dev tooling | **electron-vite 6** + **Vite 8** | Separate build pipelines for main / preload / renderer; HMR for the renderer in dev |
+| Main process | **Node.js** (via Electron) + **TypeScript 7** | All network calls, session/token storage, IPC handlers |
 | Preload script | TypeScript, compiled to **CommonJS** | Bridges main ↔ renderer via `contextBridge.exposeInMainWorld` |
-| Renderer (UI) | **React 18** + TypeScript | Functional components and hooks, no external state library. Waves, plans and runs are read from the main process; only view preferences (open tab and stage) are kept in `localStorage` |
+| Renderer (UI) | **React 19** + TypeScript | Functional components and hooks, no external state library. Waves, plans and runs are read from the main process; only view preferences (open tab and stage) are kept in `localStorage` |
 | Styling | Plain CSS (`src/renderer/src/styles/global.css`) | No CSS framework |
 | HTTP client | Native `fetch` (Node's built-in, available in Electron's main process) | No axios/got — kept dependency-free |
 | Type safety | `tsc --noEmit` against two project configs (`tsconfig.node.json` for main/preload, `tsconfig.web.json` for renderer) | Run via `npm run typecheck`; also runs automatically before `npm run build` |
@@ -292,7 +285,7 @@ IPC channel; there is no generic "invoke any channel" escape hatch. The groups a
 
 | Group | Examples |
 |---|---|
-| Sign-in | `browserLogin`, `cancelBrowserLogin`, `reopenBrowserLogin`, `login` (password grant), `logout`, `reauthenticate`, `getLoginSettings` |
+| Sign-in | `browserLogin`, `cancelBrowserLogin`, `reopenBrowserLogin`, `logout`, `reauthenticate`, `getLoginSettings` |
 | Database | `getDbStatus` (whether the local database opened at launch), `reconcilePhase`, `acknowledgeDifference` |
 | Waves and scope | `listWaves`, `createWave`, `updateWave`, `getWaveScope`, `setWaveScope`, `getSourceStructure` |
 | Discover | `syncModule`, `queryAssets`, `getAssetDetail`, `getSelection`, `setSelection`, `setSelectionMatching`, `clearSelection`, `recheckAsset`, `setAutoSync` |
@@ -310,7 +303,7 @@ path on disk.
 
 | Part | File | What it does |
 |---|---|---|
-| Connect | `screens/ConnectScreen.tsx` | One card each for the source and target org: control plane, Connected App client ID and secret, then **Sign in with browser** (or the Advanced password sign-in). Continue is enabled once both are signed in to different orgs. |
+| Connect | `screens/ConnectScreen.tsx` | One card each for the source and target org: control plane, Connected App client ID and secret, then **Sign in with browser** (or from the SSO portal). Continue is enabled once both are signed in to different orgs. |
 | Workspace shell | `workspace/WorkspaceShell.tsx` | Header with the org pair, the open wave, its scope and the age of the last sync. Below it, the tabs: **Overview** and one per module, in dependency order (Access Management, Exchange, API Manager, Anypoint MQ, Network Configurations, Runtime Manager). |
 | Wave scope | `workspace/ScopePicker.tsx` | Picks the business groups and environments a wave covers. |
 | Stage rail | `workspace/StageRail.tsx` | Discover → Plan → Execute → Report for the open module. |
@@ -335,7 +328,7 @@ aborting the whole category fetch.
 
 | Purpose | Method & path | Used by |
 |---|---|---|
-| Connected App token (password grant) | `POST /accounts/api/v2/oauth2/token` | `authenticate.ts` |
+| Connected App token (authorization code and refresh) | `POST /accounts/api/v2/oauth2/token` | `authenticate.ts` |
 | Get authenticated user's profile/org | `GET /accounts/api/profile` | `authenticate.ts` |
 | Get business group hierarchy | `GET /accounts/api/organizations/{orgId}/hierarchy` | `inventory.ts` (read), `replicate.ts` (read both sides) |
 | Get org details (per business group node) | `GET /accounts/api/organizations/{id}` | `inventory.ts` (read) |
@@ -434,6 +427,9 @@ each `pom.xml` you pick beside the original, plus a report of what changed.
 npm run typecheck   # tsc --noEmit against both the main/preload and renderer configs
 npm run build       # typecheck + production build (out/ directory)
 npm run preview     # run the built app without the dev server
+npm run pack        # build and write an unpacked app to dist/ (quick check)
+npm run dist:mac    # installers in dist/: .dmg and .zip for arm64 and x64 (unsigned)
+npm run dist:win    # installer in dist/: NSIS setup .exe for x64 (unsigned)
 npm run test:db     # unit tests (see Testing below)
 DEV_SESSION_TTL_SECONDS=120 npm run dev   # dev only: sessions lapse after 2 min, to try the sign-in pause
 ```
@@ -487,8 +483,7 @@ http://127.0.0.1:53683/callback
 ```
 
 The app tries the first port and falls back to the second if it is busy. The requested scope is
-`full offline_access`. The client secret is only used by the advanced password sign-in, and is never
-saved.
+`full offline_access`. The client secret is never saved.
 
 ### Saved login settings
 
@@ -499,7 +494,6 @@ written atomically with file mode `0600`:
 |---|---|
 | `baseUrl` | Control plane URL. Must be `https` and its host must be in `ALLOWED_ANYPOINT_HOSTS`. |
 | `clientId` | Connected App client ID. Letters, digits, `_` and `-`, 1 to 128 characters. |
-| `method` | `browser` or `password`. |
 | `ssoPortalUrl` | Optional SSO portal link. `https`, no user name or password in the URL, at most 2048 characters. |
 
 No secret, token or user name is stored. An entry that fails validation is ignored (an invalid SSO
@@ -521,13 +515,6 @@ portal link is dropped on its own). Delete the file to forget the saved values.
 | `login-settings.json` | Saved login settings, above. |
 | `network-raw/<name>.json` | Raw Network Configurations responses, overwritten on each Discover. |
 | `runtime-artifacts/` | Runtime application JARs downloaded for migration. |
-
-### Local development defaults
-
-To skip retyping credentials while developing, copy `src/renderer/src/devDefaults.example.ts` to
-`src/renderer/src/devDefaults.local.ts` and fill it in. The file is in `.gitignore`, is loaded only
-in dev builds, and only when you click **Fill dev defaults** on the Connect screen. It holds real
-credentials: never commit it, and never paste it into an issue or pull request.
 
 ### Tool configuration
 
@@ -556,3 +543,5 @@ Do not report security issues in GitHub Issues. See [SECURITY.md](SECURITY.md).
 
 Copyright (c) 2026 Salesforce, Inc. Licensed under the [Apache License 2.0](LICENSE.txt).
 Third-party dependency licenses are listed in the dependency license report.
+Optional dependencies that are replaced with empty local packages to keep their licenses out of the tree are
+listed in [stubs/README.md](stubs/README.md).

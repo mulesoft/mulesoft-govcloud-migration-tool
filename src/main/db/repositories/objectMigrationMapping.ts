@@ -28,6 +28,8 @@ export interface ObjectMigrationMappingRow {
   diff?: unknown
   diffJson?: unknown
   updatedBy?: string | null
+  // Users only (UserMatchInfo, schema v8). Absent keeps the stored one.
+  match?: unknown
 }
 
 // SQLite evaluates every DO UPDATE assignment against the existing row
@@ -39,8 +41,8 @@ export interface ObjectMigrationMappingRow {
 const SQL = `INSERT INTO object_migration_mapping (
   source_org_id, target_org_id, phase, category, source_object_id, source_object_name,
   match_key, target_object_id, target_object_name, reconcile_status, detail,
-  acknowledged_at, last_reconciled_at, module, source_bg_id, source_env_id, diff_json, updated_by
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  acknowledged_at, last_reconciled_at, module, source_bg_id, source_env_id, diff_json, updated_by, match_json
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (source_org_id, target_org_id, category, source_object_id) DO UPDATE SET
   ack_reason = CASE WHEN excluded.reconcile_status = 'differs_acknowledged' THEN ack_reason ELSE NULL END,
   updated_by = CASE WHEN excluded.reconcile_status = 'differs_acknowledged' AND reconcile_status = 'differs_acknowledged'
@@ -56,7 +58,8 @@ ON CONFLICT (source_org_id, target_org_id, category, source_object_id) DO UPDATE
   module = excluded.module,
   source_bg_id = excluded.source_bg_id,
   source_env_id = excluded.source_env_id,
-  diff_json = excluded.diff_json`
+  diff_json = excluded.diff_json,
+  match_json = COALESCE(excluded.match_json, match_json)`
 
 export async function upsertObjectMigrationMapping(row: ObjectMigrationMappingRow): Promise<void> {
   await execute(SQL, [
@@ -77,7 +80,8 @@ export async function upsertObjectMigrationMapping(row: ObjectMigrationMappingRo
     row.sourceBgId ?? null,
     row.sourceEnvId ?? null,
     jsonParam(row.diff),
-    row.updatedBy ?? null
+    row.updatedBy ?? null,
+    jsonParam(row.match)
   ])
 }
 

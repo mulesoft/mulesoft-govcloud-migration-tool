@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type JSX } from 'react'
 import type { FollowUp, ModuleReport as Report, ReportRow, WorkspaceModule } from '../../../shared/workspaceTypes'
 import { invalidateCatalog, useCatalogQuery } from './useCatalogQuery'
 import ResolveFollowUpDialog from './ResolveFollowUpDialog'
@@ -16,6 +16,7 @@ import StageTitle from './StageTitle'
 import HelpButton from '../help/HelpButton'
 import ConsolidatedReport from './ConsolidatedReport'
 import { consolidatedCsv, download, toCsv } from './reportExport'
+import CsvEncodingSelect from './CsvEncodingSelect'
 
 // Report stage of a ported module (MIGRATION_WORKSPACE_PLAN.md §5, W-4f):
 // each object's latest outcome over the wave's runs, new connected-app client
@@ -177,6 +178,7 @@ export default function ModuleReport({ waveId, module, title, onBack }: Props): 
         >
           Export follow-ups CSV
         </button>
+        <CsvEncodingSelect />
         <HelpButton page="report" section="exports" />
         {q.error && <span className="status-error">{q.error}</span>}
         {exportError && <span className="status-error">Export failed: {exportError}</span>}

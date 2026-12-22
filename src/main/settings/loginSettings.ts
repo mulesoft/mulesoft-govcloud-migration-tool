@@ -9,22 +9,21 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ALLOWED_ANYPOINT_HOSTS } from '../anypoint/allowedHosts'
 import { checkSsoPortalUrl } from '../../shared/loginHosts'
+import { checkLoopbackPorts, DEFAULT_LOOPBACK_PORTS } from '../../shared/loginPorts'
 import { logError } from '../logging/logger'
 
 // What the Connect screen fills in next time (BROWSER_LOGIN_PLAN.md §4.6):
-// the control plane, client ID and SSO portal link per side, and how that
-// side signed in.
+// the control plane, client ID and SSO portal link per side.
 // Never a secret, a token or a username. Main reads and writes it; the
 // renderer only gets the checked values.
-
-export type LoginMethod = 'browser' | 'password'
 
 export interface SavedLogin {
   baseUrl: string
   clientId: string
-  method: LoginMethod
   // Browser sign-in from an SSO portal (BROWSER_LOGIN_PLAN.md §4.10).
   ssoPortalUrl?: string
+  // The loopback ports this side's Connected App has registered; only kept when not the defaults.
+  loopbackPorts?: number[]
 }
 
 export type LoginSettings = Partial<Record<'source' | 'target', SavedLogin>>
@@ -39,7 +38,6 @@ function settingsPath(): string {
 function checked(value: unknown): SavedLogin | undefined {
   const v = value as Partial<SavedLogin> | null
   if (!v || typeof v.baseUrl !== 'string' || typeof v.clientId !== 'string') return undefined
-  if (v.method !== 'browser' && v.method !== 'password') return undefined
   if (!CLIENT_ID.test(v.clientId)) return undefined
   let url: URL
   try {
@@ -49,7 +47,15 @@ function checked(value: unknown): SavedLogin | undefined {
   }
   if (url.protocol !== 'https:' || !ALLOWED_ANYPOINT_HOSTS.includes(url.hostname)) return undefined
   const portal = typeof v.ssoPortalUrl === 'string' ? checkSsoPortalUrl(v.ssoPortalUrl) : undefined
-  return { baseUrl: url.origin, clientId: v.clientId, method: v.method, ...(portal ? { ssoPortalUrl: portal } : {}) }
+  // Bad ports fall back to the defaults; the rest of the entry is still good.
+  const ports = checkLoopbackPorts(v.loopbackPorts)
+  const custom = 'ports' in ports && ports.ports.join() !== DEFAULT_LOOPBACK_PORTS.join() ? ports.ports : undefined
+  return {
+    baseUrl: url.origin,
+    clientId: v.clientId,
+    ...(portal ? { ssoPortalUrl: portal } : {}),
+    ...(custom ? { loopbackPorts: custom } : {})
+  }
 }
 
 export function getLoginSettings(): LoginSettings {

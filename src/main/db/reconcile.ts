@@ -28,21 +28,25 @@ import { httpStatusOf, requireSession } from '../anypoint/httpClient'
 import {
   enrichBusinessGroups,
   fetchBusinessGroupNodes,
+  fetchIdentityProviders,
   fetchInventory,
   fetchOpenInvites,
   InventoryItem,
-  InventoryCategoryKey
+  InventoryCategoryKey,
+  ensureRoleNames,
+  roleNameOf
 } from '../anypoint/inventory'
-import { bgMap, describePlaces, envMap, pairBusinessGroups, structure } from '../catalog/structure'
+import { bgMap, describePlaces, envMap, pairBusinessGroups, structure, type OrgStructure } from '../catalog/structure'
 import { logError, logInfo } from '../logging/logger'
 import {
   isBuiltInRoleGroup,
   mapPermissionScopes,
   mapRoleEntries,
   mapTeamRoles,
+  pairTeams,
   permissionScopeEntries,
+  placeName,
   roleGroupMatchKey,
-  roleGroupMemberEmails,
   roleGroupRoleEntries,
   ScopeEntry,
   teamRoleEntries,
@@ -82,8 +86,14 @@ import {
   FIELD_KEYS as TARGET_TEAM_FIELD_KEYS
 } from './repositories/targetTeams'
 import { upsertUser, setUserAccess, UserRow, FIELD_KEYS as USER_FIELD_KEYS } from './repositories/users'
-import type { UserAccess } from '../../shared/workspaceTypes'
+import type { UserAccess, UserMatchInfo } from '../../shared/workspaceTypes'
+import { getIdentityProviders, getSavedLinks, providerNameKey, replaceIdentityProviders, resolveLinks } from './repositories/identityProviders'
+import { getUserPicks } from './repositories/userTargetPicks'
+import { candidateOf, matchUsers, MatchProvider, MatchUser, ProviderLink } from './userMatch'
+import { compareUserAccess } from './userAccessDiff'
+import { accessContext } from './userAccessContext'
 import {
+  setTargetUserAccess,
   upsertTargetUser,
   TargetUserRow,
   FIELD_KEYS as TARGET_USER_FIELD_KEYS
@@ -410,7 +420,8 @@ async function writeMapping(
   status: string,
   detail?: string | null,
   acknowledgedAt?: Date | string | null,
-  diff?: CompareEntry[] | null
+  diff?: CompareEntry[] | null,
+  match?: UserMatchInfo
 ): Promise<void> {
   const scope = sourceScope(category, sourceOrgId, sourceItem)
   await upsertObjectMigrationMapping({
@@ -431,7 +442,8 @@ async function writeMapping(
     reconcileStatus: status,
     detail: detail ?? null,
     acknowledgedAt: acknowledgedAt ?? null,
-    lastReconciledAt: new Date()
+    lastReconciledAt: new Date(),
+    match
   })
 }
 
@@ -712,16 +724,16 @@ async function reconcileTeamsCategory(phase: string): Promise<CategoryRollup> {
     )
   }
 
-  const [{ orgIdMapping }, envIdMapping] = await Promise.all([bgMap(), envMap()])
+  const [{ orgIdMapping }, envIdMapping, targetStructure] = await Promise.all([bgMap(), envMap(), structure('target'), ensureRoleNames()])
 
-  const targetByName = new Map(targetTeams.items.map((t) => [t.name.toLowerCase(), t]))
+  const paired = pairTeams(sourceTeams.items, targetTeams.items)
   let matched = 0
   let pending = 0
   let differs = 0
 
   for (const team of sourceTeams.items) {
     const matchKey = team.name.toLowerCase()
-    const targetItem = targetByName.get(matchKey)
+    const targetItem = paired.get(team.id)
 
     if (!targetItem) {
       await writeMapping(phase, category, sourceSession.orgId, targetSession.orgId, team, undefined, matchKey, 'pending')
@@ -731,7 +743,7 @@ async function reconcileTeamsCategory(phase: string): Promise<CategoryRollup> {
 
     const diff = mergeDiffs(
       diffFields(category, team.raw, targetItem.raw),
-      diffTeamRoles(team.raw, targetItem.raw, orgIdMapping, envIdMapping)
+      diffTeamRoles(team.raw, targetItem.raw, orgIdMapping, envIdMapping, targetStructure)
     )
     const resolved = await resolveFieldStatus(sourceSession.orgId, targetSession.orgId, category, team.id, diff)
     await writeMapping(
@@ -763,6 +775,7 @@ const records = (v: unknown): Record<string, unknown>[] => {
 function userAccess(raw: Record<string, unknown>): UserAccess {
   return {
     identityProviders: records(raw.identityProviderProfiles).map((p) => ({
+      ...(p.providerId ? { providerId: String(p.providerId) } : {}),
       name: String(p.providerName ?? p.providerId ?? ''),
       idpUserName: p.idpUserName ? String(p.idpUserName) : null,
       federated: p.isFederated === true
@@ -784,6 +797,37 @@ function userEmailOf(item: InventoryItem): string {
   return String(item.raw.email ?? item.detail ?? '').toLowerCase()
 }
 
+export function matchUserOf(item: InventoryItem): MatchUser {
+  return {
+    id: item.id,
+    username: String(item.raw.username ?? ''),
+    email: userEmailOf(item),
+    name: item.name,
+    providers: userAccess(item.raw)
+      .identityProviders.filter((p) => p.federated)
+      .map((p) => ({ id: p.providerId ?? null, name: p.name, idpUserName: p.idpUserName }))
+  }
+}
+
+// Each source provider's link as Discover's Identity providers card shows it (the provider lists of the last read).
+async function providerLinks(sourceOrgId: string, targetOrgId: string): Promise<(p: MatchProvider) => ProviderLink> {
+  const [source, target, saved] = await Promise.all([
+    getIdentityProviders('source', sourceOrgId),
+    getIdentityProviders('target', targetOrgId),
+    getSavedLinks(sourceOrgId, targetOrgId)
+  ])
+  const rows = resolveLinks(source.providers, target.providers, saved)
+  const byId = new Map(rows.map((r) => [r.source.id, r]))
+  const byName = new Map(rows.map((r) => [providerNameKey(r.source.name), r]))
+  return (p) => {
+    const row = (p.id ? byId.get(p.id) : undefined) ?? byName.get(providerNameKey(p.name))
+    // A provider missing from the source list: the target provider with the same name, on the target user's profile.
+    if (!row) return { kind: 'linked', id: null, name: p.name }
+    if (row.target) return { kind: 'linked', id: row.target.id, name: row.target.name }
+    return row.linkedBy === 'user' && !row.targetGone ? { kind: 'not_in_target' } : { kind: 'none' }
+  }
+}
+
 async function reconcileUsersCategory(phase: string): Promise<CategoryRollup> {
   const category: PhaseCategoryKey = 'users'
   const sourceSession = requireSession('source')
@@ -803,6 +847,18 @@ async function reconcileUsersCategory(phase: string): Promise<CategoryRollup> {
     })
   ])
 
+  // Both orgs' identity providers, for Discover's Identity providers card. Unreadable: the last list read is kept.
+  for (const label of ['source', 'target'] as const) {
+    try {
+      await replaceIdentityProviders(label, requireSession(label).orgId, await fetchIdentityProviders(label))
+    } catch (err) {
+      if (httpStatusOf(err) === 401) throw err
+      const warning = `${label === 'source' ? 'Source' : 'Target'} identity providers not readable (${(err as Error).message}): the Identity providers card shows the last list read`
+      logError(`reconcile: ${warning}`, label)
+      warnings.push(warning)
+    }
+  }
+
   for (const user of sourceUsers.items) {
     await upsertUser(
       buildRow<UserRow>(category, USER_FIELD_KEYS, user.raw, { id: user.id, organizationId: sourceSession.orgId })
@@ -817,68 +873,86 @@ async function reconcileUsersCategory(phase: string): Promise<CategoryRollup> {
         organizationId: targetSession.orgId
       })
     )
+    await setTargetUserAccess(targetSession.orgId, user.id, userAccess(user.raw))
   }
 
-  const targetByEmail = new Map<string, InventoryItem>()
-  for (const user of targetUsers.items) {
-    const email = userEmailOf(user)
-    if (email) targetByEmail.set(email, user)
-  }
+  // Match on email + identity provider (USER_ONBOARDING_PLAN.md P4), with the links as Discover's card shows them.
+  const linkOf = await providerLinks(sourceSession.orgId, targetSession.orgId)
+  const picks = await getUserPicks(sourceSession.orgId, targetSession.orgId)
+  const sourceById = new Map(sourceUsers.items.map((u) => [u.id, u]))
+  const targetById = new Map(targetUsers.items.map((u) => [u.id, u]))
+  const matches = matchUsers(sourceUsers.items.map(matchUserOf), targetUsers.items.map(matchUserOf), linkOf, picks)
+  const matchedUsers = [...matches].filter(([, m]) => m.status === 'matched').map(([id]) => sourceById.get(id)!)
+  const access = matchedUsers.length > 0 ? await accessContext(sourceSession.orgId, targetSession.orgId, matchedUsers) : undefined
 
   let matched = 0
   let pending = 0
   let differs = 0
 
-  for (const user of sourceUsers.items) {
+  for (const [sourceId, m] of matches) {
+    const user = sourceById.get(sourceId)!
     const email = userEmailOf(user)
-    const targetItem = email ? targetByEmail.get(email) : undefined
+    const match: UserMatchInfo = {
+      sourceProviders: matchUserOf(user).providers.map((p) => p.name),
+      target: m.target && candidateOf(m.target),
+      candidates: m.candidates.map(candidateOf),
+      byHand: m.byHand,
+      heldBy: m.heldBy
+    }
+    const write = (status: string, targetItem?: InventoryItem, detail?: string | null, ackAt?: Date | string | null, diff?: CompareEntry[] | null) =>
+      writeMapping(phase, category, sourceSession.orgId, targetSession.orgId, user, targetItem, email, status, detail, ackAt, diff, match)
 
-    if (!targetItem) {
-      // An invited user only appears in the target once they accept, so an open invite counts as done, whoever sent it.
-      const invite = email ? openInvites?.get(email) : undefined
-      if (invite) {
-        const detail = [
-          `invite pending in the target`,
-          invite.invitedTo && `to ${invite.invitedTo}`,
-          invite.invitedBy && `sent by ${invite.invitedBy}`,
-          invite.invitedAt && `on ${invite.invitedAt.slice(0, 10)}`,
-          invite.expiresAt && `expires ${invite.expiresAt.slice(0, 10)}`
-        ]
-          .filter(Boolean)
-          .join(' ')
-        await writeMapping(phase, category, sourceSession.orgId, targetSession.orgId, user, undefined, email, 'invited', detail)
-        matched++
-        continue
-      }
-      // The invite list wins when it was read: an invite the tool sent that has expired or was cancelled is pending again.
-      const existing = openInvites ? undefined : await getObjectMigrationMapping(sourceSession.orgId, targetSession.orgId, category, user.id)
-      if (existing?.reconcileStatus === 'invited') {
-        await writeMapping(phase, category, sourceSession.orgId, targetSession.orgId, user, undefined, email, 'invited', existing.detail)
-        matched++
-        continue
-      }
-      await writeMapping(phase, category, sourceSession.orgId, targetSession.orgId, user, undefined, email, 'pending')
-      pending++
+    if (m.status === 'matched') {
+      const targetItem = targetById.get(m.target!.id)!
+      // The five fields, then each team, role group and direct role the target user hasn't got.
+      const compared = compareUserAccess(user.raw, targetItem.raw, access!)
+      match.access = compared.info
+      const accessDiff: FieldDiff | null = compared.entries.length
+        ? { fields: compared.entries.map((e) => e.field), detail: compared.entries.map((e) => `${e.field}: ${e.target}`).join('; '), entries: compared.entries }
+        : null
+      const diff = mergeDiffs(diffFields(category, user.raw, targetItem.raw), accessDiff)
+      const resolved = await resolveFieldStatus(sourceSession.orgId, targetSession.orgId, category, user.id, diff)
+      await write(resolved.status, targetItem, resolved.detail, resolved.acknowledgedAt, resolved.diff)
+      if (resolved.status === 'differs') differs++
+      else matched++
+      continue
+    }
+    if (m.status === 'ambiguous' || m.status === 'conflict') {
+      await write(m.status, undefined, m.detail)
+      differs++
       continue
     }
 
-    const diff = diffFields(category, user.raw, targetItem.raw)
-    const resolved = await resolveFieldStatus(sourceSession.orgId, targetSession.orgId, category, user.id, diff)
-    await writeMapping(
-      phase,
-      category,
-      sourceSession.orgId,
-      targetSession.orgId,
-      user,
-      targetItem,
-      email,
-      resolved.status,
-      resolved.detail,
-      resolved.acknowledgedAt,
-      resolved.diff
-    )
-    if (resolved.status === 'differs') differs++
-    else matched++
+    // No target user: an invited user only appears in the target once they accept, so an open invite counts as done, whoever sent it.
+    const invite = email ? openInvites?.get(email) : undefined
+    if (invite) {
+      const detail = [
+        `invite pending in the target`,
+        invite.invitedTo && `to ${invite.invitedTo}`,
+        invite.invitedBy && `sent by ${invite.invitedBy}`,
+        invite.invitedAt && `on ${invite.invitedAt.slice(0, 10)}`,
+        invite.expiresAt && `expires ${invite.expiresAt.slice(0, 10)}`
+      ]
+        .filter(Boolean)
+        .join(' ')
+      await write('invited', undefined, detail)
+      matched++
+      continue
+    }
+    // The invite list wins when it was read: an invite the tool sent that has expired or was cancelled is pending again.
+    const existing = openInvites ? undefined : await getObjectMigrationMapping(sourceSession.orgId, targetSession.orgId, category, user.id)
+    if (existing?.reconcileStatus === 'invited') {
+      await write('invited', undefined, existing.detail)
+      matched++
+      continue
+    }
+    if (m.status === 'idp_mismatch' || m.status === 'idp_not_linked') {
+      await write(m.status, undefined, m.detail)
+      differs++
+      continue
+    }
+    await write('pending')
+    pending++
   }
 
   return { sourceCount: sourceUsers.items.length, targetCount: targetUsers.items.length, matched, pending, differs, warnings }
@@ -919,12 +993,22 @@ function diffPermissionScopes(
   return setDiff('permissionScopes', sourceKeys.size, missing, unmapped.map((e) => e.context_params ?? {}), extra, describeScopes)
 }
 
-function describeTeamRoles(keys: string[]): string {
-  const shown = keys.slice(0, 10).map((k) => {
-    const [roleId, org, env] = k.split('|')
-    return env ? `${roleId} [org ${org} env ${env}]` : `${roleId} [org ${org}]`
-  })
-  return shown.join(', ') + (keys.length > 10 ? `, +${keys.length - 10} more` : '')
+// Role grant keys (target ids) by name, per place: "Root › BG / Env: Design Center Creator, Design Center Viewer".
+// No ';': parseFieldNames splits fields on it.
+function roleDescriber(target: OrgStructure): (keys: string[]) => string {
+  return (keys) => {
+    const byPlace = new Map<string, string[]>()
+    for (const k of keys) {
+      const [roleId, org, envId] = k.split('|')
+      const place = placeName(target, { org, envId: envId || undefined })
+      byPlace.set(place, [...(byPlace.get(place) ?? []), roleNameOf(roleId)])
+    }
+    const parts = [...byPlace]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([place, names]) => `${place}: ${names.sort((a, b) => a.localeCompare(b)).join(', ')}`)
+    const shown = parts.slice(0, 10).join(' · ') + (parts.length > 10 ? ` · +${parts.length - 10} more places` : '')
+    return shown.replace(/;/g, ',')
+  }
 }
 
 // Team role grants compared in target-id space, same approach as
@@ -933,14 +1017,15 @@ function diffTeamRoles(
   sourceRaw: Record<string, unknown>,
   targetRaw: Record<string, unknown>,
   orgIdMapping: Map<string, string>,
-  envIdMapping: Map<string, string>
+  envIdMapping: Map<string, string>,
+  target: OrgStructure
 ): FieldDiff | null {
   const { mapped, unmapped } = mapTeamRoles(sourceRaw, orgIdMapping, envIdMapping)
   const sourceKeys = new Set(mapped.map(teamRoleKey))
   const targetKeys = new Set(teamRoleEntries(targetRaw).map(teamRoleKey))
   const missing = [...sourceKeys].filter((k) => !targetKeys.has(k))
   const extra = [...targetKeys].filter((k) => !sourceKeys.has(k))
-  return setDiff('roles', sourceKeys.size, missing, unmapped.map((e) => e.context_params), extra, describeTeamRoles)
+  return setDiff('roles', sourceKeys.size, missing, unmapped.map((e) => e.context_params), extra, roleDescriber(target))
 }
 
 function mergeDiffs(a: FieldDiff | null, b: FieldDiff | null): FieldDiff | null {
@@ -1094,7 +1179,8 @@ function diffRoleGroupRoles(
   sourceRaw: Record<string, unknown>,
   targetRaw: Record<string, unknown>,
   orgIdMapping: Map<string, string>,
-  envIdMapping: Map<string, string>
+  envIdMapping: Map<string, string>,
+  target: OrgStructure
 ): FieldDiff | null {
   if (isBuiltInRoleGroup(sourceRaw)) return null
   const { mapped, unmapped } = mapRoleEntries(roleGroupRoleEntries(sourceRaw), orgIdMapping, envIdMapping)
@@ -1102,18 +1188,7 @@ function diffRoleGroupRoles(
   const targetKeys = new Set(roleGroupRoleEntries(targetRaw).map(teamRoleKey))
   const missing = [...sourceKeys].filter((k) => !targetKeys.has(k))
   const extra = [...targetKeys].filter((k) => !sourceKeys.has(k))
-  return setDiff('roles', sourceKeys.size, missing, unmapped.map((e) => e.context_params), extra, describeTeamRoles)
-}
-
-// Direct members compared by email. Members whose invite isn't accepted yet
-// show as missing until they join the target org.
-function diffRoleGroupMembers(sourceRaw: Record<string, unknown>, targetRaw: Record<string, unknown>): FieldDiff | null {
-  const targetEmails = new Set(roleGroupMemberEmails(targetRaw))
-  const sourceEmails = roleGroupMemberEmails(sourceRaw)
-  const missing = sourceEmails.filter((e) => !targetEmails.has(e))
-  const shown = (keys: string[]): string =>
-    keys.slice(0, 10).join(', ') + (keys.length > 10 ? `, +${keys.length - 10} more` : '')
-  return setDiff('members', sourceEmails.length, missing, [], [], shown)
+  return setDiff('roles', sourceKeys.size, missing, unmapped.map((e) => e.context_params), extra, roleDescriber(target))
 }
 
 // Role groups are per business group: each source group is matched to the
@@ -1124,7 +1199,7 @@ async function reconcileRoleGroupsCategory(phase: string, scope: ReconcileScope)
   const sourceSession = requireSession('source')
   const targetSession = requireSession('target')
 
-  const [{ orgIdMapping }, envIdMapping] = await Promise.all([bgMap(), envMap()])
+  const [{ orgIdMapping }, envIdMapping, targetStructure] = await Promise.all([bgMap(), envMap(), structure('target'), ensureRoleNames()])
   // The scope's groups, and the target groups they pair with.
   const targetScope = scope && new Set([...scope].flatMap((id) => orgIdMapping.get(id) ?? []))
   const [sourceGroups, targetGroups] = await Promise.all([
@@ -1173,12 +1248,10 @@ async function reconcileRoleGroupsCategory(phase: string, scope: ReconcileScope)
       continue
     }
 
+    // Members are compared on each user's row (P6: the Users step adds them).
     const diff = mergeDiffs(
-      mergeDiffs(
-        diffFields(category, group.raw, targetItem.raw),
-        diffRoleGroupRoles(group.raw, targetItem.raw, orgIdMapping, envIdMapping)
-      ),
-      diffRoleGroupMembers(group.raw, targetItem.raw)
+      diffFields(category, group.raw, targetItem.raw),
+      diffRoleGroupRoles(group.raw, targetItem.raw, orgIdMapping, envIdMapping, targetStructure)
     )
     const resolved = await resolveFieldStatus(sourceSession.orgId, targetSession.orgId, category, group.id, diff)
     await writeMapping(
@@ -1475,6 +1548,10 @@ export async function acknowledgeDifference(mappingId: number, reason?: unknown)
         pending++
         break
       case 'differs':
+      case 'ambiguous':
+      case 'conflict':
+      case 'idp_mismatch':
+      case 'idp_not_linked':
         differs++
         break
       default:

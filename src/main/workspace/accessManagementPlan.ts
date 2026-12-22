@@ -29,7 +29,7 @@ const CATEGORY_ORDER = [
 const UPDATE_REASONS: Record<string, string> = {
   teams: 'In the target; Execute adds the missing roles',
   connected_apps: 'In the target; Execute adds the missing permission scopes',
-  role_groups: 'In the target; Execute adds the missing roles and members'
+  role_groups: 'In the target; Execute adds the missing roles'
 }
 
 export interface BuiltPlan {
@@ -60,12 +60,41 @@ function actionFor(row: PlanSourceRow): { action: PlanAction; reason: string } {
     case 'differs': {
       const update = UPDATE_REASONS[row.category]
       if (update) return { action: 'update', reason: update }
+      // A matched user (P6): Execute adds the missing teams, role groups and direct roles; the five fields stay.
+      const access = row.category === 'users' ? (row.accessCount ?? 0) : 0
+      if (access > 0) {
+        const other = (row.diffCount ?? 0) - access
+        return {
+          action: 'update',
+          reason:
+            `In the target; Execute adds ${access} missing team(s), role group(s) and role(s) the target user hasn't got` +
+            (other > 0 ? `. ${other} other differing field(s) stay: acknowledge them in Discover.` : '')
+        }
+      }
       const n = row.diffCount ? `${row.diffCount} ` : ''
       return {
         action: 'manual',
-        reason: `In the target with ${n}differing field(s) the tool can't change. Acknowledge them in Discover, or fix the target.`
+        reason:
+          row.category === 'users'
+            ? `In the target with ${n}differing field(s) the tool can't change. Acknowledge them in Discover, or fix the target.`
+            : `In the target with ${n}differing field(s) the tool can't change. Acknowledge them in Discover, or fix the target.`
       }
     }
+    // User matching (USER_ONBOARDING_PLAN.md P4): settled on Discover, not by Execute.
+    case 'ambiguous':
+      return { action: 'manual', reason: 'Several target users have this email. Choose the right one in Discover, then re-plan.' }
+    case 'conflict':
+      return { action: 'manual', reason: 'Its target user is also the match for another source user. Choose in Discover, then re-plan.' }
+    case 'idp_mismatch':
+      return {
+        action: 'manual',
+        reason: 'The target has a user with this email on another identity provider. Choose it in Discover if it is the same person, or "None of these" to invite a new one.'
+      }
+    case 'idp_not_linked':
+      return {
+        action: 'blocked',
+        reason: "Its identity provider isn't linked to a target one. Link it on Discover's Identity providers card and sync Users again."
+      }
     case 'skipped_unsupported':
       return {
         action: 'manual',

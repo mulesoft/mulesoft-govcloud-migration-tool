@@ -1,0 +1,130 @@
+# Copyright (c) 2026, Salesforce, Inc.
+# SPDX-License-Identifier: Apache-2.0
+# For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
+
+# Local Jenkins sandbox (B5 §4, §5). From this folder (the CI/CD Setup tab, Vault chapter, Start Vault):
+#   docker compose build; docker compose up -d vault; ./vault-init.sh (once; ./vault-unseal.sh after every restart of
+#   vault); then ./up.sh (asks the Jenkins admin password and the secret_id of AppRole jenkins, and starts the rest).
+# Nothing secret is stored in this folder: every value Jenkins and smee use is in Vault (govcloud/jenkins/*); the two
+# that cannot be (the admin password, the login to Vault) come from your password manager at `./up.sh`.
+# Ports on this machine: 8080 (Jenkins) and 8200 (Vault). If one is taken, set JENKINS_PORT or VAULT_PORT in a .env
+# file in this folder, e.g. JENKINS_PORT=8081; docker compose and the scripts here read it.
+# Networks: only jenkins is on both the default network and govcloud-build, where the Docker cloud starts the build
+# containers. They reach Jenkins and the internet, not Vault, agent-trusted or the socket proxy.
+services:
+  jenkins:
+    build: .
+    image: govcloud-cicd-jenkins:local
+    container_name: govcloud-jenkins
+    ports:
+      - "127.0.0.1:${JENKINS_PORT:-8080}:8080"   # localhost only; never exposed on the network. Port: .env
+    networks: [default, build]
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./casc:/var/jenkins_home/casc_configs:ro            # JCasC + Job DSL, re-applied on every start
+      - ./init.groovy.d:/var/jenkins_home/init.groovy.d:ro  # agent-secret.groovy
+      - agent-secret:/var/jenkins_agent_secret              # agent-trusted's inbound secret, written at every start
+    depends_on: [vault]
+    environment:
+      CASC_JENKINS_CONFIG: /var/jenkins_home/casc_configs/jenkins.yaml
+      WEBHOOK_HMAC: ${WEBHOOK_HMAC:-true}   # false: the webhook signature is not checked (B5 §7; sandbox only)
+      JENKINS_PORT: ${JENKINS_PORT:-8080}   # Jenkins' own URL (casc/jenkins.yaml)
+      VAULT_ADDR: http://vault:8200         # casc/jobs.groovy reads govcloud/jenkins/* from here at every start
+      VAULT_ROLE_ID: jenkins                # AppRole jenkins (../vault-init.sh); its secret_id is below
+    # Mounted read-only at /run/secrets/<name>, from environment variables set by ./up.sh (nothing on disk).
+    # JCasC reads jenkins_admin_password as ${jenkins_admin_password}; casc/jobs.groovy logs in to Vault with
+    # vault_jenkins_secret_id and loads every credential from there.
+    secrets:
+      - jenkins_admin_password
+      - vault_jenkins_secret_id
+    restart: unless-stopped
+
+  # Runs every stage that runs no app code (label trusted). Connects to Jenkins over WebSocket with the secret that
+  # init.groovy.d/agent-secret.groovy writes; restarts until Jenkins is up and the file exists.
+  agent-trusted:
+    build: ./agent
+    image: govcloud-cicd-agent:local    # also the Docker cloud's build image (casc/jenkins.yaml)
+    container_name: govcloud-agent-trusted
+    depends_on: [jenkins]
+    environment:
+      JENKINS_URL: http://jenkins:8080/
+      JENKINS_AGENT_NAME: agent-trusted
+      JENKINS_SECRET: "@/run/agent-secret/secret"
+      JENKINS_WEB_SOCKET: "true"
+      JENKINS_AGENT_WORKDIR: /home/jenkins/agent
+    volumes:
+      - agent-secret:/run/agent-secret:ro
+    restart: unless-stopped
+
+  # The Docker cloud's only way to Docker: container and image calls, nothing else (Jenkins never mounts the socket).
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    container_name: govcloud-docker-proxy
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+      INFO: 1
+      POST: 1
+      ALLOW_START: 1
+      ALLOW_STOP: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
+  # App secrets (B5 §5). Sealed after every restart: ../vault-unseal.sh. UI and API for you at http://127.0.0.1:8200 (or VAULT_PORT).
+  vault:
+    image: hashicorp/vault:2.2.1
+    container_name: govcloud-vault
+    command: server                     # the image's entrypoint adds -config=/vault/config
+    environment:
+      SKIP_SETCAP: "true"               # disable_mlock in config.hcl
+      VAULT_ADDR: http://127.0.0.1:8200 # for `docker exec govcloud-vault vault …`
+    ports:
+      - "127.0.0.1:${VAULT_PORT:-8200}:8200"
+    volumes:
+      - ./vault/config.hcl:/vault/config/config.hcl:ro
+      - vault-data:/vault/file          # raft storage
+      - vault-logs:/vault/logs          # audit.log
+    restart: unless-stopped
+
+  # GitHub webhook -> smee.io channel -> this relay (outbound only) -> Jenkins Generic Webhook Trigger.
+  # Every hook URL is <channel>?token=<token> (cac/apply, B5 §7); smee-client forwards that query to the target, so the
+  # token picks the jobs. smee-client logs the target URL with it and the channel URL (whose page shows every delivery),
+  # so sed masks both.
+  smee:
+    image: node:24.22.1-bookworm-slim
+    container_name: govcloud-smee
+    user: node
+    depends_on: [jenkins]
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_ROLE_ID: jenkins
+    volumes:
+      - ./smee:/smee:ro               # smee-url.js: reads the channel URL from Vault govcloud/jenkins/inputs
+    secrets:
+      - vault_jenkins_secret_id
+    command:
+      - sh
+      - -c
+      - >-
+        URL="$$(node /smee/smee-url.js)" || { sleep 15; exit 1; };
+        npx --yes smee-client@5.0.0
+        --url "$$URL"
+        --target "http://jenkins:8080/generic-webhook-trigger/invoke"
+        2>&1 | sed -u -e 's/token=[^ &]*/token=****/g' -e 's#smee.io/[A-Za-z0-9_-]*#smee.io/****#g'
+    restart: unless-stopped
+
+networks:
+  build:
+    name: govcloud-build   # fixed name: the Docker cloud starts the build containers on it (casc/jenkins.yaml)
+
+volumes:
+  jenkins_home:
+  agent-secret:
+  vault-data:
+  vault-logs:
+
+# Both come from the environment of `docker compose up` (./up.sh asks for them; they are in your password manager).
+secrets:
+  jenkins_admin_password:  { environment: JENKINS_ADMIN_PASSWORD }
+  vault_jenkins_secret_id: { environment: VAULT_JENKINS_SECRET_ID }

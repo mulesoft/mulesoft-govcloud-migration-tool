@@ -224,6 +224,47 @@ select {
   font-size: 13px;
 }
 
+/* The list opens inside the window: the native macOS popup can open on another display. */
+select,
+::picker(select) {
+  appearance: base-select;
+}
+select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: inherit;
+  cursor: pointer;
+}
+select:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+select::picker-icon {
+  margin-left: auto;
+  color: var(--muted);
+}
+::picker(select) {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 4px 0;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+option {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+option:hover,
+option:focus-visible {
+  background: var(--panel-border);
+  outline: none;
+}
+option:disabled {
+  color: var(--muted);
+}
+
 input[type='checkbox'] {
   flex-shrink: 0;
   margin: 0;
@@ -634,9 +675,15 @@ button.link {
   min-height: 0;
   overflow: auto;
 }
-/* Sign in again while Execute is paused */
+/* Sign in again while Execute is paused; the warning before the sign-out after no activity */
 .modal.relogin {
   width: min(520px, 92vw);
+}
+/* Connect screen: sign out after no activity */
+.idle-sign-out {
+  max-width: 280px;
+  margin-top: 16px;
+  margin-bottom: 4px;
 }
 .scope-quick {
   display: flex;
@@ -647,6 +694,10 @@ button.link {
 }
 .scope-quick button {
   padding: 5px 10px;
+}
+/* Scrolls as a whole only if the window is too short even for the list's minimum height. */
+.modal.scope-picker {
+  overflow-y: auto;
 }
 .scope-tree {
   flex: 1;
@@ -825,7 +876,8 @@ button.link {
 .drawer {
   position: fixed;
   top: 0;
-  right: 0;
+  /* Beside the guide panel when it's open (as .modal-backdrop), not over it. */
+  right: var(--help-width, 0px);
   bottom: 0;
   width: 440px;
   overflow-y: auto;
@@ -933,6 +985,15 @@ button.link {
 }
 .drawer-follow-ups button {
   margin-top: 4px;
+}
+/* The Target user panel's choices (UserMatchPanel.tsx). */
+.user-match-list {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+}
+.user-match-list li {
+  margin-bottom: 4px;
 }
 
 /* A run step's follow-up, called out inside its Details cell (Execute and Report). */
@@ -1104,6 +1165,27 @@ button.link {
 }
 .help-table th {
   background: var(--bg);
+}
+/* The CI/CD Setup tab: a guide chapter on the whole stage (CicdGuide.tsx) */
+.cicd-guide {
+  max-width: 1000px;
+  line-height: 1.55;
+}
+.cicd-guide h2 {
+  margin: 0 0 8px;
+}
+.cicd-guide-toc {
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--panel-border);
+}
+.cicd-guide section {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--panel-border);
+  margin-bottom: 16px;
+}
+.cicd-guide h3 {
+  margin: 4px 0 8px;
 }
 /* Guide Markdown (GuideMarkdown.tsx) */
 .help-md p,

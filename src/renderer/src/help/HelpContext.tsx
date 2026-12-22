@@ -4,7 +4,7 @@
  * For full license text, see the LICENSE.txt file in the repo root or http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import type { HelpPageId } from './guide'
 
 // Which guide chapter the help panel shows, shared by every page's ◨ and ⓘ buttons and

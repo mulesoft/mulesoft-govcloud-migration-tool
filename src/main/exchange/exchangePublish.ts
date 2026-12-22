@@ -19,7 +19,7 @@
 
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { logError, logInfo } from '../logging/logger'
@@ -31,6 +31,7 @@ import { downloadToFile, errorMessageOf, exchangeGetJson, exchangeSendJson, Http
 import { publishProfile, type PublishFile } from './publishProfiles'
 import { packageRewriter, rewriteText } from './packageRewrite'
 import { rewriteZip } from './zipRewrite'
+import { leftoverMessage, NOTE_SEPARATOR, removeWithRetry, type RemoveResult } from './tempFiles'
 
 export const EXCHANGE_TEMP_ROOT = join(tmpdir(), 'govcloud-migration', 'exchange')
 
@@ -52,9 +53,8 @@ export interface ExchangePublishResult {
 
 // Called on app start: removes files left behind by a crashed run.
 export async function sweepExchangeTemp(): Promise<void> {
-  await rm(EXCHANGE_TEMP_ROOT, { recursive: true, force: true }).catch((err) =>
-    logError(`Exchange temp cleanup failed: ${(err as Error).message}`)
-  )
+  const res = await removeWithRetry(EXCHANGE_TEMP_ROOT, { recursive: true })
+  if (!res.ok) logError(`Exchange temp cleanup failed (${res.code}). ${leftoverMessage(EXCHANGE_TEMP_ROOT, process.platform)}`)
 }
 
 // A failure of one step; the message names the step and the request id.
@@ -93,6 +93,13 @@ function labelsOf(detail: Record<string, unknown>): string[] {
 
 function fileLabel(f: PublishFile): string {
   return `${f.classifier ?? 'pom'}.${f.packaging}`
+}
+
+// A temp file nobody needs any more. If it stays locked it is only logged: the
+// version's folder is deleted (and reported) as a whole when the step ends.
+async function dropTemp(name: string, path: string): Promise<void> {
+  const res = await removeWithRetry(path)
+  if (!res.ok) logError(`${name}: couldn't delete ${path} (${res.code}) — the folder is cleaned up at the end`)
 }
 
 // download → verify → prepare one file of the publish profile.
@@ -159,12 +166,12 @@ async function prepareFile(
       }
       for (const w of rewrite.warnings) logInfo(`${name}: ${w}`, 'target')
       if (!rewrite.changed) {
-        await rm(prepared, { force: true })
+        await dropTemp(name, prepared)
         logInfo(`${name}: ${label} has no source ids — uploaded as-is`, 'target')
         return { field: file.field, path: downloaded, fileName }
       }
       // The download's use is done once its rewritten copy exists.
-      await rm(downloaded, { force: true })
+      await dropTemp(name, downloaded)
       const lines = rewrite.changes.reduce((n, c) => n + c.changes.length + (c.renamedTo ? 1 : 0), 0)
       logInfo(`${name}: ${label} rewritten — ${rewrite.changes.length} file(s), ${lines} change(s)`, 'target')
     } else {
@@ -172,7 +179,7 @@ async function prepareFile(
       for (const w of rewrite.warnings) logInfo(`${name}: ${w}`, 'target')
       if (!rewrite.changed) return { field: file.field, path: downloaded, fileName }
       await writeFile(prepared, rewrite.content)
-      await rm(downloaded, { force: true })
+      await dropTemp(name, downloaded)
       logInfo(`${name}: ${label} rewritten — ${rewrite.changes.join('; ')}`, 'target')
     }
   } catch (err) {
@@ -267,8 +274,13 @@ export async function publishExchangeVersion(args: unknown): Promise<ExchangePub
   const dir = await mkdtemp(join(EXCHANGE_TEMP_ROOT, `${ref.assetId}-${ref.version}-`.replace(/[^A-Za-z0-9._-]/g, '_')))
   // cleanup — this version's files, as soon as the upload has answered (not
   // after the metadata calls or the gateway checks); again in `finally`.
-  const cleanup = (): Promise<void> =>
-    rm(dir, { recursive: true, force: true }).catch((err) => logError(`${name}: temp cleanup failed — ${(err as Error).message}`))
+  // Runs once; later calls get the same answer, so a locked folder isn't retried twice.
+  let cleaned: Promise<RemoveResult> | undefined
+  const cleanup = (): Promise<RemoveResult> =>
+    (cleaned ??= removeWithRetry(dir, { recursive: true }).then((res) => {
+      if (!res.ok) logError(`${name}: couldn't delete ${dir} (${res.code}) — left behind`, 'target')
+      return res
+    }))
   try {
     const files: { field: string; path: string; fileName: string }[] = []
     for (const file of profile.files) files.push(await prepareFile(name, ref, dir, file, target.id, profile.fields, mapping))
@@ -314,10 +326,13 @@ export async function publishExchangeVersion(args: unknown): Promise<ExchangePub
     }
 
     const notes = await applyMetadata(name, base, detail)
+    // The publish went through; a folder that can't be deleted is a note and a follow-up, not a failure.
+    const left = await cleanup()
+    if (!left.ok) notes.push(leftoverMessage(dir, process.platform))
     logInfo(`${name}: published to ${target.name}`, 'target')
     return {
       status: 'created',
-      detail: [`published to ${target.name}`, deps.length > 0 ? `${deps.length} dependency(ies)` : '', ...notes].filter(Boolean).join(' · ')
+      detail: [`published to ${target.name}`, deps.length > 0 ? `${deps.length} dependency(ies)` : '', ...notes].filter(Boolean).join(NOTE_SEPARATOR)
     }
   } finally {
     // Always (a failed download / prepare never reaches the upload); its own errors don't change the result.
