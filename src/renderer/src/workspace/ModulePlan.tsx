@@ -11,6 +11,7 @@ import { MODULE_CATEGORIES, PLAN_SECTION_LABELS, ageText, bgLabel } from './work
 import PlanStepDrawer from './PlanStepDrawer'
 import BusinessGroupCreatePanel from './BusinessGroupCreatePanel'
 import { RuntimeAppOptionsPanel, RuntimeDestinationPanel } from './RuntimePlanPanels'
+import { ApimGatewayDefaultsPanel, ApimInstanceGatewayPanel, ApimOmniGatewaysPanel } from './ApimGatewayPanels'
 import NetworkPlanPanel from './NetworkPlanPanel'
 import StageTitle from './StageTitle'
 import { EXCHANGE_LATEST_VERSIONS } from '../../../shared/exchangeTypes'
@@ -82,6 +83,9 @@ export default function ModulePlan({ waveId, module, title, onBack, onContinue }
   const networkOptions = useCatalogQuery(network ? `networkPlanOptions:${waveId}` : null, () => window.api.getNetworkPlanOptions({ waveId }))
   const exchange = module === 'exchange'
   const exchangeOptions = useCatalogQuery(exchange ? `exchangePlanOptions:${waveId}` : null, () => window.api.getExchangePlanOptions({ waveId }))
+  const apim = module === 'api_manager'
+  const apimOptions = useCatalogQuery(apim ? `apimPlanOptions:${waveId}` : null, () => window.api.getApimPlanOptions({ waveId }))
+  const apimGateways = useCatalogQuery(apim ? `apimOmniGateways:${waveId}` : null, () => window.api.apimOmniGateways({ waveId }))
   const [optionError, setOptionError] = useState<string>()
   async function setLatestOnly(latestOnly: boolean): Promise<void> {
     setOptionError(undefined)
@@ -145,7 +149,7 @@ export default function ModulePlan({ waveId, module, title, onBack, onContinue }
         {view && (
           <span className={view.outOfDate ? 'status-warn' : 'muted'}>
             {view.outOfDate
-              ? `Out of date: the selection, scope${runtime || exchange ? ', options' : ''} or sync results changed since this plan was built. Re-plan.`
+              ? `Out of date: the selection, scope${runtime || exchange || apim ? ', options' : ''} or sync results changed since this plan was built. Re-plan.`
               : `Plan #${view.plan.id} · built ${ageText(view.plan.createdAt, now)} by ${view.plan.createdBy}`}
             {view.outOfDate && <HelpButton page="plan" section="out-of-date" />}
           </span>
@@ -195,6 +199,12 @@ export default function ModulePlan({ waveId, module, title, onBack, onContinue }
           onSaved={invalidateCatalog}
         />
       )}
+
+      {apim && apimOptions.data && <ApimGatewayDefaultsPanel waveId={waveId} options={apimOptions.data} onSaved={invalidateCatalog} />}
+      {apim && apimOptions.data && apimGateways.data && (
+        <ApimOmniGatewaysPanel waveId={waveId} envs={apimGateways.data} options={apimOptions.data} onSaved={invalidateCatalog} />
+      )}
+      {apim && apimGateways.error && <p className="status-error">Couldn&apos;t list the Omni Gateways: {apimGateways.error}</p>}
 
       {view && (
         <div className={opened ? 'with-drawer' : undefined}>
@@ -307,6 +317,15 @@ export default function ModulePlan({ waveId, module, title, onBack, onContinue }
                   held={held[opened.sourceObjectId] ?? []}
                   onSaved={invalidateCatalog}
                   onHeld={(names) => setHeld((h) => ({ ...h, [opened.sourceObjectId]: names }))}
+                />
+              )}
+              {apim && apimOptions.data && opened.category === 'instance' && (
+                <ApimInstanceGatewayPanel
+                  key={`${opened.sourceObjectId}:${JSON.stringify(apimOptions.data.instances[opened.sourceObjectId] ?? {})}`}
+                  waveId={waveId}
+                  item={opened}
+                  options={apimOptions.data}
+                  onSaved={invalidateCatalog}
                 />
               )}
             </PlanStepDrawer>

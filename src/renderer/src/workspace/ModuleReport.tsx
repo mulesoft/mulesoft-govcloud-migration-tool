@@ -103,7 +103,7 @@ export default function ModuleReport({ waveId, module, title, onBack }: Props): 
   const nameOf = (f: FollowUp): string =>
     names.get(`${f.category}:${f.sourceObjectId}`) ?? followUpName(f)
   const clientIds = (report?.followUps ?? [])
-    .filter((f) => f.reason === 'D1' && !f.resolvedAt)
+    .filter((f) => f.reason === 'new_client_credentials' && !f.resolvedAt)
     .map((f) => {
       const ids = D1_IDS.exec(f.whatToDo)
       return { id: f.id, name: f.whatToDo.split(' — ')[0], source: ids?.[1] ?? '?', target: ids?.[2] ?? '?' }
@@ -371,7 +371,7 @@ export default function ModuleReport({ waveId, module, title, onBack }: Props): 
                       {nameOf(f)}
                       <div className="note">{label(f.category)}</div>
                     </td>
-                    <td title={f.reason}>{FOLLOW_UP_LABELS[f.reason] ?? f.reason}</td>
+                    <td>{FOLLOW_UP_LABELS[f.reason] ?? f.reason}</td>
                     <td>{f.whatToDo}</td>
                     <td>
                       {f.resolvedAt ? (

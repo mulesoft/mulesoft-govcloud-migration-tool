@@ -44,6 +44,91 @@ export interface ApimSelectionRefs {
   clientAppIds: string[]
   // target "orgId/envId" → CH2 target id for proxy deploys, or 'none' (config only).
   proxyTargets: Record<string, string>
+  // Source "orgId/envId/id" → the instance goes to Omni Gateway if it's a proxy;
+  // basePath is the user's, else the default (defaultOmniBasePath).
+  omni?: Record<string, { basePath?: string }>
+  // Target "orgId/envId" → the Omni Gateway its Omni instances are linked to (not deployed).
+  omniGateways?: Record<string, ApimOmniGatewayPick>
+}
+
+// ---- Target gateway (OMNI_GATEWAY_APIM_PLAN.md A1–A3) ------------------------
+
+// Where a migrated API proxy goes. Only proxies can move to Omni Gateway: an
+// API whose Mule app is the API (basic endpoint) stays on Mule Gateway.
+export type ApimGateway = 'mule' | 'omni'
+
+export interface ApimInstanceGatewayOptions {
+  gateway?: ApimGateway
+  basePath?: string
+}
+
+// An Omni Gateway picked for a target environment: its gateway target id and name.
+export interface ApimOmniGatewayPick {
+  id: string
+  name: string
+}
+
+// Saved per wave: `gateway` is the wave default for proxies (Mule Gateway when
+// nothing is saved); `instances` the per-instance choices, by plan key ("inst:bgId/envId/id");
+// `omniGateways` the Omni Gateway per target "orgId/envId" (saved as "gw:orgId/envId").
+// No Omni Gateway picked = the instance is created config only.
+export interface ApimPlanOptions {
+  gateway: ApimGateway
+  instances: Record<string, ApimInstanceGatewayOptions>
+  omniGateways: Record<string, ApimOmniGatewayPick>
+}
+
+// One Omni Gateway in a target environment, as API Manager lists it (gateway-targets).
+export interface ApimOmniGateway extends ApimOmniGatewayPick {
+  status?: string
+  ready: boolean
+  version?: string
+  // managed | self-managed
+  kind?: string
+  // private-space | runtime-fabric | …, and its name
+  targetType?: string
+  deploymentTarget?: string
+  apiLimits?: number
+}
+
+// A target environment that has API instances set to Omni Gateway, with the
+// gateways to pick from (`error` when they couldn't be read).
+export interface ApimOmniGatewayEnv {
+  key: string
+  orgName: string
+  envName: string
+  gateways: ApimOmniGateway[]
+  error?: string
+}
+
+// An instance step's gateway: `basePath` is the Omni base path it would get
+// (also shown while it's on Mule Gateway, as the default to start from);
+// `omniGateway` the name of the Omni Gateway it's linked to.
+export interface ApimInstanceGateway {
+  proxy: boolean
+  gateway: ApimGateway
+  basePath?: string
+  omniGateway?: string
+}
+
+const BASE_PATH = /^\/(?:[A-Za-z0-9._~-]+\/)+$/
+
+// "/orders/v1/" form (leading and trailing slash, at least one segment), or
+// null when it can't be a base path (also a "." or ".." segment).
+export function normaliseBasePath(v: string): string | null {
+  const s = `/${v.trim().replace(/^\/+|\/+$/g, '')}/`.replace(/\/{2,}/g, '/')
+  return s.length <= 200 && BASE_PATH.test(s) && !/\/\.{1,2}\//.test(s) ? s : null
+}
+
+// The source proxy URI's path, else "/<assetId>/".
+export function defaultOmniBasePath(proxyUri: string | undefined, assetId: string): string {
+  let path = ''
+  try {
+    path = proxyUri ? new URL(proxyUri).pathname : ''
+  } catch {
+    path = ''
+  }
+  return normaliseBasePath(path) ?? normaliseBasePath(assetId) ?? '/api/'
 }
 
 export type ApimItemKind =
@@ -63,19 +148,40 @@ export interface ApimPlanItem {
   // "Business group / environment" (source side) for reading.
   where: string
   targetOrgName?: string
-  action: 'create' | 'skip' | 'blocked' | 'manual'
+  // update: an Omni instance already in the target gets linked to its Omni Gateway.
+  action: 'create' | 'update' | 'skip' | 'blocked' | 'manual'
   reason?: string
   // Keys of items that must succeed first.
   dependsOn: string[]
   // API groups: the source "bgId/envId" of each group instance (the key has no env).
   envs?: string[]
+  // Instances: the target gateway.
+  gateway?: ApimInstanceGateway
 }
+
+// A follow-up's kind is stored by name. Earlier versions stored the
+// API_MANAGER_PLAN.md decision code (D1…D11) instead; dbApi renames those rows
+// at startup. A follow-up's id still hashes the old code (followUpHashReason),
+// so a re-plan matches the follow-ups the wave already has.
+export const APIM_LEGACY_REASON_CODES = {
+  new_client_credentials: 'D1',
+  client_provider: 'D2',
+  proxy_to_deploy: 'D4',
+  settings_not_copied: 'D5',
+  client_app_owners: 'D7',
+  mule3_api: 'D11'
+} as const
+
+export type ApimFollowUpReason = keyof typeof APIM_LEGACY_REASON_CODES | 'omni_to_deploy' | 'omni_policy' | 'other'
+
+export const followUpHashReason = (reason: ApimFollowUpReason): string =>
+  (APIM_LEGACY_REASON_CODES as Record<string, string>)[reason] ?? reason
 
 // One row of the manual follow-up report (API_MANAGER_PLAN.md, D2/D5/D7/D11).
 export interface ApimManualRow {
   object: string
   where: string
-  reason: 'D1' | 'D2' | 'D4' | 'D5' | 'D7' | 'D11' | 'other'
+  reason: ApimFollowUpReason
   detail: string
   todo: string
   // A reminder for an object already in the target: raised only if the wave
@@ -100,7 +206,7 @@ export interface ApimPlanResult {
 }
 
 export interface ApimExecuteResult {
-  status: 'created' | 'skipped' | 'manual'
+  status: 'created' | 'updated' | 'skipped' | 'manual'
   detail: string
   // Rows added while running (new client ids, label clashes, contract state…).
   manual: ApimManualRow[]
