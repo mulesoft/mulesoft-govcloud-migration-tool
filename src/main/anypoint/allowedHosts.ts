@@ -13,6 +13,5 @@ export const ALLOWED_ANYPOINT_HOSTS: string[] = [
   'gov.anypoint.mulesoft.com',
   'eu1.anypoint.mulesoft.com',
   'ca1.platform.mulesoft.com',
-  'jp1.platform.mulesoft.com',
-  'gstg.anypoint.mulesoft.com'
+  'jp1.platform.mulesoft.com'
 ]
