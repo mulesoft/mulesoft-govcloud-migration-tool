@@ -19,6 +19,7 @@ import ModuleDiscover from './workspace/ModuleDiscover'
 import ModulePlan from './workspace/ModulePlan'
 import ModuleExecute from './workspace/ModuleExecute'
 import ModuleReport from './workspace/ModuleReport'
+import NetworkSetup from './workspace/NetworkSetup'
 import type { StageStatus } from './workspace/StageRail'
 import type { DiscoverFocus, Stage } from './workspace/workspaceView'
 import type { Wave, WorkspaceModule } from '../../shared/workspaceTypes'
@@ -94,6 +95,7 @@ export default function App(): JSX.Element {
   function stageStatus(_module: WorkspaceModule, dbSelected?: number): Record<Stage, StageStatus> {
     return {
       discover: { line: `${dbSelected ?? 0} selected` },
+      setup: { line: dbSelected ? 'step by step' : '—', disabled: !dbSelected, disabledReason: 'Pick an object in Discover first' },
       plan: { line: dbSelected ? `${dbSelected} selected` : '—', disabled: !dbSelected, disabledReason: 'Select something in Discover first' },
       execute: { line: 'runs the plan' },
       report: { line: 'runs and follow-ups' }
@@ -114,9 +116,12 @@ export default function App(): JSX.Element {
           module={module}
           title={title}
           focus={f}
-          onContinue={() => goTo('plan')}
+          onContinue={() => goTo(module === 'network_configurations' ? 'setup' : 'plan')}
         />
       )
+    }
+    if (stage === 'setup') {
+      return <NetworkSetup key={wave.id} waveId={wave.id} module={module} title={title} onBack={() => goTo('discover')} onContinue={() => goTo('report')} />
     }
     if (stage === 'plan') {
       return <ModulePlan waveId={wave.id} module={module} title={title} onBack={() => goTo('discover')} onContinue={() => goTo('execute')} />
@@ -124,7 +129,7 @@ export default function App(): JSX.Element {
     if (stage === 'execute') {
       return <ModuleExecute waveId={wave.id} module={module} title={title} onBack={() => goTo('plan')} onContinue={() => goTo('report')} />
     }
-    return <ModuleReport waveId={wave.id} module={module} title={title} onBack={() => goTo('execute')} />
+    return <ModuleReport waveId={wave.id} module={module} title={title} onBack={() => goTo(module === 'network_configurations' ? 'setup' : 'execute')} />
   }
 
   return (

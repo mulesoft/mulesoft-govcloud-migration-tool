@@ -180,15 +180,12 @@ function where(ctx: AssetContext, filters: AssetFilters, omit?: FacetKey): Where
     parts.push('s.source_object_id IS NOT NULL')
     needs.push('s')
   }
-  // Network Configurations: with any VPC selected, the other sections keep only that VPC's objects.
-  if (filters.forSelectedVpcs && ctx.module === 'network_configurations') {
-    const picked = `FROM migration_selection sv JOIN catalog_objects vv
-        ON vv.org_role = v.org_role AND vv.org_id = v.org_id AND vv.module = v.module
-       AND vv.category = 'network_isolation' AND vv.object_id = sv.source_object_id
-      WHERE sv.wave_id = ? AND sv.module = ? AND sv.category = 'network_isolation'`
-    parts.push(`(v.category = 'network_isolation' OR NOT EXISTS (SELECT 1 ${picked})
-      OR EXISTS (SELECT 1 ${picked} AND vv.bg_id = v.bg_id AND vv.summary_json ->> '$.vpc' = v.summary_json ->> '$.vpc'))`)
-    params.push(ctx.waveId, ctx.module, ctx.waveId, ctx.module)
+  // Network Configurations lists a load balancer's mapping rules in its drawer, not as rows.
+  if (ctx.module === 'network_configurations') parts.push("v.object_id NOT LIKE '%/rule:%'")
+  // and its VPC filter narrows every section but the VPCs' own.
+  if (filters.vpcId && ctx.module === 'network_configurations') {
+    parts.push("(v.category = 'network_isolation' OR v.summary_json ->> '$.vpcId' = ?)")
+    params.push(filters.vpcId)
   }
   // Runtime Manager hides stopped apps unless asked (W-7b1).
   if (ctx.module === 'runtime_manager' && !filters.showStopped) {

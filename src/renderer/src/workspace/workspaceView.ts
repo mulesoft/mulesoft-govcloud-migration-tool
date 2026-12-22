@@ -7,7 +7,7 @@
 import { USER_MATCH_STATUS_TEXT, type UserMatchStatus } from '../../../shared/workspaceTypes'
 import type { AssetStatus, RunItemStatus, ScopeStructure, WaveScopeEntry, WorkspaceModule } from '../../../shared/workspaceTypes'
 import { EXCHANGE_ASSET_TYPES } from '../../../shared/exchangeTypes'
-import { NETWORK_CATEGORIES, NETWORK_PLATFORM_LABELS } from '../../../shared/networkTypes'
+import { NETWORK_CATEGORIES } from '../../../shared/networkTypes'
 
 // Workspace navigation state (MIGRATION_WORKSPACE_PLAN.md §3). Which tab and
 // stage were open is a per-machine view preference, so it lives in
@@ -15,16 +15,52 @@ import { NETWORK_CATEGORIES, NETWORK_PLATFORM_LABELS } from '../../../shared/net
 
 // 'cicd': the CI/CD Setup guide, a tab of its own but not a module (no waves, sync or plan).
 export type WorkspaceTab = 'overview' | WorkspaceModule | 'cicd'
-export type Stage = 'discover' | 'plan' | 'execute' | 'report'
+export type Stage = 'discover' | 'setup' | 'plan' | 'execute' | 'report'
 // Each CI/CD Setup stage is a guide chapter, by its id.
 export type CicdStage = 'cicd-setup' | 'cicd-vault' | 'cicd-migration-cac' | 'cicd-pipelines'
 
 // A business group as "name:id" (just the id when the name isn't known), so the group can be told apart by either.
 export const bgLabel = (name: string | null | undefined, id: string): string => (name && name !== id ? `${name}:${id}` : id)
 
-// Network categories the tool can't create: no checkbox in Discover and left out of the plan.
-export const NETWORK_UNSELECTABLE = ['tls_and_certificates', 'network_transit_gateway']
 export const TRANSIT_GATEWAY_NOTE = 'This requires a connection to the AWS instance and will need to be created manually.'
+
+// Network Configurations Discover (NETWORK_GUIDED_SETUP_PLAN.md §2): the four top objects get a table; their
+// firewall rules, DNS, routes, certificates and so on are listed in the object's drawer and set up as its steps.
+export const NETWORK_TOP_CATEGORIES = ['network_isolation', 'network_vpn', 'network_transit_gateway', 'load_balancer_ingress']
+
+// Plain labels for a network object's summary fields in the drawer, in display order. Fields not listed aren't shown.
+export const NETWORK_FIELD_LABELS: Record<string, string> = {
+  owner: 'Owner business group',
+  region: 'Region',
+  cidrBlock: 'CIDR block',
+  isDefault: 'Default VPC',
+  vpc: 'VPC',
+  kind: 'Kind',
+  remoteIpAddress: 'Remote IP address',
+  routing: 'Routing',
+  localAsn: 'Local ASN',
+  remoteAsn: 'Remote ASN',
+  remoteNetworks: 'Remote networks',
+  connectionStatus: 'Connection status',
+  tunnelsUp: 'Tunnels',
+  tunnelExternalIps: 'Tunnel endpoints (AWS side)',
+  state: 'State',
+  domain: 'Domain',
+  httpMode: 'HTTP mode',
+  defaultCipherSuite: 'Cipher suite',
+  tlsv1: 'TLS 1.0',
+  tlsv13: 'TLS 1.3',
+  upstreamTlsv12: 'Upstream TLS 1.2',
+  transportDownstreamProtocols: 'Downstream protocols',
+  proxyReadTimeout: 'Proxy read timeout',
+  keepUrlEncoding: 'Keep URL encoding',
+  forwardClientCertificate: 'Forward client certificate',
+  status: 'Status',
+  notes: 'Notes'
+}
+
+// A business group by name only (Network Configurations shows no ids); the id when the name isn't known.
+export const bgName = (name: string | null | undefined, id: string): string => name || id
 
 export const TABS: { key: WorkspaceTab; label: string }[] = [
   { key: 'overview', label: 'Overview' },
@@ -39,10 +75,19 @@ export const TABS: { key: WorkspaceTab; label: string }[] = [
 
 export const STAGES: { key: Stage; label: string }[] = [
   { key: 'discover', label: 'Discover' },
+  { key: 'setup', label: 'Set up' },
   { key: 'plan', label: 'Plan' },
   { key: 'execute', label: 'Execute' },
   { key: 'report', label: 'Report' }
 ]
+
+// A module's stages. Network Configurations writes nothing to the target (its setup needs work outside Anypoint):
+// Discover, Set up (guided steps, each checked against the target) and Report. The others have no Set up.
+export function stagesFor(module: WorkspaceModule): { key: Stage; label: string }[] {
+  return module === 'network_configurations'
+    ? STAGES.filter((s) => s.key === 'discover' || s.key === 'setup' || s.key === 'report')
+    : STAGES.filter((s) => s.key !== 'setup')
+}
 
 export const CICD_STAGES: { key: CicdStage; label: string; line: string }[] = [
   { key: 'cicd-setup', label: 'Setup', line: 'Pieces, prerequisites, order' },
@@ -87,8 +132,11 @@ export const MODULE_CATEGORIES: Partial<Record<WorkspaceModule, ModuleCategory[]
   ],
   // Per non-Design environment, CloudHub 1.0 and 2.0 together (W-7b1).
   runtime_manager: [{ key: 'applications', label: 'Application', plural: 'Applications' }],
-  // Per business group; each category carries its automation level (NETWORK_MIGRATION_PLAN.md).
-  network_configurations: NETWORK_CATEGORIES.map(({ key, label, plural, platform }) => ({ key, label, plural: `${NETWORK_PLATFORM_LABELS[platform]} · ${plural}` }))
+  // Per business group; the four top objects only (sub-objects are in their drawer).
+  network_configurations: NETWORK_TOP_CATEGORIES.map((key) => {
+    const c = NETWORK_CATEGORIES.find((x) => x.key === key)
+    return { key, label: c?.label ?? key, plural: key === 'network_isolation' ? 'VPCs' : (c?.plural ?? key) }
+  })
 }
 
 // Plan step types that aren't asset table categories (W-6b), also the Report's label for follow-ups
@@ -110,7 +158,9 @@ export const PLAN_SECTION_LABELS: Partial<Record<WorkspaceModule, Record<string,
     mq_dead_letter_queues: 'Dead-letter queues',
     mq_bindings: 'Bindings',
     follow_up: 'Follow-ups'
-  }
+  },
+  // Sub-objects that no longer have a table, for older runs' rows and follow-ups.
+  network_configurations: Object.fromEntries(NETWORK_CATEGORIES.filter((c) => !NETWORK_TOP_CATEGORIES.includes(c.key)).map((c) => [c.key, c.plural]))
 }
 
 export const ASSET_STATUS_LABELS: Record<AssetStatus, string> = {

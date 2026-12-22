@@ -7,7 +7,7 @@
 import type { JSX } from 'react'
 
 // A run step's Details text. A step that leaves work for a person is recorded as "Follow-up recorded: <what to do>"
-// (workspace/networkExecute.ts); the part after the prefix is shown in its own highlighted box, so it isn't lost in the text.
+// (Network Configurations runs of earlier versions); the part after the prefix is shown in its own highlighted box, so it isn't lost in the text.
 const PREFIX = /^Follow-up recorded:\s*/
 
 export default function StepMessage({ message }: { message: string | null | undefined }): JSX.Element | null {

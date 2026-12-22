@@ -39,13 +39,13 @@ describe('schema', () => {
     expect(names('index')).toContain('idx_migration_follow_up_discover')
   })
 
-  it('has every earlier foreign key (39)', () => {
+  it('has every earlier foreign key (39), plus the v9 network Set up one', () => {
     let fks = 0
     for (const t of names('table')) {
       const ids = new Set((db.prepare('SELECT id FROM pragma_foreign_key_list(?)').all(t) as { id: number }[]).map((r) => r.id))
       fks += ids.size
     }
-    expect(fks).toBe(39)
+    expect(fks).toBe(40)
   })
 
   it('makes every table STRICT', () => {

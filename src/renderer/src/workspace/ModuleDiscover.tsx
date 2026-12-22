@@ -18,7 +18,7 @@ import AssetTable, { rowKey } from './AssetTable'
 import DetailsDrawer from './DetailsDrawer'
 import IdentityProvidersCard from './IdentityProvidersCard'
 import { invalidateCatalog, useCatalogQuery } from './useCatalogQuery'
-import { ASSET_STATUS_LABELS, MODULE_CATEGORIES, bgLabel, type DiscoverFocus } from './workspaceView'
+import { ASSET_STATUS_LABELS, MODULE_CATEGORIES, bgLabel, bgName, type DiscoverFocus } from './workspaceView'
 import StageTitle from './StageTitle'
 import HelpButton from '../help/HelpButton'
 
@@ -37,9 +37,12 @@ interface Props {
 const DEFAULT_STATUSES: AssetStatus[] = ['not_migrated', 'differs']
 
 export default function ModuleDiscover({ waveId, module, title, focus, onContinue }: Props): JSX.Element {
+  // Network Configurations is discovery-only: nothing is compared, so no status filter; one object is picked at a time.
+  const network = module === 'network_configurations'
   const [open, setOpen] = useState<AssetRow | null>(null)
-  const [statuses, setStatuses] = useState<AssetStatus[]>(focus ? [] : DEFAULT_STATUSES)
+  const [statuses, setStatuses] = useState<AssetStatus[]>(focus || network ? [] : DEFAULT_STATUSES)
   const [bgId, setBgId] = useState('')
+  const [vpcId, setVpcId] = useState('')
   const [searchInput, setSearchInput] = useState(focus?.objectId ?? '')
   const [search, setSearch] = useState(focus?.objectId ?? '')
   const [selectedOnly, setSelectedOnly] = useState(false)
@@ -58,14 +61,37 @@ export default function ModuleDiscover({ waveId, module, title, focus, onContinu
   }, [searchInput])
 
   const filters: AssetFilters = useMemo(
-    () => ({ statuses, bgIds: bgId ? [bgId] : undefined, search: search || undefined, selectedOnly, showStopped, forSelectedVpcs: module === 'network_configurations' }),
-    [statuses, bgId, search, selectedOnly, showStopped, module]
+    () => ({ statuses, bgIds: bgId ? [bgId] : undefined, search: search || undefined, selectedOnly, showStopped, vpcId: vpcId || undefined }),
+    [statuses, bgId, search, selectedOnly, showStopped, vpcId]
   )
 
   const sel = useCatalogQuery(`selection:${waveId}:${module}`, () => window.api.getSelection({ waveId, module }))
   const selectedCount = sel.data?.length ?? 0
   const [clearing, setClearing] = useState(false)
   const [clearError, setClearError] = useState<string>()
+  // The VPC filter's choices: every VPC in scope (one VPC shared with several business groups is listed once).
+  const vpcArgs = { waveId, module, filters: { categories: ['network_isolation'] }, pageSize: 50 }
+  const vpcList = useCatalogQuery(network ? `assets:${JSON.stringify(vpcArgs)}` : null, () => window.api.queryAssets(vpcArgs))
+  const vpcs = useMemo(
+    () => [...new Map((vpcList.data?.rows ?? []).map((r) => [String(r.summary?.vpcId ?? ''), r.name])).entries()].filter(([id]) => id).sort((a, b) => a[1].localeCompare(b[1])),
+    [vpcList.data]
+  )
+  const [exporting, setExporting] = useState(false)
+  const [exported, setExported] = useState<string>()
+  const [exportError, setExportError] = useState<string>()
+
+  async function exportInventory(): Promise<void> {
+    setExporting(true)
+    setExportError(undefined)
+    try {
+      const r = await window.api.exportNetworkBlueprint({ waveId })
+      setExported(r.saved ? r.path : undefined)
+    } catch (err) {
+      setExportError((err as Error).message)
+    } finally {
+      setExporting(false)
+    }
+  }
 
   async function clearAll(): Promise<void> {
     if (!window.confirm(`Untick all ${selectedCount} selected object(s) on this tab, also those Discover doesn't list?`)) return
@@ -93,6 +119,10 @@ export default function ModuleDiscover({ waveId, module, title, focus, onContinu
     }
   }, [pages, focus, focusPending])
 
+  // Network Configurations: the one object picked for Set up, by name when a section has it loaded.
+  const picked = network ? sel.data?.[0] : undefined
+  const pickedName = picked && pages[picked.category]?.rows.find((r) => r.objectId === picked.sourceObjectId)?.name
+
   const loaded = Object.values(pages)
   const statusCount = (s: AssetStatus): number => loaded.reduce((n, p) => n + (p.facets.statuses[s] ?? 0), 0)
   const bgs = useMemo(() => {
@@ -113,10 +143,17 @@ export default function ModuleDiscover({ waveId, module, title, focus, onContinu
   return (
     <div className="screen">
       <StageTitle module={module} title={title} stage="discover" />
-      <p className="muted">
-        Source objects in this wave&apos;s scope, by type, with their migration status from the last sync. Sync reads
-        source and target from Anypoint and compares them. Ticks are saved to the wave.
-      </p>
+      {network ? (
+        <p className="muted">
+          The source network in this wave&apos;s scope, as read from CloudHub 1.0. Pick one VPC, VPN, Transit Gateway or
+          load balancer to set up in the target; its firewall rules, DNS, certificates and other parts are in its details.
+        </p>
+      ) : (
+        <p className="muted">
+          Source objects in this wave&apos;s scope, by type, with their migration status from the last sync. Sync reads
+          source and target from Anypoint and compares them. Ticks are saved to the wave.
+        </p>
+      )}
       <div className={open ? 'with-drawer' : undefined}>
         <AssetSync waveId={waveId} module={module} bgId={bgId} syncedAt={loaded[0]?.syncedAt} warnings={loaded[0]?.syncWarnings}>
           <button
@@ -128,6 +165,20 @@ export default function ModuleDiscover({ waveId, module, title, focus, onContinu
             {clearing ? 'Clearing…' : 'Clear all selections'}
           </button>
           {clearError && <span className="status-error">{clearError}</span>}
+          {network && (
+            <>
+              <button
+                type="button"
+                onClick={() => void exportInventory()}
+                disabled={exporting}
+                title="Every discovered network object in the wave's scope, for the network team (Markdown and JSON)"
+              >
+                {exporting ? 'Exporting…' : 'Export network inventory'}
+              </button>
+              {exported && <span className="muted">Saved to {exported}</span>}
+              {exportError && <span className="status-error">{exportError}</span>}
+            </>
+          )}
         </AssetSync>
 
         <div className="asset-filters">
@@ -143,20 +194,24 @@ export default function ModuleDiscover({ waveId, module, title, focus, onContinu
             <option value="">All business groups</option>
             {bgs.map((b) => (
               <option key={b.id} value={b.id}>
-                {bgLabel(b.name, b.id)} ({b.count})
+                {network ? bgName(b.name, b.id) : bgLabel(b.name, b.id)} ({b.count})
               </option>
             ))}
           </select>
-          <HelpButton page="discover" section="filters" />
+          {network && (
+            <select aria-label="VPC" value={vpcId} onChange={(e) => setVpcId(e.target.value)} title="Show only this VPC's VPNs, Transit Gateways and load balancers">
+              <option value="">All VPCs</option>
+              {vpcs.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
+          <HelpButton page={network ? 'network-configurations' : 'discover'} section={network ? 'discover-vpc' : 'filters'} />
         </div>
-        {module === 'network_configurations' && (
-          <p className="muted">
-            Select a VPC to narrow the other sections to that VPC and its business group. Clear the VPC selection to see everything again.{' '}
-            <HelpButton page="network-configurations" section="discover-vpc" />
-          </p>
-        )}
 
-        <div className="asset-status-chips" role="group" aria-label="Status">
+        {!network && <div className="asset-status-chips" role="group" aria-label="Status">
           <button
             type="button"
             className={`chip ${statuses.length === 0 ? 'active' : ''}`}
@@ -197,7 +252,7 @@ export default function ModuleDiscover({ waveId, module, title, focus, onContinu
               Show stopped apps
             </button>
           )}
-        </div>
+        </div>}
 
         {categories.map((c) => (
           <Fragment key={c.key}>
@@ -226,15 +281,30 @@ export default function ModuleDiscover({ waveId, module, title, focus, onContinu
         )}
       </div>
       <div className="actions actions-end">
-        <button
-          type="button"
-          className="primary"
-          disabled={!sel.data?.length}
-          title={sel.data?.length ? undefined : 'Select something first'}
-          onClick={onContinue}
-        >
-          Continue to Plan
-        </button>
+        {network ? (
+          <>
+            {picked && <span className="muted">Selected: {pickedName ?? 'an object not listed with these filters'}</span>}
+            <button
+              type="button"
+              className="primary"
+              disabled={!picked}
+              title={picked ? undefined : 'Pick one object first'}
+              onClick={onContinue}
+            >
+              Continue to Set up
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="primary"
+            disabled={!sel.data?.length}
+            title={sel.data?.length ? undefined : 'Select something first'}
+            onClick={onContinue}
+          >
+            Continue to Plan
+          </button>
+        )}
       </div>
     </div>
   )

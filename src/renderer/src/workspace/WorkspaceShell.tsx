@@ -25,6 +25,7 @@ import {
   saveLastWaveId,
   saveView,
   scopeSummary,
+  stagesFor,
   type CicdStage,
   type DiscoverFocus,
   type Stage,
@@ -196,7 +197,9 @@ export default function WorkspaceShell({ source, target, stageStatus, renderStag
   const module = tab === 'overview' || tab === 'cicd' ? undefined : tab
   const cicdStage: CicdStage = view.cicdStage ?? 'cicd-setup'
   const goToCicd = (c: CicdStage): void => updateView((v) => ({ ...v, cicdStage: c }))
-  const stage: Stage = module ? (view.stages[module] ?? 'discover') : 'discover'
+  // A stage saved before the tab lost it (Network's Plan and Execute) opens Discover.
+  const savedStage = module ? view.stages[module] : undefined
+  const stage: Stage = module && savedStage && stagesFor(module).some((s) => s.key === savedStage) ? savedStage : 'discover'
   // Same key as the asset table's read, so the two share one IPC call.
   const dbSelection = useCatalogQuery(wave && module ? `selection:${wave.id}:${module}` : null, () =>
     window.api.getSelection({ waveId: wave?.id ?? 0, module })
@@ -332,7 +335,7 @@ export default function WorkspaceShell({ source, target, stageStatus, renderStag
       <div className="ws-body">
         {module ? (
           <>
-            <StageRail current={stage} status={stageStatus(module, dbSelection.data?.length)} onSelect={goTo} />
+            <StageRail current={stage} status={stageStatus(module, dbSelection.data?.length)} onSelect={goTo} stages={stagesFor(module)} />
             <div className="ws-stage">{renderStage(module, stage, goTo, wave, focus)}</div>
           </>
         ) : tab === 'cicd' ? (

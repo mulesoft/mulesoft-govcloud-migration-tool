@@ -233,8 +233,6 @@ again**.
   the rest can be run again from Plan."). Then the step stays failed and the rest of the run is stopped: those steps
   show "Not run: Execute was stopped by the 45-minute sign-in wait". The run keeps its hold on the source org while
   it waits.
-- Not on Network Configurations: there, a step whose session expired just fails (see
-  [its chapter](#network-configurations/execute)).
 
 The dialog uses browser sign-in, with the SSO portal if that card used one (see [Ways to sign in](#connect/methods)):
 

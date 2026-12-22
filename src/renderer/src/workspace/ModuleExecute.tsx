@@ -76,11 +76,9 @@ export default function ModuleExecute({ waveId, module, title, onBack, onContinu
   }, [running, load])
 
   const items = view?.items ?? []
-  // Network Configurations has no create steps yet: Execute turns every step into a follow-up.
-  const followUpOnly = module === 'network_configurations'
-  const actionable = followUpOnly ? items.length : items.filter((i) => i.action === 'create' || i.action === 'update').length
+  const actionable = items.filter((i) => i.action === 'create' || i.action === 'update').length
   const results = new Map((latest?.items ?? []).map((r) => [r.seq, r]))
-  const shown = showSkipped || followUpOnly ? items : items.filter((i) => i.action === 'create' || i.action === 'update')
+  const shown = showSkipped ? items : items.filter((i) => i.action === 'create' || i.action === 'update')
   const categories = MODULE_CATEGORIES[module] ?? []
   const label = (key: string): string => categories.find((c) => c.key === key)?.plural ?? PLAN_SECTION_LABELS[module]?.[key] ?? key
   const sections = [...new Set(shown.map((i) => i.category))].map((c) => ({ category: c, rows: shown.filter((i) => i.category === c) }))
@@ -100,9 +98,8 @@ export default function ModuleExecute({ waveId, module, title, onBack, onContinu
           : undefined
 
   async function run(): Promise<void> {
-    const question = followUpOnly
-      ? `Create ${items.filter((i) => i.action === 'create').length} Private Space(s) in the target and record the other ${items.filter((i) => i.action !== 'create').length} step(s) as follow-ups? A Private Space can't be renamed, and its network can't be changed after creation.`
-      : module === 'exchange'
+    const question =
+      module === 'exchange'
         ? `Publish ${actionable} Exchange version(s) to the target org? Dependencies go first. A published version can't be overwritten, only deleted in the target.`
         : module === 'api_manager'
           ? `Create ${actionable} API Manager object(s) in the target org? The plan is read again from both orgs first; dependencies go first. Proxies are not deployed.`
@@ -162,9 +159,8 @@ export default function ModuleExecute({ waveId, module, title, onBack, onContinu
     <div className={`screen ${openedResult ? 'with-drawer' : ''}`}>
       <StageTitle module={module} title={title} stage="execute" />
       <p className="muted">
-        {followUpOnly
-          ? 'Creates each VPC\'s Private Space in the target, and records every other step as a follow-up for the network team.'
-          : "Runs the plan's create and update steps against the target, in plan order. Each type is synced again afterwards so Discover shows the new state. Stop ends the run after the current step; nothing done is undone."}
+        Runs the plan&apos;s create and update steps against the target, in plan order. Each type is synced again afterwards
+        so Discover shows the new state. Stop ends the run after the current step; nothing done is undone.
       </p>
 
       <div className="asset-sync">

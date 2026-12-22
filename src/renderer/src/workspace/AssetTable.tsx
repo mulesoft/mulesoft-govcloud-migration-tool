@@ -30,7 +30,7 @@ const USER_CSV_COLUMNS: (keyof UserNotInTargetRow)[] = [
   'role_groups'
 ]
 import { invalidateCatalog, useCatalogQuery } from './useCatalogQuery'
-import { ASSET_STATUS_LABELS, ASSET_STATUS_PILL, NETWORK_UNSELECTABLE, TRANSIT_GATEWAY_NOTE, ageText, assetStatusText, bgLabel, type ModuleCategory } from './workspaceView'
+import { ASSET_STATUS_LABELS, ASSET_STATUS_PILL, TRANSIT_GATEWAY_NOTE, ageText, assetStatusText, bgLabel, bgName, type ModuleCategory } from './workspaceView'
 import HelpButton from '../help/HelpButton'
 
 // One type's section of the Discover page (MIGRATION_WORKSPACE_PLAN.md §4):
@@ -113,11 +113,19 @@ function columnsFor(module: WorkspaceModule, category: string, now: number): Col
     return [name('Application'), env, summaryCol('Platform', 'platform'), summaryCol('App status', 'status'), summaryCol('Runtime', 'runtime'), summaryCol('Size', 'size'), status, target, updated]
   }
   if (module === 'network_configurations') {
-    // The source VPC's own details, as read from CloudHub 1.0.
-    if (category === 'network_isolation') {
-      return [name('VPC'), bg, summaryCol('Region', 'region'), summaryCol('CIDR block', 'cidrBlock'), summaryCol('Environments', 'environments'), summaryCol('Firewall rules', 'firewallRules'), summaryCol('DNS servers', 'dnsServers'), summaryCol('Status', 'status'), summaryCol('Automation', 'level_label'), summaryCol('Notes', 'notes'), updated]
+    // The source objects as read from CloudHub 1.0, by name; nothing is compared, so no status.
+    const bgOnly: Column = { label: 'Business group', sort: 'bg', cell: (r) => bgName(r.bgName, r.bgId) }
+    const vpc = summaryCol('VPC', 'vpc')
+    switch (category) {
+      case 'network_isolation':
+        return [name('VPC'), bgOnly, summaryCol('Region', 'region'), summaryCol('CIDR block', 'cidrBlock'), summaryCol('Environments', 'environments'), summaryCol('Shared with', 'sharedWith'), summaryCol('Firewall rules', 'firewallRules'), summaryCol('DNS servers', 'dnsServers'), summaryCol('VPNs', 'vpns'), summaryCol('Load balancers', 'loadBalancers')]
+      case 'network_vpn':
+        return [name('VPN'), vpc, bgOnly, summaryCol('Remote IP', 'remoteIpAddress'), summaryCol('Routing', 'routing'), summaryCol('Remote networks', 'remoteNetworks'), summaryCol('Tunnels', 'tunnelsUp')]
+      case 'load_balancer_ingress':
+        return [name('Load balancer'), vpc, bgOnly, summaryCol('Domain', 'domain'), summaryCol('Certificates', 'certificates'), summaryCol('Mapping rules', 'mappingRules'), summaryCol('Allowlist', 'allowlistEntries'), summaryCol('State', 'state')]
+      default:
+        return [name('Transit Gateway'), vpc, bgOnly, summaryCol('Status', 'status')]
     }
-    return [name(), bg, summaryCol('Automation', 'level_label'), summaryCol('Notes', 'notes'), status, updated]
   }
   switch (category) {
     case 'business_groups':
@@ -179,10 +187,12 @@ export default function AssetTable({ waveId, module, category, filters, openKey,
   const rows = data?.rows ?? []
   const total = data?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / pageSize))
-  // Nothing to select here: the tool can't create these (no checkbox, not in the plan).
-  const selectable = !(module === 'network_configurations' && NETWORK_UNSELECTABLE.includes(category.key))
+  // Network Configurations sets up one object at a time: a radio per row, across its tables, and no
+  // select-all; nothing is compared, so no status counts.
+  const single = module === 'network_configurations'
+  const selectable = !single
   // Transit Gateways always show, with a placeholder row when the source has none.
-  const placeholder = module === 'network_configurations' && category.key === 'network_transit_gateway'
+  const placeholder = single && category.key === 'network_transit_gateway'
   const open = manualOpen ?? (total > 0 || placeholder)
   const columns = columnsFor(module, category.key, Date.now())
   const counts = ASSET_STATUSES.map((s) => [s, data?.facets.statuses[s] ?? 0] as const).filter(([, n]) => n > 0)
@@ -204,6 +214,10 @@ export default function AssetTable({ waveId, module, category, filters, openKey,
     return act(() =>
       window.api.setSelection({ waveId, module, category: category.key, sourceObjectIds: target.map((r) => r.objectId), selected })
     )
+  }
+
+  function pickOnly(r: AssetRow): Promise<void> {
+    return act(() => window.api.setSelection({ waveId, module, category: category.key, sourceObjectIds: [r.objectId], selected: true, exclusive: true }))
   }
 
   const userCsv = module === 'access_management' && category.key === 'users'
@@ -259,7 +273,7 @@ export default function AssetTable({ waveId, module, category, filters, openKey,
         </span>
         {/* Counts ignore the status filter, so they show what's hidden too. */}
         <span className="asset-section-counts">
-          {counts.map(([s, n]) => (
+          {!single && counts.map(([s, n]) => (
             <span key={s} className={ASSET_STATUS_PILL[s]}>
               {n} {ASSET_STATUS_LABELS[s].toLowerCase()}
             </span>
@@ -309,7 +323,7 @@ export default function AssetTable({ waveId, module, category, filters, openKey,
             <tr>
               <td className="checkbox-col" />
               {columns.map((c) => (
-                <td key={c.label}>{c.label === 'Automation' ? 'Manual' : c.label === 'Notes' ? TRANSIT_GATEWAY_NOTE : ''}</td>
+                <td key={c.label}>{c.label === 'Status' ? TRANSIT_GATEWAY_NOTE : c.label === 'Transit Gateway' ? 'None found' : ''}</td>
               ))}
             </tr>
           ) : rows.length === 0 ? (
@@ -334,6 +348,16 @@ export default function AssetTable({ waveId, module, category, filters, openKey,
                       checked={r.selected}
                       disabled={busy || (!r.selected && !!r.noTarget)}
                       onChange={() => void setRows([r], !r.selected)}
+                    />
+                  )}
+                  {single && (
+                    <input
+                      type="radio"
+                      name={`network-pick-${waveId}`}
+                      aria-label={`Set up ${r.name}`}
+                      checked={r.selected}
+                      disabled={busy}
+                      onChange={() => void pickOnly(r)}
                     />
                   )}
                 </td>

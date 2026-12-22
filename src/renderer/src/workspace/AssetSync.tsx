@@ -101,12 +101,37 @@ export default function AssetSync({ waveId, module, bgId, syncedAt, warnings, ch
               : ''}
       </span>
       {syncError && <span className="status-error">{syncError}</span>}
-      {!syncing &&
-        (warnings ?? []).map((w) => (
-          <span key={w} className="status-warn">
-            ⚠ {w}
-          </span>
-        ))}
+      {!syncing && !!warnings?.length && (
+        <div className="sync-warnings">
+          {warnings.map((w) => {
+            const { unit, lines } = warningParts(w)
+            return (
+              <div key={w} className="status-warn">
+                ⚠ {unit && <strong>{unit}</strong>}
+                {lines.length === 1 ? (
+                  lines[0]
+                ) : (
+                  <ul>
+                    {lines.map((l, i) => (
+                      <li key={i}>{l}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
+}
+
+// A unit's warnings are "unit: one · two · …" (assets.ts unitWarnings): the unit as a heading, each part a bullet.
+// A warning of one part stays one line, as written.
+export function warningParts(w: string): { unit?: string; lines: string[] } {
+  const parts = w.split(' · ')
+  if (parts.length === 1) return { lines: [w] }
+  const at = parts[0].indexOf(': ')
+  if (at < 0) return { lines: parts }
+  return { unit: parts[0].slice(0, at), lines: [parts[0].slice(at + 2), ...parts.slice(1)] }
 }
