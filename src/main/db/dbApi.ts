@@ -8,6 +8,7 @@ import { closeDb, getDb, openDb, transaction, type RunResult } from './db'
 import { migrate } from './migrate'
 import { checkSchema, quickCheck } from './schemaCheck'
 import { discoverKey } from './repositories/followUpKey'
+import { renameLegacyFollowUpReasons } from './legacyFollowUpReasons'
 import type { WorkspaceModule } from '../../shared/workspaceTypes'
 import { logError, logInfo } from '../logging/logger'
 
@@ -31,6 +32,8 @@ export function openLocalDb(file: string): void {
     logSchemaProblems()
     sweep()
     fillFollowUpKeys()
+    const renamed = renameLegacyFollowUpReasons()
+    if (renamed) logInfo(`Local database — ${renamed} API Manager follow-up kind(s) renamed from codes to names`)
   } catch (err) {
     logError(`Local database — startup check failed: ${describe(err)}`)
   }
