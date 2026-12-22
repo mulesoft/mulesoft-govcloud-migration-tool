@@ -32,8 +32,8 @@ all state is kept in a local SQLite file on your machine (§5). Every screen eit
 Anypoint API or is explicitly marked as a manual/guided step where no API exists.
 
 Work is organized into waves (a chosen set of business groups and environments). Each migration
-area (Access Management, Exchange, API Manager, Anypoint MQ, Runtime Manager and Network
-Configurations) moves through the same stages: **Discover → Plan → Execute → Report**.
+area (Access Management, Network Configurations, Exchange, API Manager, Anypoint MQ and Runtime
+Manager) moves through the same stages: **Discover → Plan → Execute → Report**.
 
 ## Project status and support
 
@@ -304,7 +304,7 @@ path on disk.
 | Part | File | What it does |
 |---|---|---|
 | Connect | `screens/ConnectScreen.tsx` | One card each for the source and target org: control plane, Connected App client ID and secret, then **Sign in with browser** (or from the SSO portal). Continue is enabled once both are signed in to different orgs. |
-| Workspace shell | `workspace/WorkspaceShell.tsx` | Header with the org pair, the open wave, its scope and the age of the last sync. Below it, the tabs: **Overview** and one per module, in dependency order (Access Management, Exchange, API Manager, Anypoint MQ, Network Configurations, Runtime Manager). |
+| Workspace shell | `workspace/WorkspaceShell.tsx` | Header with the org pair, the open wave, its scope and the age of the last sync. Below it, the tabs: **Overview** and one per module, in dependency order (Access Management, Network Configurations, Exchange, API Manager, Anypoint MQ, Runtime Manager). |
 | Wave scope | `workspace/ScopePicker.tsx` | Picks the business groups and environments a wave covers. |
 | Stage rail | `workspace/StageRail.tsx` | Discover → Plan → Execute → Report for the open module. |
 | Discover | `workspace/ModuleDiscover.tsx`, `AssetTable.tsx`, `DetailsDrawer.tsx` | Syncs the module from both orgs. Shows each object with its status (not migrated, differs, migrated, failed, skipped/manual) and the fields that differ. You check the objects to migrate. |

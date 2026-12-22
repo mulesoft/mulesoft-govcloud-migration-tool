@@ -29,10 +29,10 @@ export const TRANSIT_GATEWAY_NOTE = 'This requires a connection to the AWS insta
 export const TABS: { key: WorkspaceTab; label: string }[] = [
   { key: 'overview', label: 'Overview' },
   { key: 'access_management', label: 'Access Management' },
+  { key: 'network_configurations', label: 'Network Configurations' },
   { key: 'exchange', label: 'Exchange' },
   { key: 'api_manager', label: 'API Manager' },
   { key: 'anypoint_mq', label: 'Anypoint MQ' },
-  { key: 'network_configurations', label: 'Network Configurations' },
   { key: 'runtime_manager', label: 'Runtime Manager' },
   { key: 'cicd', label: 'CI/CD Setup' }
 ]

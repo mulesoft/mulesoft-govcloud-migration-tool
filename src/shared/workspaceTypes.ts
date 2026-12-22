@@ -8,7 +8,7 @@
 // they cross IPC. Dates are ISO strings. Nothing here carries secrets or
 // policy config values.
 
-export const WORKSPACE_MODULES = ['access_management', 'exchange', 'api_manager', 'anypoint_mq', 'network_configurations', 'runtime_manager'] as const
+export const WORKSPACE_MODULES = ['access_management', 'network_configurations', 'exchange', 'api_manager', 'anypoint_mq', 'runtime_manager'] as const
 export type WorkspaceModule = (typeof WORKSPACE_MODULES)[number]
 
 export function isWorkspaceModule(v: unknown): v is WorkspaceModule {
